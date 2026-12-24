@@ -4,7 +4,9 @@
 
 Catur online gratis tanpa iklan. Made by Axac.
 
-Status: tahap awal, belum bisa dimainkan.
+Status: dua pemain di satu HP sudah bisa dimainkan.
+
+Coba di komputer: `python3 -m http.server`, lalu buka `http://localhost:8000`. Kredit: [CREDITS.md](CREDITS.md).
 
 ## Rencana
 - Mabar online dengan jam dan rating
@@ -13,4 +15,4 @@ Status: tahap awal, belum bisa dimainkan.
 - Web dulu, lalu APK
 
 ## Tahap
-1. [Rencana pengerjaan](docs/tahapan.md)
+Lihat [rencana pengerjaan](docs/tahapan.md).

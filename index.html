@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AxChess</title>
+<meta name="theme-color" content="#141414">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/logo.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><img src="assets/logo.svg" alt="" width="40" height="40"><h1>AxChess</h1></header>
+<main>
+  <p id="status" role="status">Memuat papan...</p>
+  <div id="board" aria-label="Papan catur"></div>
+  <nav aria-label="Kontrol permainan">
+    <button id="undo">Mundur</button>
+    <button id="flip">Putar papan</button>
+    <button id="sound" aria-pressed="true">Suara: hidup</button>
+    <button id="new">Game baru</button>
+  </nav>
+  <ol id="moves" aria-label="Riwayat langkah"></ol>
+</main>
+<footer>made by Axac</footer>
+<dialog id="promo"><p>Pion jadi apa?</p><form method="dialog"></form></dialog>
+<dialog id="confirm"><p>Mulai game baru? Game sekarang akan hilang.</p><form method="dialog"><button value="no">Batal</button><button value="yes">Mulai baru</button></form></dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>
