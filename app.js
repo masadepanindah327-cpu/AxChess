@@ -2,13 +2,14 @@ import { Chess } from './vendor/chess.js';
 import { createBoard, piece } from './board.js';
 import { botMove, analyse } from './engine.js';
 import { openings, openingName, bookMove } from './openings.js';
+import { play, moveSound, confetti } from './fx.js';
 import { PUZZLES, LESSONS, bots } from './data.js';
 
 const $ = s => document.querySelector(s);
 const load = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
 const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* diblokir */ } };
 
-const settings = { theme: 'kayu', sound: true, dots: true, coords: true, hp: 'sedang', ...load('ax-settings', {}) };
+const settings = { theme: 'kayu', anim: 'medium', voice: 'kayu', premove: true, sound: true, dots: true, coords: true, hp: 'sedang', ...load('ax-settings', {}) };
 const profile = { name: 'Tamu', menang: 0, kalah: 0, remis: 0, puzzle: [], ...load('ax-profile', {}) };
 for (const k of ['menang', 'kalah', 'remis']) profile[k] = Math.max(0, Math.trunc(Number(profile[k])) || 0);
 profile.name = String(profile.name).slice(0, 20);
@@ -21,22 +22,13 @@ function applySettings() {
   $('#who').textContent = profile.name;
 }
 
-let audio;
-function sound(capture) {
-  if (!settings.sound) return;
-  audio ||= new AudioContext();
-  const t = audio.currentTime;
-  for (const [f, d] of capture ? [[320, 0], [180, 0.06]] : [[210, 0]]) {
-    const o = audio.createOscillator(), g = audio.createGain();
-    o.type = 'triangle';
-    o.frequency.setValueAtTime(f, t + d);
-    o.frequency.exponentialRampToValueAtTime(f / 2, t + d + 0.08);
-    g.gain.setValueAtTime(0.35, t + d);
-    g.gain.exponentialRampToValueAtTime(0.001, t + d + 0.1);
-    o.connect(g).connect(audio.destination);
-    o.start(t + d);
-    o.stop(t + d + 0.11);
-  }
+// Tampilkan hasil sekali di akhir permainan.
+function announce(text, won) {
+  const d = $('#over');
+  d.querySelector('p').textContent = text;
+  play(won === false ? 'lose' : 'win', settings);
+  if (won !== false) confetti(settings);
+  setTimeout(() => { if (!d.open && $('#view .status')) d.showModal(); }, 500);
 }
 
 function result(game) {
@@ -81,7 +73,7 @@ function home() {
 
 function local() {
   const game = new Chess();
-  let time = [0, 0], minutes = 0, timer, over = '', last = 0;
+  let time = [0, 0], minutes = 0, timer, over = '', last = 0, told = false, second = -1;
   $('#view').innerHTML = `<div class="clocks"><span id="cb"></span>
       <label>Jam <select id="tc"><option value="0">Tanpa jam</option><option value="1">1 menit</option><option value="3">3 menit</option><option value="5">5 menit</option><option value="10">10 menit</option></select></label>
       <span id="cw"></span></div>` + gameHtml('<button id="undo">Mundur</button><button id="flip">Putar papan</button><button id="new">Game baru</button>');
@@ -92,6 +84,9 @@ function local() {
     const now = performance.now(), i = game.turn() === 'w' ? 0 : 1;
     time[i] = Math.max(0, time[i] - (now - last) / 1000);
     last = now;
+    const low = time[i] <= 10;
+    $(i ? '#cb' : '#cw').classList.toggle('low', low);
+    if (low && Math.ceil(time[i]) !== second) { second = Math.ceil(time[i]); play('tick', settings); }
     if (!time[i]) { over = `Waktu habis. ${i ? 'Putih' : 'Hitam'} menang.`; clearInterval(timer); update(); }
     clocks();
   }
@@ -104,18 +99,19 @@ function local() {
     showOpening(game);
     if (game.history().length) save('ax-last', game.pgn());
     if (game.isGameOver()) clearInterval(timer);
+    if ((over || game.isGameOver()) && !told) { told = true; announce(over || result(game), over || game.isCheckmate() ? true : null); }
   }
   function play(from, to, promotion) {
     if (minutes && game.history().length) tick();
     if (over) return;
-    sound(!!game.move({ from, to, promotion }).captured);
+    moveSound(game, game.move({ from, to, promotion }), settings);
     clearInterval(timer);
     if (minutes) { last = performance.now(); timer = setInterval(tick, 200); }
     update();
   }
   function restart() {
     clearInterval(timer);
-    game.reset(); over = ''; minutes = Number($('#tc').value); time = [minutes * 60, minutes * 60];
+    game.reset(); over = ''; told = false; document.querySelectorAll('.low').forEach(e => e.classList.remove('low')); minutes = Number($('#tc').value); time = [minutes * 60, minutes * 60];
     board.reset(); update();
   }
   $('#tc').onchange = restart;
@@ -156,7 +152,7 @@ function versus() {
   let thinking = false, alive = true, counted = false, resigned = false;
   $('#view').innerHTML = `<h1 id="foe"></h1>` + gameHtml('<button id="hint">Petunjuk</button><button id="undo">Mundur</button><button id="resign">Menyerah</button><button id="again">Ulang</button>');
   $('#foe').textContent = `${opponent.name}${opponent.elo ? ` (${opponent.elo})` : ''}`;
-  const board = createBoard($('#board'), { game, settings, canMove: () => !thinking && !resigned && game.turn() === me && !game.isGameOver(), onMove: (from, to, promotion) => { sound(!!game.move({ from, to, promotion }).captured); update(); reply(); } });
+  const board = createBoard($('#board'), { game, settings, premoveColor: () => settings.premove && !resigned && !game.isGameOver() ? me : null, canMove: () => !thinking && !resigned && game.turn() === me && !game.isGameOver(), onMove: (from, to, promotion) => { moveSound(game, game.move({ from, to, promotion }), settings); update(); reply(); } });
   function update(text) {
     board.render();
     const done = resigned || game.isGameOver();
@@ -171,6 +167,8 @@ function versus() {
       counted = true;
       profile[resigned ? 'kalah' : game.isCheckmate() ? (game.turn() === me ? 'kalah' : 'menang') : 'remis']++;
       save('ax-profile', profile);
+      const won = resigned ? false : game.isCheckmate() ? game.turn() !== me : null;
+      announce(resigned ? 'Kamu menyerah.' : result(game), won);
     }
   }
   async function reply() {
@@ -184,8 +182,9 @@ function versus() {
       m ||= await botMove(game, opponent.elo);
       await new Promise(r => setTimeout(r, 350));
       if (!alive || resigned) return;
-      sound(!!game.move({ from: m.from, to: m.to, promotion: m.promotion }).captured);
+      moveSound(game, game.move({ from: m.from, to: m.to, promotion: m.promotion }), settings);
       thinking = false; update();
+      board.runPremove();
     } catch {
       thinking = false;
       if (alive) update('Mesin catur gagal. Tekan Ulang untuk mencoba lagi.');
@@ -261,7 +260,7 @@ function puzzle() {
   $('#view').innerHTML = `<h1 id="title"></h1>` + gameHtml('<button id="prev">Sebelumnya</button><button id="retry">Ulang</button><button id="next">Berikutnya</button>');
   const board = createBoard($('#board'), { game, settings, canMove: () => !solved, onMove(from, to, promotion) {
     const m = game.move({ from, to, promotion });
-    sound(!!m.captured);
+    moveSound(game, m, settings);
     if (game.isCheckmate()) {
       solved = true;
       if (!profile.puzzle.includes(i)) profile.puzzle.push(i);
@@ -292,7 +291,7 @@ function learn() {
   $('#view').innerHTML = `<h1>Belajar</h1><div class="row">${LESSONS.map(([t, name], i) => `<button data-i="${i}" aria-label="${name}" class="pick">${piece({ color: 'w', type: t })}</button>`).join('')}</div>
     <p class="status" role="status"></p><div id="board"></div><p id="text"></p>`;
   const board = createBoard($('#board'), { game, settings: { ...settings, dots: true }, canMove: () => true, onMove(from, to, promotion) {
-    sound(!!game.move({ from, to, promotion }).captured);
+    moveSound(game, game.move({ from, to, promotion }), settings);
     game.load(game.fen().replace(' b ', ' w ').replace(/ [a-h][36] /, ' - '), { skipValidation: true });
     board.render();
   } });
@@ -319,7 +318,27 @@ function review() {
   }
   const game = new Chess();
   let n = moves.length, alive = true, token = 0;
-  $('#view').innerHTML = `<h1>Analisis</h1><div class="eval" aria-hidden="true"><div id="bar"></div></div>` + gameHtml('<button id="first">Awal</button><button id="prev">Mundur</button><button id="next">Maju</button><button id="end">Akhir</button>');
+  const cache = new Map();
+  const evaluate = async fen => {
+    if (!cache.has(fen)) cache.set(fen, await analyse(fen, settings.hp === 'kentang' ? 200 : 700));
+    return cache.get(fen);
+  };
+  const points = s => s.type === 'mate' ? Math.sign(s.value) * 10000 : s.value;
+  async function grade(k, after) {
+    const move = moves[k - 1], at = new Chess(move.before), best = await evaluate(move.before);
+    try {
+      const { names } = await openings();
+      if (names.has(moves.slice(0, k).map(m => m.san).join(' '))) return ['book', '📖', 'Buku'];
+    } catch { /* tanpa nama pembukaan */ }
+    if (best.from === move.from && best.to === move.to) return ['best', '★', 'Terbaik'];
+    if (!best.score) return null;
+    const loss = (points(best.score) - after) * (at.turn() === 'w' ? 1 : -1);
+    if (loss < 50) return ['best', '✓', 'Bagus'];
+    if (loss < 100) return ['meh', '?!', 'Kurang teliti'];
+    if (loss < 200) return ['wrong', '?', 'Salah'];
+    return ['bad', '??', 'Blunder'];
+  }
+  $('#view').innerHTML = `<h1>Analisis</h1><div class="eval" aria-hidden="true"><div id="bar"></div><span id="num"></span></div>` + gameHtml('<button id="first">Awal</button><button id="prev">Mundur</button><button id="next">Maju</button><button id="end">Akhir</button>');
   const board = createBoard($('#board'), { game, settings, canMove: () => false, onMove() {} });
   async function show(k) {
     n = Math.max(0, Math.min(moves.length, k));
@@ -330,14 +349,18 @@ function review() {
     $('#prev').disabled = $('#first').disabled = !n;
     $('#next').disabled = $('#end').disabled = n === moves.length;
     $('.moves').innerHTML = moveList(full);
-    if (game.isGameOver()) { $('.status').textContent = `Langkah ${n}: ${result(game)}`; return; }
+    if (game.isGameOver()) { $('.status').textContent = `Langkah ${n}: ${result(game)}`; $('#num').textContent = ''; return; }
     $('.status').textContent = `Langkah ${n}: menghitung...`;
     try {
-      const r = await analyse(game.fen(), settings.hp === 'kentang' ? 200 : 700);
+      const r = await evaluate(game.fen());
       if (!alive || mine !== token || !r.score) return;
+      const mark = n ? await grade(n, points(r.score)) : null;
+      if (!alive || mine !== token) return;
+      if (mark) board.badge({ square: moves[n - 1].to, kind: mark[0], text: mark[1] });
       const { type, value } = r.score;
       const text = type === 'mate' ? `${value > 0 ? 'Putih' : 'Hitam'} mat dalam ${Math.abs(value)}` : `nilai ${value > 0 ? '+' : ''}${(value / 100).toFixed(1)}`;
-      $('.status').textContent = `Langkah ${n}: ${text}. Saran: ${r.from}-${r.to}`;
+      $('.status').textContent = `Langkah ${n}${mark ? ` (${mark[2]})` : ''}: ${text}. Saran: ${r.from}-${r.to}`;
+      $('#num').textContent = type === 'mate' ? `M${Math.abs(value)}` : (value / 100).toFixed(1);
       $('#bar').style.width = `${type === 'mate' ? (value > 0 ? 100 : 0) : Math.max(5, Math.min(95, 50 + value / 20))}%`;
       board.hint(r);
     } catch { if (alive && mine === token) $('.status').textContent = 'Mesin catur gagal dimuat.'; }
@@ -363,14 +386,17 @@ function setelan() {
   const select = (key, label, options) => `<label class="field">${label}<select data-key="${key}">${options.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>`;
   const check = (key, label) => `<label class="field">${label}<input type="checkbox" data-key="${key}"></label>`;
   $('#view').innerHTML = `<h1>Setelan</h1>
-    ${select('theme', 'Warna papan', [['kayu', 'Kayu'], ['hijau', 'Hijau'], ['biru', 'Biru'], ['abu', 'Abu']])}
+    ${select('theme', 'Warna papan', [['kayu', 'Kayu'], ['hijau', 'Hijau'], ['biru', 'Biru'], ['abu', 'Abu'], ['marmer', 'Marmer'], ['neon', 'Neon']])}
+    ${select('anim', 'Animasi bidak', [['none', 'Tanpa'], ['slow', 'Lambat'], ['medium', 'Sedang'], ['fast', 'Cepat'], ['arcade', 'Arcade']])}
+    ${select('voice', 'Tema suara', [['kayu', 'Kayu'], ['kaca', 'Kaca'], ['logam', 'Logam'], ['lucu', 'Lucu']])}
     ${select('hp', 'Mode HP', [['kentang', 'Kentang'], ['sedang', 'Sedang'], ['tinggi', 'Tinggi']])}
-    ${check('sound', 'Suara')}${check('dots', 'Titik langkah legal')}${check('coords', 'Huruf dan angka papan')}
+    ${check('sound', 'Suara')}${check('premove', 'Langkah antre (premove)')}${check('dots', 'Titik langkah legal')}${check('coords', 'Huruf dan angka papan')}
+    <p class="muted">Di komputer: klik kanan dan seret untuk panah (Shift hijau, Ctrl merah, Alt biru). Tekan F untuk menggebrak papan, T untuk melempar bidak di bawah kursor.</p>
     <div class="preview">${['dark', '', 'dark', ''].map(c => `<span class="sq ${c}"></span>`).join('')}</div>`;
   document.querySelectorAll('[data-key]').forEach(el => {
     const key = el.dataset.key;
     if (el.type === 'checkbox') el.checked = settings[key]; else el.value = settings[key];
-    el.onchange = () => { settings[key] = el.type === 'checkbox' ? el.checked : el.value; save('ax-settings', settings); applySettings(); };
+    el.onchange = () => { settings[key] = el.type === 'checkbox' ? el.checked : el.value; save('ax-settings', settings); applySettings(); if (key === 'voice') play('capture', settings); };
   });
 }
 
@@ -380,7 +406,16 @@ function online() {
 
 const routes = { '': home, main: local, bot: botList, lawan: versus, pembukaan: book, puzzle, belajar: learn, analisis: review, profil, setelan, online };
 
+// Iseng: hanya tampilan, papan kembali normal pada langkah berikutnya.
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.target.matches('input, select')) return;
+  const key = e.key.toLowerCase();
+  if (key === 'f') $('#board')?.animate([0, -8, 8, -5, 5, 0].map(x => ({ transform: `translate(${x}px, ${x / 2}px)` })), 400);
+  if (key === 't') $('#board .sq:hover svg')?.animate([{ transform: 'none' }, { transform: 'translate(300px,-300px) rotate(720deg)', opacity: 0 }], { duration: 600, fill: 'forwards' });
+});
+
 function render() {
+  $('#over').close();
   cleanup(); cleanup = () => {};
   const route = location.hash.slice(2);
   (routes[route] || home)();

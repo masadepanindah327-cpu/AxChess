@@ -25,12 +25,12 @@ h1{font-size:22px;margin:8px 0}
 .sq i{position:absolute;font:700 9px/1 system-ui;font-style:normal;color:#111;pointer-events:none}
 .sq.dark i{color:#fff}.sq i.file{right:2px;bottom:2px}.sq i.rank{left:2px;top:2px}
 .sq.last{box-shadow:inset 0 0 0 100px rgb(255 220 0/.35)}
-.sq.hint{box-shadow:inset 0 0 0 4px #1f6fe0}
+.sq.pre{box-shadow:inset 0 0 0 100px rgb(235 70 110/.6)}
 .sq.sel{box-shadow:inset 0 0 0 100px rgb(40 120 60/.6)}
 .sq.check{box-shadow:inset 0 0 0 100px rgb(200 30 30/.65)}
 .sq.to::after{content:"";position:absolute;inset:36%;border-radius:50%;background:rgb(0 0 0/.4)}
 .sq.to.cap::after{inset:4%;background:none;border:4px solid rgb(0 0 0/.4)}
-.ghost{position:fixed;pointer-events:none;z-index:9}
+.ghost{position:fixed;pointer-events:none;z-index:9;transform:scale(1.2)}
 :focus-visible{outline:3px solid #4d9aff;outline-offset:-2px}
 .status{text-align:center;font-weight:600;margin:8px 0;min-height:24px}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
@@ -60,3 +60,13 @@ body[data-hp=tinggi] .card{transition:transform .15s}body[data-hp=tinggi] .card:
 .opening{text-align:center;color:var(--muted);margin:0 0 6px;min-height:24px;font-size:14px}
 h2{font-size:18px;margin:8px 0}
 #q{min-width:0;flex:1}
+body[data-theme=marmer]{--light:#e9e6e1;--dark:#7d8a92}
+body[data-theme=neon]{--light:#b8f5e6;--dark:#3b2a75}
+.board{position:relative}
+.arrows{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.75;z-index:4}
+.badge{position:absolute;top:0;right:0;z-index:5;width:42%;height:42%;border-radius:50%;display:grid;place-items:center;font:700 11px/1 system-ui;font-style:normal;color:#fff;pointer-events:none}
+.badge.book{background:#7a5230}.badge.best,.badge.win{background:#2f7d32}.badge.meh{background:#8a6d00}.badge.wrong{background:#b35400}.badge.bad{background:#a31b1b}.badge.draw{background:#555}
+.clocks .low{background:#b3261e;color:#fff;border-radius:6px;padding:4px 8px}
+.confetti{position:fixed;top:-12px;width:8px;height:12px;pointer-events:none;z-index:20}
+.eval{position:relative;height:20px}#num{position:absolute;inset:0;text-align:center;font:700 12px/18px system-ui;color:#fff;mix-blend-mode:difference}
+#over{text-align:center;min-width:240px;box-shadow:0 12px 40px rgb(0 0 0/.6)}#over form{justify-content:center}
