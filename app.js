@@ -3,6 +3,7 @@ import { createBoard, piece } from './board.js';
 import { botMove, analyse } from './engine.js';
 import { openings, openingName, bookMove } from './openings.js';
 import { play, moveSound, confetti } from './fx.js';
+import { LENCANA, classify, accuracy, points } from './review.js';
 import { PUZZLES, LESSONS, bots } from './data.js';
 
 const $ = s => document.querySelector(s);
@@ -323,22 +324,42 @@ function review() {
     if (!cache.has(fen)) cache.set(fen, await analyse(fen, settings.hp === 'kentang' ? 200 : 700));
     return cache.get(fen);
   };
-  const points = s => s.type === 'mate' ? Math.sign(s.value) * 10000 : s.value;
-  async function grade(k, after) {
-    const move = moves[k - 1], at = new Chess(move.before), best = await evaluate(move.before);
-    try {
-      const { names } = await openings();
-      if (names.has(moves.slice(0, k).map(m => m.san).join(' '))) return ['book', '📖', 'Buku'];
-    } catch { /* tanpa nama pembukaan */ }
-    if (best.from === move.from && best.to === move.to) return ['best', '★', 'Terbaik'];
-    if (!best.score) return null;
-    const loss = (points(best.score) - after) * (at.turn() === 'w' ? 1 : -1);
-    if (loss < 50) return ['best', '✓', 'Bagus'];
-    if (loss < 100) return ['meh', '?!', 'Kurang teliti'];
-    if (loss < 200) return ['wrong', '?', 'Salah'];
-    return ['bad', '??', 'Blunder'];
+  // Nilai satu posisi. Posisi akhir tidak perlu mesin.
+  const valueAt = async fen => {
+    const end = new Chess(fen);
+    if (end.isCheckmate()) return end.turn() === 'w' ? -10000 : 10000;
+    if (end.isGameOver()) return 0;
+    const r = await evaluate(fen);
+    if (!r.score) throw new Error('tanpa nilai');
+    return points(r.score);
+  };
+  async function grade(k) {
+    const move = moves[k - 1], before = await evaluate(move.before), after = await valueAt(move.after);
+    const prev = k > 1 ? await valueAt(moves[k - 2].before) : undefined;
+    let book = false;
+    try { book = (await openings()).names.has(moves.slice(0, k).map(m => m.san).join(' ')); } catch { /* tanpa nama pembukaan */ }
+    const kind = classify({ move, last: moves[k - 2], before, after, prev, book });
+    return { kind, acc: kind === 'book' ? 100 : accuracy(points(before.score) * (move.color === 'w' ? 1 : -1), after * (move.color === 'w' ? 1 : -1)) };
   }
-  $('#view').innerHTML = `<h1>Analisis</h1><div class="eval" aria-hidden="true"><div id="bar"></div><span id="num"></span></div>` + gameHtml('<button id="first">Awal</button><button id="prev">Mundur</button><button id="next">Maju</button><button id="end">Akhir</button>');
+  async function all() {
+    const button = $('#all'), sides = { w: { acc: [] }, b: { acc: [] } };
+    button.disabled = true;
+    try {
+      for (let k = 1; k <= moves.length; k++) {
+        button.textContent = `Mengulas ${k} dari ${moves.length}...`;
+        const { kind, acc } = await grade(k), side = sides[moves[k - 1].color];
+        if (!alive) return;
+        side[kind] = (side[kind] || 0) + 1;
+        side.acc.push(acc);
+      }
+      const mean = a => a.length ? `${(a.reduce((x, y) => x + y, 0) / a.length).toFixed(1)}%` : '-';
+      $('#summary').innerHTML = `<table><tr><th>Ulasan</th><th>Putih</th><th>Hitam</th></tr><tr><td>Akurasi (perkiraan)</td><td>${mean(sides.w.acc)}</td><td>${mean(sides.b.acc)}</td></tr>${
+        Object.entries(LENCANA).map(([kind, [icon, name]]) => `<tr><td><span class="badge inline ${kind}">${icon}</span>${name}</td><td>${sides.w[kind] || 0}</td><td>${sides.b[kind] || 0}</td></tr>`).join('')}</table>`;
+      button.textContent = 'Ulas semua langkah';
+    } catch { if (alive) button.textContent = 'Gagal. Tekan untuk ulang.'; }
+    if (alive) button.disabled = false;
+  }
+  $('#view').innerHTML = `<h1>Analisis</h1><div class="eval" aria-hidden="true"><div id="bar"></div><span id="num"></span></div>` + gameHtml('<button id="first">Awal</button><button id="prev">Mundur</button><button id="next">Maju</button><button id="end">Akhir</button>') + '<div class="row"><button id="all">Ulas semua langkah</button></div><div id="summary"></div>';
   const board = createBoard($('#board'), { game, settings, canMove: () => false, onMove() {} });
   async function show(k) {
     n = Math.max(0, Math.min(moves.length, k));
@@ -354,17 +375,18 @@ function review() {
     try {
       const r = await evaluate(game.fen());
       if (!alive || mine !== token || !r.score) return;
-      const mark = n ? await grade(n, points(r.score)) : null;
+      const mark = n ? (await grade(n)).kind : null;
       if (!alive || mine !== token) return;
-      if (mark) board.badge({ square: moves[n - 1].to, kind: mark[0], text: mark[1] });
+      if (mark) board.badge({ square: moves[n - 1].to, kind: mark, text: LENCANA[mark][0] });
       const { type, value } = r.score;
       const text = type === 'mate' ? `${value > 0 ? 'Putih' : 'Hitam'} mat dalam ${Math.abs(value)}` : `nilai ${value > 0 ? '+' : ''}${(value / 100).toFixed(1)}`;
-      $('.status').textContent = `Langkah ${n}${mark ? ` (${mark[2]})` : ''}: ${text}. Saran: ${r.from}-${r.to}`;
+      $('.status').textContent = `Langkah ${n}${mark ? ` (${LENCANA[mark][1]})` : ''}: ${text}. Saran: ${r.from}-${r.to}`;
       $('#num').textContent = type === 'mate' ? `M${Math.abs(value)}` : (value / 100).toFixed(1);
       $('#bar').style.width = `${type === 'mate' ? (value > 0 ? 100 : 0) : Math.max(5, Math.min(95, 50 + value / 20))}%`;
       board.hint(r);
     } catch { if (alive && mine === token) $('.status').textContent = 'Mesin catur gagal dimuat.'; }
   }
+  $('#all').onclick = all;
   $('#first').onclick = () => show(0);
   $('#prev').onclick = () => show(n - 1);
   $('#next').onclick = () => show(n + 1);
