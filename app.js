@@ -48,14 +48,16 @@ function result(game) {
   return `Giliran ${turn}${game.inCheck() ? ', skak!' : ''}`;
 }
 
-const moveList = game => {
-  const h = game.history();
+// PGN memutar ulang seluruh game, jadi disimpan setelah langkahnya tampil.
+let saving;
+const saveLast = game => { clearTimeout(saving); saving = setTimeout(() => game._history.length && save('ax-last', game.pgn()), 400); };
+const moveList = h => {
   return Array.from({ length: Math.ceil(h.length / 2) }, (_, i) => `<li>${h[i * 2]} ${h[i * 2 + 1] || ''}</li>`).join('');
 };
 
 // Tampilkan nama pembukaan di bawah status.
-async function showOpening(game) {
-  const el = $('.opening'), moves = game.history();
+async function showOpening(moves) {
+  const el = $('.opening');
   try { const { names } = await openings(); if (el.isConnected) el.textContent = openingName(names, moves); } catch { /* nama tidak wajib */ }
 }
 
@@ -135,16 +137,17 @@ function local() {
   function update() {
     board.render();
     $('.status').textContent = over || result(game);
-    $('.moves').innerHTML = moveList(game);
-    $('#undo').disabled = !game.history().length || !!minutes;
+    const h = game.history();
+    $('.moves').innerHTML = moveList(h);
+    $('#undo').disabled = !h.length || !!minutes;
     clocks();
-    if (!custom) showOpening(game); else $('.opening').textContent = 'Chess960';
-    if (game.history().length && !custom) save('ax-last', game.pgn());
+    if (!custom) showOpening(h); else $('.opening').textContent = 'Chess960';
+    if (h.length && !custom) saveLast(game);
     if (game.isGameOver()) clearInterval(timer);
     if ((over || game.isGameOver()) && !told) { told = true; mission('game'); announce(over || result(game), over || game.isCheckmate() ? true : null); }
   }
   function play(from, to, promotion) {
-    if (minutes && game.history().length) tick();
+    if (minutes && game._history.length) tick();
     if (over) return;
     moveSound(game, game.move({ from, to, promotion }), settings);
     clearInterval(timer);
@@ -203,12 +206,13 @@ function versus() {
     board.render();
     const done = resigned || game.isGameOver();
     $('.status').textContent = text || (resigned ? 'Kamu menyerah.' : thinking ? `${opponent.name} berpikir...` : result(game));
-    $('.moves').innerHTML = moveList(game);
-    $('#undo').disabled = thinking || done || game.history().length < 2;
+    const h = game.history();
+    $('.moves').innerHTML = moveList(h);
+    $('#undo').disabled = thinking || done || h.length < 2;
     $('#hint').disabled = thinking || done;
     $('#resign').disabled = done;
-    showOpening(game);
-    if (game.history().length && !custom) save('ax-last', game.pgn());
+    showOpening(h);
+    if (h.length && !custom) saveLast(game);
     if (done && !counted) {
       counted = true;
       profile[resigned ? 'kalah' : game.isCheckmate() ? (game.turn() === me ? 'kalah' : 'menang') : 'remis']++;
@@ -263,9 +267,9 @@ function book() {
     game.reset(); line.slice(0, n).forEach(m => game.move(m));
     board.reset();
     $('#player .status').textContent = `Langkah ${n} dari ${line.length}`;
-    $('#player .moves').innerHTML = moveList(game);
+    $('#player .moves').innerHTML = moveList(game.history());
     $('#prev').disabled = !n; $('#next').disabled = n === line.length;
-    showOpening(game);
+    showOpening(game.history());
   }
   function filter() {
     const q = $('#q').value.trim().toLowerCase(), only = $('#gambit').checked;
@@ -459,7 +463,7 @@ function review() {
     board.reset();
     $('#prev').disabled = $('#first').disabled = !n;
     $('#next').disabled = $('#end').disabled = n === moves.length;
-    $('.moves').innerHTML = moveList(full);
+    $('.moves').innerHTML = moveList(full.history());
     if (game.isGameOver()) { $('.status').textContent = `Langkah ${n}: ${result(game)}`; $('#num').textContent = ''; return; }
     $('.status').textContent = `Langkah ${n}: menghitung...`;
     $('#why').textContent = '';

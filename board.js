@@ -23,40 +23,57 @@ export const piece = p => `<svg viewBox="0 0 40 40" aria-hidden="true"><use href
 
 // Papan yang dipakai semua layar. onMove(from, to, promotion) dipanggil untuk langkah legal.
 export function createBoard(el, { game, canMove = () => true, onMove, settings, premoveColor = () => null }) {
-  let selected = null, flipped = false, hint = null, pre = null, badge = null, arrows = [], seen = game.history().length, from2 = null;
+  let selected = null, flipped = false, hint = null, pre = null, badge = null, arrows = [], seen = game._history.length, from2 = null;
   el.classList.add('board');
 
+  // 64 petak dibuat sekali. Tiap gambar ulang hanya menyentuh yang berubah, supaya ringan di HP lemah.
+  const squares = Array.from({ length: 64 }, () => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    return b;
+  });
+  const set = (b, key, value, apply) => { if (b[key] !== value) { b[key] = value; apply(); } };
+
+  // history() memutar ulang seluruh game, terlalu lambat. Ambil langkah terakhir langsung (chess.js 1.4 di vendor/).
+  const plies = () => game._history.length;
+  const at = x => 'abcdefgh'[x & 15] + '87654321'[x >> 4];
+  const lastMove = () => {
+    const m = game._history.at(-1)?.move;
+    return m && { from: at(m.from), to: at(m.to) };
+  };
+
   function render() {
-    const focused = el.contains(document.activeElement) && document.activeElement.dataset.sq;
-    const last = game.history({ verbose: true }).at(-1);
-    const targets = selected ? game.moves({ square: selected, verbose: true }) : [];
-    el.replaceChildren();
+    const last = lastMove();
+    const targets = selected && settings.dots ? game.moves({ square: selected, verbose: true }).map(m => m.to) : [];
+    const over = game.isGameOver(), mate = over && game.isCheckmate(), turn = game.turn(), checked = game.inCheck();
+    if (squares[0].parentNode !== el) el.replaceChildren(...squares);
     for (let row = 0; row < 8; row++) for (let col = 0; col < 8; col++) {
       const r = flipped ? 7 - row : row, c = flipped ? 7 - col : col;
-      const name = 'abcdefgh'[c] + (8 - r), p = game.get(name);
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'sq' + ((r + c) % 2 ? ' dark' : '');
-      if (last && (last.from === name || last.to === name)) b.classList.add('last');
-      if (selected === name) b.classList.add('sel');
-      if (pre && (pre.from === name || pre.to === name)) b.classList.add('pre');
-      if (p && p.type === 'k' && p.color === game.turn() && game.inCheck()) b.classList.add('check');
-      if (settings.dots && targets.some(m => m.to === name)) b.classList.add('to', ...(p ? ['cap'] : []));
-      b.dataset.sq = name;
-      b.setAttribute('aria-label', p ? `${name}, ${NAMA[p.type]} ${p.color === 'w' ? 'putih' : 'hitam'}` : name);
-      if (p) b.innerHTML = piece(p);
+      const name = 'abcdefgh'[c] + (8 - r), p = game.get(name), b = squares[row * 8 + col];
+      let cls = 'sq' + ((r + c) % 2 ? ' dark' : '');
+      if (last && (last.from === name || last.to === name)) cls += ' last';
+      if (selected === name) cls += ' sel';
+      if (pre && (pre.from === name || pre.to === name)) cls += ' pre';
+      if (p && p.type === 'k' && p.color === turn && checked) cls += ' check';
+      if (targets.includes(name)) cls += p ? ' to cap' : ' to';
+      let html = p ? piece(p) : '';
       if (settings.coords) {
-        if (row === 7) b.insertAdjacentHTML('beforeend', `<i class="file">${name[0]}</i>`);
-        if (col === 0) b.insertAdjacentHTML('beforeend', `<i class="rank">${name[1]}</i>`);
+        if (row === 7) html += `<i class="file">${name[0]}</i>`;
+        if (col === 0) html += `<i class="rank">${name[1]}</i>`;
       }
-      if (badge && badge.square === name) b.insertAdjacentHTML('beforeend', `<em class="badge ${badge.kind}">${badge.text}</em>`);
-      if (game.isGameOver() && p?.type === 'k') {
-        const [kind, text] = !game.isCheckmate() ? ['draw', '½'] : p.color === game.turn() ? ['bad', '#'] : ['win', '♔'];
-        b.insertAdjacentHTML('beforeend', `<em class="badge ${kind}">${text}</em>`);
+      if (badge && badge.square === name) html += `<em class="badge ${badge.kind}">${badge.text}</em>`;
+      if (over && p?.type === 'k') {
+        const [kind, text] = !mate ? ['draw', '½'] : p.color === turn ? ['bad', '#'] : ['win', '♔'];
+        html += `<em class="badge ${kind}">${text}</em>`;
       }
-      el.append(b);
+      const label = p ? `${name}, ${NAMA[p.type]} ${p.color === 'w' ? 'putih' : 'hitam'}` : name;
+      set(b, '_cls', cls, () => { b.className = cls; });
+      set(b, '_name', name, () => { b.dataset.sq = name; });
+      set(b, '_label', label, () => b.setAttribute('aria-label', label));
+      set(b, '_html', html, () => { b.innerHTML = html; });
+      // Bersihkan sisa seretan atau animasi.
+      if (p && b.firstElementChild.style.opacity) b.firstElementChild.style.opacity = '';
     }
-    if (focused) el.querySelector(`[data-sq="${focused}"]`).focus();
     drawArrows();
     animate(last);
   }
@@ -82,13 +99,15 @@ export function createBoard(el, { game, canMove = () => true, onMove, settings, 
 
   // Geser bidak dari petak asal kalau baru ada satu langkah maju.
   function animate(last) {
-    const length = game.history().length, forward = length === seen + 1;
+    const length = plies(), forward = length === seen + 1;
     seen = length;
     const ms = calm(settings) ? 0 : LAMA[settings.anim] ?? 250;
     if (!forward || !ms) return;
     const pairs = [[last.from, last.to]];
-    if (last.flags.includes('k')) pairs.push(['h' + last.to[1], 'f' + last.to[1]]);
-    if (last.flags.includes('q')) pairs.push(['a' + last.to[1], 'd' + last.to[1]]);
+    const file = x => 'abcdefgh'.indexOf(x[0]);
+    if (game.get(last.to)?.type === 'k' && Math.abs(file(last.to) - file(last.from)) === 2) {
+      pairs.push(file(last.to) === 6 ? ['h' + last.to[1], 'f' + last.to[1]] : ['a' + last.to[1], 'd' + last.to[1]]);
+    }
     for (const [from, to] of pairs) {
       const piece = el.querySelector(`[data-sq="${to}"] svg`);
       const size = el.clientWidth / 8, [x1, y1] = center(from), [x2, y2] = center(to);
@@ -152,8 +171,8 @@ export function createBoard(el, { game, canMove = () => true, onMove, settings, 
         ghost.style.width = ghost.style.height = `${size}px`;
         el.querySelector(`[data-sq="${from}"] svg`).style.opacity = 0.3;
       }
-      ghost.style.left = `${ev.clientX - size / 2}px`;
-      ghost.style.top = `${ev.clientY - size / 2}px`;
+      // transform tidak memicu hitung ulang tata letak.
+      ghost.style.transform = `translate3d(${ev.clientX - size / 2}px, ${ev.clientY - size / 2}px, 0) scale(1.2)`;
     };
     const end = async ev => {
       removeEventListener('pointermove', move);
