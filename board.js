@@ -4,7 +4,22 @@ const LAMA = { none: 0, slow: 450, medium: 250, fast: 120, arcade: 380 };
 const WARNA = e => e.shiftKey ? '#2e9e44' : e.ctrlKey ? '#d33a2c' : e.altKey ? '#1f6fe0' : '#e8920c';
 
 export const NAMA = { q: 'Menteri', r: 'Benteng', b: 'Gajah', n: 'Kuda', p: 'Pion', k: 'Raja' };
-export const piece = p => `<svg viewBox="0 0 40 40" aria-hidden="true"><use href="assets/pieces.svg#${p.color}${p.type}"/></svg>`;
+
+// Sprite disisipkan ke halaman. <use> ke berkas luar bisa dimuat ulang tiap papan digambar, semua bidak jadi kedip.
+let sprite = 'assets/pieces.svg';
+try {
+  const res = await fetch(sprite);
+  if (res.ok) {
+    const svg = document.importNode(new DOMParser().parseFromString(await res.text(), 'image/svg+xml').documentElement, true);
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('width', '0');
+    svg.setAttribute('height', '0');
+    svg.style.position = 'absolute';
+    document.body.append(svg);
+    sprite = '';
+  }
+} catch { /* gagal diunduh: tetap pakai berkas luar */ }
+export const piece = p => `<svg viewBox="0 0 40 40" aria-hidden="true"><use href="${sprite}#${p.color}${p.type}"/></svg>`;
 
 // Papan yang dipakai semua layar. onMove(from, to, promotion) dipanggil untuk langkah legal.
 export function createBoard(el, { game, canMove = () => true, onMove, settings, premoveColor = () => null }) {
