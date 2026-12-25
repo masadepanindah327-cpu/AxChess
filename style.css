@@ -72,3 +72,8 @@ body[data-theme=neon]{--light:#b8f5e6;--dark:#3b2a75}
 .confetti{position:fixed;top:-12px;width:8px;height:12px;pointer-events:none;z-index:20}
 .eval{position:relative;height:20px}#num{position:absolute;inset:0;text-align:center;font:700 12px/18px system-ui;color:#fff;mix-blend-mode:difference}
 #over{text-align:center;min-width:240px;box-shadow:0 12px 40px rgb(0 0 0/.6)}#over form{justify-content:center}
+.right{display:flex;align-items:center;gap:12px}#music{font-size:13px}
+.strip{display:flex;gap:8px;margin:0}.strip div{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center}.strip dt{font-size:13px;color:var(--muted)}.strip dd{margin:0;font-size:24px;font-weight:700}
+.daily{display:block;text-align:center}#mini.board{max-width:240px;min-width:0;pointer-events:none}
+.song{display:flex;gap:8px;margin:6px 0}.song .play{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mp3{min-width:0;flex:1}#vol{flex:1;max-width:200px}

@@ -4,13 +4,14 @@ import { botMove, analyse } from './engine.js';
 import { openings, openingName, bookMove } from './openings.js';
 import { play, moveSound, confetti } from './fx.js';
 import { LENCANA, classify, accuracy, points } from './review.js';
+import { songs, addSong, removeSong, startMusic, stopMusic, setVolume, isPlaying } from './music.js';
 import { PUZZLES, LESSONS, bots } from './data.js';
 
 const $ = s => document.querySelector(s);
 const load = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
 const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* diblokir */ } };
 
-const settings = { theme: 'kayu', anim: 'medium', voice: 'kayu', premove: true, sound: true, dots: true, coords: true, hp: 'sedang', ...load('ax-settings', {}) };
+const settings = { theme: 'kayu', anim: 'medium', voice: 'kayu', premove: true, music: false, volume: 0.4, sound: true, dots: true, coords: true, hp: 'sedang', ...load('ax-settings', {}) };
 const profile = { name: 'Tamu', menang: 0, kalah: 0, remis: 0, puzzle: [], ...load('ax-profile', {}) };
 for (const k of ['menang', 'kalah', 'remis']) profile[k] = Math.max(0, Math.trunc(Number(profile[k])) || 0);
 profile.name = String(profile.name).slice(0, 20);
@@ -21,6 +22,8 @@ function applySettings() {
   document.body.dataset.theme = settings.theme;
   document.body.dataset.hp = settings.hp;
   $('#who').textContent = profile.name;
+  $('#music').textContent = `Musik: ${settings.music ? 'hidup' : 'mati'}`;
+  $('#music').setAttribute('aria-pressed', settings.music);
 }
 
 // Tampilkan hasil sekali di akhir permainan.
@@ -56,11 +59,23 @@ async function showOpening(game) {
 const gameHtml = buttons => `<p class="status" role="status"></p><p class="opening"></p><div id="board"></div>
   <div class="row">${buttons}</div><ol class="moves"></ol>`;
 
+function toggleMusic(on) {
+  settings.music = on;
+  save('ax-settings', settings);
+  if (on) startMusic(); else stopMusic();
+  applySettings();
+}
+$('#music').onclick = () => toggleMusic(!settings.music);
+// Browser baru mengizinkan suara setelah layar disentuh.
+addEventListener('pointerdown', e => { if (settings.music && !isPlaying() && e.target.id !== 'music') startMusic(); });
+
 /* ---------- layar ---------- */
 
 function home() {
   const card = (href, type, title, text) => `<a class="card" href="${href}">${piece({ color: 'w', type })}<span><b>${title}</b><small>${text}</small></span></a>`;
+  const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000), today = day % PUZZLES.length;
   $('#view').innerHTML = `<h1>Halo, <span id="nama"></span></h1>
+    <dl class="strip"><div><dt>Menang</dt><dd>${profile.menang}</dd></div><div><dt>Kalah</dt><dd>${profile.kalah}</dd></div><div><dt>Remis</dt><dd>${profile.remis}</dd></div></dl>
     <a class="card big" href="#/bot">${piece({ color: 'w', type: 'n' })}<span><b>Lawan bot</b><small>500 lawan, Elo kira-kira 100 sampai 2500</small></span></a>
     ${card('#/main', 'k', 'Main berdua', 'Satu HP, dengan jam')}
     ${card('#/online', 'r', 'Mabar online', 'Segera hadir')}
@@ -68,8 +83,15 @@ function home() {
     ${card('#/pembukaan', 'n', 'Pembukaan', 'Semua gambit dan pembukaan')}
     ${card('#/belajar', 'p', 'Belajar', 'Cara jalan tiap bidak')}
     ${card('#/analisis', 'b', 'Analisis', 'Ulas game terakhir, gratis')}
+    <h2>Puzzle hari ini</h2>
+    <a class="daily" href="#/puzzle" id="daily"><div id="mini"></div><b>${PUZZLES[today][0]}</b></a>
     <p class="muted">made by Axac</p>`;
   $('#nama').textContent = profile.name;
+  const game = new Chess(PUZZLES[today][1]);
+  const mini = createBoard($('#mini'), { game, settings: { ...settings, coords: false }, canMove: () => false, onMove() {} });
+  mini.flip(game.turn() === 'b');
+  $('#mini').querySelectorAll('button').forEach(b => { b.tabIndex = -1; });
+  $('#daily').onclick = () => sessionStorage.setItem('ax-puzzle', today);
 }
 
 function local() {
@@ -257,7 +279,9 @@ function book() {
 
 function puzzle() {
   const game = new Chess();
-  let i = Math.max(0, PUZZLES.findIndex((_, n) => !profile.puzzle.includes(n))), solved = false;
+  const picked = sessionStorage.getItem('ax-puzzle');
+  sessionStorage.removeItem('ax-puzzle');
+  let i = picked !== null ? Number(picked) : Math.max(0, PUZZLES.findIndex((_, n) => !profile.puzzle.includes(n))), solved = false;
   $('#view').innerHTML = `<h1 id="title"></h1>` + gameHtml('<button id="prev">Sebelumnya</button><button id="retry">Ulang</button><button id="next">Berikutnya</button>');
   const board = createBoard($('#board'), { game, settings, canMove: () => !solved, onMove(from, to, promotion) {
     const m = game.move({ from, to, promotion });
@@ -414,7 +438,40 @@ function setelan() {
     ${select('hp', 'Mode HP', [['kentang', 'Kentang'], ['sedang', 'Sedang'], ['tinggi', 'Tinggi']])}
     ${check('sound', 'Suara')}${check('premove', 'Langkah antre (premove)')}${check('dots', 'Titik langkah legal')}${check('coords', 'Huruf dan angka papan')}
     <p class="muted">Di komputer: klik kanan dan seret untuk panah (Shift hijau, Ctrl merah, Alt biru). Tekan F untuk menggebrak papan, T untuk melempar bidak di bawah kursor.</p>
+    <h2>Musik</h2>
+    <label class="field">Volume musik <input type="range" id="vol" min="0" max="1" step="0.05"></label>
+    <label class="field">Tambah MP3 <input type="file" id="mp3" accept="audio/*" multiple></label>
+    <p id="msg" class="muted" role="status">Lagu disimpan di HP ini saja. Tanpa lagu, yang diputar nada bawaan.</p>
+    <div id="songs"></div>
     <div class="preview">${['dark', '', 'dark', ''].map(c => `<span class="sq ${c}"></span>`).join('')}</div>`;
+  const list = async () => {
+    try {
+      const all = await songs(), box = $('#songs');
+      if (!box) return;
+      box.replaceChildren(...all.map((song, i) => {
+        const row = document.createElement('div');
+        row.className = 'song';
+        row.innerHTML = '<button class="play"></button><button class="del">Hapus</button>';
+        row.firstChild.textContent = song.name;
+        row.firstChild.onclick = () => { settings.music = true; save('ax-settings', settings); applySettings(); startMusic(i); };
+        row.lastChild.onclick = async () => { await removeSong(song.id); if (settings.music) startMusic(0); list(); };
+        return row;
+      }));
+    } catch { $('#msg').textContent = 'Browser ini memblokir penyimpanan, lagu tidak bisa disimpan.'; }
+  };
+  $('#vol').value = settings.volume;
+  $('#vol').oninput = e => { settings.volume = Number(e.target.value); setVolume(settings.volume); save('ax-settings', settings); };
+  $('#mp3').onchange = async e => {
+    const files = [...e.target.files], good = files.filter(f => f.type.startsWith('audio/') && f.size <= 20e6);
+    try {
+      for (const f of good) await addSong(f);
+      $('#msg').textContent = `${good.length} lagu ditambahkan${good.length < files.length ? ', sisanya bukan audio atau lebih dari 20 MB' : ''}.`;
+      if (good.length && settings.music) startMusic();
+    } catch { $('#msg').textContent = 'Gagal menyimpan. Penyimpanan HP mungkin penuh.'; }
+    e.target.value = '';
+    list();
+  };
+  list();
   document.querySelectorAll('[data-key]').forEach(el => {
     const key = el.dataset.key;
     if (el.type === 'checkbox') el.checked = settings[key]; else el.value = settings[key];
@@ -445,6 +502,7 @@ function render() {
   scrollTo(0, 0);
 }
 addEventListener('hashchange', render);
+setVolume(settings.volume);
 applySettings();
 render();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');

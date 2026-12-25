@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://nbtbrpxwspxpcbvohndu.supabase.co wss://nbtbrpxwspxpcbvohndu.supabase.co; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; media-src 'self' blob:; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://nbtbrpxwspxpcbvohndu.supabase.co wss://nbtbrpxwspxpcbvohndu.supabase.co; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AxChess</title>
 <meta name="theme-color" content="#141414">
@@ -13,7 +13,7 @@
 <body>
 <header>
   <a href="#/" class="brand"><img src="assets/logo.svg" alt="" width="36" height="36"><span>AxChess</span></a>
-  <a href="#/profil" id="who"></a>
+  <span class="right"><button id="music" type="button"></button><a href="#/profil" id="who"></a></span>
 </header>
 <main id="view"></main>
 <nav class="tabs" aria-label="Menu utama">
