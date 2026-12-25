@@ -4,13 +4,13 @@
 
 Catur online gratis tanpa iklan. Made by Axac.
 
-Status: main berdua, lawan bot, puzzle, belajar, dan analisis sudah jalan. Mabar online belum.
+Status: main berdua, lawan bot, puzzle, belajar, dan analisis, editor papan, Chess960, dan puzzle berating sudah jalan. Mabar online lewat tautan sudah dibuat, belum dites dengan server asli (perlu login tamu Supabase dinyalakan, CAPTCHA mati).
 
 Coba di komputer: `python3 -m http.server`, lalu buka `http://localhost:8000`. Kredit: [CREDITS.md](CREDITS.md).
 
 ## Rencana
-- Mabar online dengan jam dan rating
-- Lawan bot (Stockfish) dan analisis gratis
+- Turnamen, liga, klub
+- Pelajaran video, baca papan dari kamera
 - Jalan di HP lemah sampai komputer
 - Web dulu, lalu APK
 

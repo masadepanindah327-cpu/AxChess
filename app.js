@@ -6,6 +6,8 @@ import { play, moveSound, confetti } from './fx.js';
 import { LENCANA, classify, accuracy, points } from './review.js';
 import { track, summary } from './missions.js';
 import { BAWAAN, songs, addSong, removeSong, startMusic, stopMusic, setVolume, isPlaying } from './music.js';
+import { chess960, explain, latihan, editor } from './extra.js';
+import { online as onlineScreen } from './online.js';
 import { PUZZLES, LESSONS, bots } from './data.js';
 
 const $ = s => document.querySelector(s);
@@ -90,8 +92,10 @@ function home() {
     <dl class="strip"><div><dt>Menang</dt><dd>${profile.menang}</dd></div><div><dt>Kalah</dt><dd>${profile.kalah}</dd></div><div><dt>Remis</dt><dd>${profile.remis}</dd></div></dl>
     <a class="card big" href="#/bot">${piece({ color: 'w', type: 'n' })}<span><b>Lawan bot</b><small>500 lawan, Elo kira-kira 100 sampai 2500</small></span></a>
     ${card('#/main', 'k', 'Main berdua', 'Satu HP, dengan jam')}
-    ${card('#/online', 'r', 'Mabar online', 'Segera hadir')}
+    ${card('#/online', 'r', 'Mabar online', 'Ruang lewat tautan')}
     ${card('#/puzzle', 'q', 'Puzzle', `${profile.puzzle.length} dari ${PUZZLES.length} selesai`)}
+    ${card('#/latihan', 'q', 'Puzzle berating dan Rush', '200 puzzle mat 1 langkah')}
+    ${card('#/editor', 'r', 'Editor papan', 'Susun posisi sendiri')}
     ${card('#/pembukaan', 'n', 'Pembukaan', 'Semua gambit dan pembukaan')}
     ${card('#/belajar', 'p', 'Belajar', 'Cara jalan tiap bidak')}
     ${card('#/analisis', 'b', 'Analisis', 'Ulas game terakhir, gratis')}
@@ -111,10 +115,10 @@ function home() {
 
 function local() {
   const game = new Chess();
-  let time = [0, 0], minutes = 0, timer, over = '', last = 0, told = false, second = -1;
+  let custom = false, time = [0, 0], minutes = 0, timer, over = '', last = 0, told = false, second = -1;
   $('#view').innerHTML = `<div class="clocks"><span id="cb"></span>
       <label>Jam <select id="tc"><option value="0">Tanpa jam</option><option value="1">1 menit</option><option value="3">3 menit</option><option value="5">5 menit</option><option value="10">10 menit</option></select></label>
-      <span id="cw"></span></div>` + gameHtml('<button id="undo">Mundur</button><button id="flip">Putar papan</button><button id="new">Game baru</button>');
+      <span id="cw"></span></div>` + gameHtml('<button id="undo">Mundur</button><button id="flip">Putar papan</button><button id="new">Game baru</button><button id="new960">Chess960</button>');
   const board = createBoard($('#board'), { game, settings, canMove: () => !over && !game.isGameOver(), onMove: play });
   const fmt = s => minutes ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '-';
   const clocks = () => { $('#cw').textContent = `Putih ${fmt(time[0])}`; $('#cb').textContent = `Hitam ${fmt(time[1])}`; };
@@ -134,8 +138,8 @@ function local() {
     $('.moves').innerHTML = moveList(game);
     $('#undo').disabled = !game.history().length || !!minutes;
     clocks();
-    showOpening(game);
-    if (game.history().length) save('ax-last', game.pgn());
+    if (!custom) showOpening(game); else $('.opening').textContent = 'Chess960';
+    if (game.history().length && !custom) save('ax-last', game.pgn());
     if (game.isGameOver()) clearInterval(timer);
     if ((over || game.isGameOver()) && !told) { told = true; mission('game'); announce(over || result(game), over || game.isCheckmate() ? true : null); }
   }
@@ -147,13 +151,14 @@ function local() {
     if (minutes) { last = performance.now(); timer = setInterval(tick, 200); }
     update();
   }
-  function restart() {
+  function restart(fen) {
     clearInterval(timer);
-    game.reset(); over = ''; told = false; document.querySelectorAll('.low').forEach(e => e.classList.remove('low')); minutes = Number($('#tc').value); time = [minutes * 60, minutes * 60];
+    game.reset(); if (typeof fen === 'string') game.load(fen); custom = typeof fen === 'string'; over = ''; told = false; document.querySelectorAll('.low').forEach(e => e.classList.remove('low')); minutes = Number($('#tc').value); time = [minutes * 60, minutes * 60];
     board.reset(); update();
   }
   $('#tc').onchange = restart;
-  $('#new').onclick = restart;
+  $('#new').onclick = () => restart();
+  $('#new960').onclick = () => restart(chess960());
   $('#undo').onclick = () => { game.undo(); board.reset(); update(); };
   $('#flip').onclick = () => board.flip();
   update();
@@ -164,10 +169,11 @@ function botList() {
   $('#view').innerHTML = `<h1>Pilih lawan</h1>
     <label class="field">Tingkat <select id="tier">${Array.from({ length: 25 }, (_, i) => `<option value="${(i + 1) * 100}">Elo ${(i + 1) * 100}</option>`).join('')}</select></label>
     <label class="field">Warna kamu <select id="color"><option value="w">Putih</option><option value="b">Hitam</option></select></label>
+    <label class="field">Chess960, tanpa rokade <input type="checkbox" id="c960"></label>
     <button class="card big" id="axac"><img src="assets/logo.svg" alt="" width="48" height="48"><span><b>Axac</b><small>Kekuatan penuh mesin. Bot paling sulit.</small></span></button>
     <div id="list"></div>`;
   const robot = '<svg class="robot" viewBox="0 0 16 16" role="img" aria-label="bot"><path d="M7 1h2v3h4a1 1 0 011 1v8a1 1 0 01-1 1H3a1 1 0 01-1-1V5a1 1 0 011-1h4zM4 7v2h3V7zm5 0v2h3V7zm-4 4v1h6v-1z"/></svg>';
-  const go = (name, elo) => { sessionStorage.removeItem('ax-start'); sessionStorage.setItem('ax-bot', JSON.stringify({ name, elo, color: $('#color').value })); location.hash = '#/lawan'; };
+  const go = (name, elo) => { sessionStorage.removeItem('ax-start'); sessionStorage.removeItem('ax-fen'); if ($('#c960').checked) sessionStorage.setItem('ax-fen', chess960()); sessionStorage.setItem('ax-bot', JSON.stringify({ name, elo, color: $('#color').value })); location.hash = '#/lawan'; };
   const show = () => {
     const elo = Number($('#tier').value);
     $('#list').innerHTML = bots(elo).map(n => `<button class="bot"><span class="avatar">${n[0]}</span><span>${n} ${robot}</span><small>${elo}</small></button>`).join('');
@@ -186,6 +192,8 @@ function versus() {
   const game = new Chess(), me = opponent.color;
   let start = [];
   try { start = JSON.parse(sessionStorage.getItem('ax-start')) || []; } catch { /* mulai dari awal */ }
+  const custom = sessionStorage.getItem('ax-fen');
+  if (custom) game.load(custom);
   start.forEach(san => game.move(san));
   let thinking = false, alive = true, counted = false, resigned = false;
   $('#view').innerHTML = `<h1 id="foe"></h1>` + gameHtml('<button id="hint">Petunjuk</button><button id="undo">Mundur</button><button id="resign">Menyerah</button><button id="again">Ulang</button>');
@@ -200,7 +208,7 @@ function versus() {
     $('#hint').disabled = thinking || done;
     $('#resign').disabled = done;
     showOpening(game);
-    if (game.history().length) save('ax-last', game.pgn());
+    if (game.history().length && !custom) save('ax-last', game.pgn());
     if (done && !counted) {
       counted = true;
       profile[resigned ? 'kalah' : game.isCheckmate() ? (game.turn() === me ? 'kalah' : 'menang') : 'remis']++;
@@ -215,7 +223,7 @@ function versus() {
     thinking = true; update();
     try {
       let m = null;
-      if (!opponent.elo || opponent.elo >= 1200) {
+      if (!custom && (!opponent.elo || opponent.elo >= 1200)) {
         try { const san = bookMove((await openings()).rows, game.history(), opponent.elo); m = san && game.moves({ verbose: true }).find(x => x.san === san); } catch { /* tanpa buku */ }
       }
       m ||= await botMove(game, opponent.elo);
@@ -285,6 +293,7 @@ function book() {
   $('#prev').onclick = () => step(n - 1);
   $('#next').onclick = () => step(n + 1);
   $('#try').onclick = () => {
+    sessionStorage.removeItem('ax-fen');
     sessionStorage.setItem('ax-start', JSON.stringify(line.slice(0, n)));
     sessionStorage.setItem('ax-bot', JSON.stringify({ name: 'Axac', elo: 0, color: game.turn() }));
     location.hash = '#/lawan';
@@ -368,7 +377,7 @@ function review() {
     return;
   }
   const game = new Chess();
-  let n = moves.length, alive = true, token = 0;
+  let n = moves.length, alive = true, token = 0, mistakes = [], quiz = null, turn = 0;
   const cache = new Map();
   const evaluate = async fen => {
     if (!cache.has(fen)) cache.set(fen, await analyse(fen, settings.hp === 'kentang' ? 200 : 700));
@@ -389,33 +398,62 @@ function review() {
     let book = false;
     try { book = (await openings()).names.has(moves.slice(0, k).map(m => m.san).join(' ')); } catch { /* tanpa nama pembukaan */ }
     const kind = classify({ move, last: moves[k - 2], before, after, prev, book });
-    return { kind, acc: kind === 'book' ? 100 : accuracy(points(before.score) * (move.color === 'w' ? 1 : -1), after * (move.color === 'w' ? 1 : -1)) };
+    let why = '';
+    if (['inaccuracy', 'mistake', 'miss', 'blunder'].includes(kind)) {
+      const reply = new Chess(move.after).isGameOver() ? null : await evaluate(move.after);
+      why = explain(move, before, reply);
+    }
+    return { kind, why, move, best: before, acc: kind === 'book' ? 100 : accuracy(points(before.score) * (move.color === 'w' ? 1 : -1), after * (move.color === 'w' ? 1 : -1)) };
   }
   async function all() {
     const button = $('#all'), sides = { w: { acc: [] }, b: { acc: [] } };
+    mistakes = [];
     button.disabled = true;
     try {
       for (let k = 1; k <= moves.length; k++) {
         button.textContent = `Mengulas ${k} dari ${moves.length}...`;
-        const { kind, acc } = await grade(k), side = sides[moves[k - 1].color];
+        const graded = await grade(k), { kind, acc } = graded, side = sides[moves[k - 1].color];
         if (!alive) return;
         side[kind] = (side[kind] || 0) + 1;
         side.acc.push(acc);
+        if (graded.why && kind !== 'inaccuracy') mistakes.push(graded);
       }
       const mean = a => a.length ? `${(a.reduce((x, y) => x + y, 0) / a.length).toFixed(1)}%` : '-';
       $('#summary').innerHTML = `<table><tr><th>Ulasan</th><th>Putih</th><th>Hitam</th></tr><tr><td>Akurasi (perkiraan)</td><td>${mean(sides.w.acc)}</td><td>${mean(sides.b.acc)}</td></tr>${
         Object.entries(LENCANA).map(([kind, [icon, name]]) => `<tr><td><span class="badge inline ${kind}">${icon}</span>${name}</td><td>${sides.w[kind] || 0}</td><td>${sides.b[kind] || 0}</td></tr>`).join('')}</table>`;
+      $('#retry').hidden = !mistakes.length;
+      $('#retry').textContent = `Ulangi ${mistakes.length} kesalahan`;
       button.textContent = 'Ulas semua langkah';
       mission('review');
     } catch { if (alive) button.textContent = 'Gagal. Tekan untuk ulang.'; }
     if (alive) button.disabled = false;
   }
-  $('#view').innerHTML = `<h1>Analisis</h1><div class="eval" aria-hidden="true"><div id="bar"></div><span id="num"></span></div>` + gameHtml('<button id="first">Awal</button><button id="prev">Mundur</button><button id="next">Maju</button><button id="end">Akhir</button>') + '<div class="row"><button id="all">Ulas semua langkah</button></div><div id="summary"></div>' + importer;
+  $('#view').innerHTML = `<h1>Analisis</h1><div class="eval" aria-hidden="true"><div id="bar"></div><span id="num"></span></div>` + gameHtml('<button id="first">Awal</button><button id="prev">Mundur</button><button id="next">Maju</button><button id="end">Akhir</button>') + '<div class="row"><button id="all">Ulas semua langkah</button><button id="retry" hidden>Ulangi kesalahan</button></div><p id="why" role="status"></p><div id="summary"></div>' + importer;
   bind();
-  const board = createBoard($('#board'), { game, settings, canMove: () => false, onMove() {} });
+  const board = createBoard($('#board'), { game, settings, canMove: () => !!quiz, onMove(from, to, promotion) {
+    const m = game.move({ from, to, promotion });
+    moveSound(game, m, settings);
+    board.render();
+    const right = game.isCheckmate() || (from === quiz.best.from && to === quiz.best.to);
+    $('.status').textContent = right ? `Benar, ${m.san} langkah terbaik.` : `${m.san} belum yang terbaik. Coba lagi.`;
+    if (right) { quiz = null; return; }
+    setTimeout(() => { if (alive && quiz) { game.undo(); board.reset(); } }, 700);
+  } });
+  function retry() {
+    quiz = mistakes[turn++ % mistakes.length];
+    token++;
+    game.load(quiz.move.before);
+    board.flip(game.turn() === 'b');
+    board.reset();
+    $('.status').textContent = `Kamu main ${quiz.move.san}. Cari langkah yang lebih baik.`;
+    $('#why').textContent = '';
+    scrollTo(0, 0);
+  }
   async function show(k) {
     n = Math.max(0, Math.min(moves.length, k));
     const mine = ++token;
+    quiz = null;
+    board.flip(false);
     game.reset();
     moves.slice(0, n).forEach(m => game.move(m.san));
     board.reset();
@@ -424,21 +462,24 @@ function review() {
     $('.moves').innerHTML = moveList(full);
     if (game.isGameOver()) { $('.status').textContent = `Langkah ${n}: ${result(game)}`; $('#num').textContent = ''; return; }
     $('.status').textContent = `Langkah ${n}: menghitung...`;
+    $('#why').textContent = '';
     try {
       const r = await evaluate(game.fen());
       if (!alive || mine !== token || !r.score) return;
-      const mark = n ? (await grade(n)).kind : null;
+      const graded = n ? await grade(n) : null, mark = graded?.kind;
       if (!alive || mine !== token) return;
       if (mark) board.badge({ square: moves[n - 1].to, kind: mark, text: LENCANA[mark][0] });
       const { type, value } = r.score;
       const text = type === 'mate' ? `${value > 0 ? 'Putih' : 'Hitam'} mat dalam ${Math.abs(value)}` : `nilai ${value > 0 ? '+' : ''}${(value / 100).toFixed(1)}`;
       $('.status').textContent = `Langkah ${n}${mark ? ` (${LENCANA[mark][1]})` : ''}: ${text}. Saran: ${r.from}-${r.to}`;
+      $('#why').textContent = graded?.why || '';
       $('#num').textContent = type === 'mate' ? `M${Math.abs(value)}` : (value / 100).toFixed(1);
       $('#bar').style.width = `${type === 'mate' ? (value > 0 ? 100 : 0) : Math.max(5, Math.min(95, 50 + value / 20))}%`;
       board.hint(r);
     } catch { if (alive && mine === token) $('.status').textContent = 'Mesin catur gagal dimuat.'; }
   }
   $('#all').onclick = all;
+  $('#retry').onclick = retry;
   $('#first').onclick = () => show(0);
   $('#prev').onclick = () => show(n - 1);
   $('#next').onclick = () => show(n + 1);
@@ -515,11 +556,10 @@ function setelan() {
   });
 }
 
-function online() {
-  $('#view').innerHTML = `<h1>Mabar online</h1><p>Belum bisa dipakai. Login, ruang lewat tautan, jam, dan rating sedang direncanakan.</p><a class="card" href="#/main"><b>Main berdua dulu</b></a>`;
-}
+const tools = { $, settings, load, save, mission: type => mission(type) };
+function online() { cleanup = onlineScreen(tools, location.hash.split('/')[2]); }
 
-const routes = { '': home, main: local, bot: botList, lawan: versus, pembukaan: book, puzzle, belajar: learn, analisis: review, misi, profil, setelan, online };
+const routes = { '': home, main: local, bot: botList, lawan: versus, pembukaan: book, puzzle, belajar: learn, analisis: review, misi, profil, setelan, online, latihan: () => { cleanup = latihan(tools); }, editor: () => { cleanup = editor(tools); } };
 
 // Iseng: hanya tampilan, papan kembali normal pada langkah berikutnya.
 addEventListener('keydown', e => {
@@ -532,7 +572,7 @@ addEventListener('keydown', e => {
 function render() {
   $('#over').close();
   cleanup(); cleanup = () => {};
-  const route = location.hash.slice(2);
+  const route = location.hash.split('/')[1] || '';
   (routes[route] || home)();
   document.querySelectorAll('.tabs a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === `#/${route === 'lawan' ? 'bot' : route}`));
   scrollTo(0, 0);
