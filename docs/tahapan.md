@@ -1,8 +1,8 @@
 # Tahap pengerjaan
 
-- [ ] Rancang layar
+- [x] Rancang layar
 - [x] Papan catur, dua pemain di satu HP
-- [ ] Lawan bot dan analisis
+- [x] Lawan bot dan analisis
 - [ ] Login dan mabar online
 - [ ] Jam dan rating
 - [ ] Hadiah, toko, panel admin

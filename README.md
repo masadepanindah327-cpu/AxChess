@@ -4,7 +4,7 @@
 
 Catur online gratis tanpa iklan. Made by Axac.
 
-Status: dua pemain di satu HP sudah bisa dimainkan.
+Status: main berdua, lawan bot, puzzle, belajar, dan analisis sudah jalan. Mabar online belum.
 
 Coba di komputer: `python3 -m http.server`, lalu buka `http://localhost:8000`. Kredit: [CREDITS.md](CREDITS.md).
 

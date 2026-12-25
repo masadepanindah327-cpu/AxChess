@@ -1,162 +1,322 @@
 import { Chess } from './vendor/chess.js';
+import { createBoard, piece } from './board.js';
+import { botMove, analyse } from './engine.js';
+import { PUZZLES, LESSONS, bots } from './data.js';
 
-const $ = id => document.getElementById(id);
-const NAMA = { q: 'Menteri', r: 'Benteng', b: 'Gajah', n: 'Kuda', p: 'Pion', k: 'Raja' };
-const game = new Chess();
-let selected = null, flipped = false, soundOn = true, audio;
+const $ = s => document.querySelector(s);
+const load = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
+const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* diblokir */ } };
 
-try { const pgn = localStorage.getItem('axchess-pgn'); if (pgn) game.loadPgn(pgn); } catch { /* mulai dari awal */ }
+const settings = { theme: 'kayu', sound: true, dots: true, coords: true, hp: 'sedang', ...load('ax-settings', {}) };
+const profile = { name: 'Tamu', menang: 0, kalah: 0, remis: 0, puzzle: [], ...load('ax-profile', {}) };
+let cleanup = () => {};
 
-const piece = p => `<svg viewBox="0 0 40 40" aria-hidden="true"><use href="assets/pieces.svg#${p.color}${p.type}"/></svg>`;
+function applySettings() {
+  document.body.dataset.theme = settings.theme;
+  document.body.dataset.hp = settings.hp;
+  $('#who').textContent = profile.name;
+}
 
+let audio;
 function sound(capture) {
-  if (!soundOn) return;
+  if (!settings.sound) return;
   audio ||= new AudioContext();
   const t = audio.currentTime;
-  for (const [freq, delay] of capture ? [[320, 0], [180, 0.06]] : [[210, 0]]) {
+  for (const [f, d] of capture ? [[320, 0], [180, 0.06]] : [[210, 0]]) {
     const o = audio.createOscillator(), g = audio.createGain();
     o.type = 'triangle';
-    o.frequency.setValueAtTime(freq, t + delay);
-    o.frequency.exponentialRampToValueAtTime(freq / 2, t + delay + 0.08);
-    g.gain.setValueAtTime(0.35, t + delay);
-    g.gain.exponentialRampToValueAtTime(0.001, t + delay + 0.1);
+    o.frequency.setValueAtTime(f, t + d);
+    o.frequency.exponentialRampToValueAtTime(f / 2, t + d + 0.08);
+    g.gain.setValueAtTime(0.35, t + d);
+    g.gain.exponentialRampToValueAtTime(0.001, t + d + 0.1);
     o.connect(g).connect(audio.destination);
-    o.start(t + delay);
-    o.stop(t + delay + 0.11);
+    o.start(t + d);
+    o.stop(t + d + 0.11);
   }
 }
 
-function statusText() {
-  const siapa = game.turn() === 'w' ? 'Putih' : 'Hitam';
-  if (game.isCheckmate()) return `Skakmat. ${siapa === 'Putih' ? 'Hitam' : 'Putih'} menang.`;
+function result(game) {
+  const turn = game.turn() === 'w' ? 'Putih' : 'Hitam';
+  if (game.isCheckmate()) return `Skakmat. ${turn === 'Putih' ? 'Hitam' : 'Putih'} menang.`;
   if (game.isStalemate()) return 'Remis: pat.';
   if (game.isThreefoldRepetition()) return 'Remis: posisi berulang tiga kali.';
   if (game.isInsufficientMaterial()) return 'Remis: bidak tidak cukup.';
   if (game.isDraw()) return 'Remis: aturan 50 langkah.';
-  return `Giliran ${siapa}${game.inCheck() ? ', skak!' : ''}`;
+  return `Giliran ${turn}${game.inCheck() ? ', skak!' : ''}`;
 }
+
+const moveList = game => {
+  const h = game.history();
+  return Array.from({ length: Math.ceil(h.length / 2) }, (_, i) => `<li>${h[i * 2]} ${h[i * 2 + 1] || ''}</li>`).join('');
+};
+
+const gameHtml = buttons => `<p class="status" role="status"></p><div id="board"></div>
+  <div class="row">${buttons}</div><ol class="moves"></ol>`;
+
+/* ---------- layar ---------- */
+
+function home() {
+  const card = (href, type, title, text) => `<a class="card" href="${href}">${piece({ color: 'w', type })}<span><b>${title}</b><small>${text}</small></span></a>`;
+  $('#view').innerHTML = `<h1>Halo, <span id="nama"></span></h1>
+    <a class="card big" href="#/bot">${piece({ color: 'w', type: 'n' })}<span><b>Lawan bot</b><small>500 lawan, Elo kira-kira 100 sampai 2500</small></span></a>
+    ${card('#/main', 'k', 'Main berdua', 'Satu HP, dengan jam')}
+    ${card('#/online', 'r', 'Mabar online', 'Segera hadir')}
+    ${card('#/puzzle', 'q', 'Puzzle', `${profile.puzzle.length} dari ${PUZZLES.length} selesai`)}
+    ${card('#/belajar', 'p', 'Belajar', 'Cara jalan tiap bidak')}
+    ${card('#/analisis', 'b', 'Analisis', 'Ulas game terakhir, gratis')}
+    <p class="muted">made by Axac</p>`;
+  $('#nama').textContent = profile.name;
+}
+
+function local() {
+  const game = new Chess();
+  let time = [0, 0], minutes = 0, timer, over = '', last = 0;
+  $('#view').innerHTML = `<div class="clocks"><span id="cb"></span>
+      <label>Jam <select id="tc"><option value="0">Tanpa jam</option><option value="1">1 menit</option><option value="3">3 menit</option><option value="5">5 menit</option><option value="10">10 menit</option></select></label>
+      <span id="cw"></span></div>` + gameHtml('<button id="undo">Mundur</button><button id="flip">Putar papan</button><button id="new">Game baru</button>');
+  const board = createBoard($('#board'), { game, settings, canMove: () => !over && !game.isGameOver(), onMove: play });
+  const fmt = s => minutes ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '-';
+  const clocks = () => { $('#cw').textContent = `Putih ${fmt(time[0])}`; $('#cb').textContent = `Hitam ${fmt(time[1])}`; };
+  function tick() {
+    const now = performance.now(), i = game.turn() === 'w' ? 0 : 1;
+    time[i] = Math.max(0, time[i] - (now - last) / 1000);
+    last = now;
+    if (!time[i]) { over = `Waktu habis. ${i ? 'Putih' : 'Hitam'} menang.`; clearInterval(timer); update(); }
+    clocks();
+  }
+  function update() {
+    board.render();
+    $('.status').textContent = over || result(game);
+    $('.moves').innerHTML = moveList(game);
+    $('#undo').disabled = !game.history().length || !!minutes;
+    clocks();
+    if (game.history().length) save('ax-last', game.pgn());
+    if (game.isGameOver()) clearInterval(timer);
+  }
+  function play(from, to, promotion) {
+    if (minutes && game.history().length) tick();
+    if (over) return;
+    sound(!!game.move({ from, to, promotion }).captured);
+    clearInterval(timer);
+    if (minutes) { last = performance.now(); timer = setInterval(tick, 200); }
+    update();
+  }
+  function restart() {
+    clearInterval(timer);
+    game.reset(); over = ''; minutes = Number($('#tc').value); time = [minutes * 60, minutes * 60];
+    board.reset(); update();
+  }
+  $('#tc').onchange = restart;
+  $('#new').onclick = restart;
+  $('#undo').onclick = () => { game.undo(); board.reset(); update(); };
+  $('#flip').onclick = () => board.flip();
+  update();
+  cleanup = () => clearInterval(timer);
+}
+
+function botList() {
+  $('#view').innerHTML = `<h1>Pilih lawan</h1>
+    <label class="field">Tingkat <select id="tier">${Array.from({ length: 25 }, (_, i) => `<option value="${(i + 1) * 100}">Elo ${(i + 1) * 100}</option>`).join('')}</select></label>
+    <label class="field">Warna kamu <select id="color"><option value="w">Putih</option><option value="b">Hitam</option></select></label>
+    <button class="card big" id="axac"><img src="assets/logo.svg" alt="" width="48" height="48"><span><b>Axac</b><small>Kekuatan penuh mesin. Bot paling sulit.</small></span></button>
+    <div id="list"></div>`;
+  const robot = '<svg class="robot" viewBox="0 0 16 16" role="img" aria-label="bot"><path d="M7 1h2v3h4a1 1 0 011 1v8a1 1 0 01-1 1H3a1 1 0 01-1-1V5a1 1 0 011-1h4zM4 7v2h3V7zm5 0v2h3V7zm-4 4v1h6v-1z"/></svg>';
+  const go = (name, elo) => { sessionStorage.setItem('ax-bot', JSON.stringify({ name, elo, color: $('#color').value })); location.hash = '#/lawan'; };
+  const show = () => {
+    const elo = Number($('#tier').value);
+    $('#list').innerHTML = bots(elo).map(n => `<button class="bot"><span class="avatar">${n[0]}</span><span>${n} ${robot}</span><small>${elo}</small></button>`).join('');
+  };
+  $('#tier').value = load('ax-tier', 400);
+  $('#tier').onchange = () => { save('ax-tier', Number($('#tier').value)); show(); };
+  $('#list').onclick = e => { const b = e.target.closest('.bot'); if (b) go(b.children[1].textContent.trim(), Number($('#tier').value)); };
+  $('#axac').onclick = () => go('Axac', 0);
+  show();
+}
+
+function versus() {
+  let opponent;
+  try { opponent = JSON.parse(sessionStorage.getItem('ax-bot')); } catch { /* tidak ada */ }
+  if (!opponent) { location.hash = '#/bot'; return; }
+  const game = new Chess(), me = opponent.color;
+  let thinking = false, alive = true, counted = false, resigned = false;
+  $('#view').innerHTML = `<h1 id="foe"></h1>` + gameHtml('<button id="hint">Petunjuk</button><button id="undo">Mundur</button><button id="resign">Menyerah</button><button id="again">Ulang</button>');
+  $('#foe').textContent = `${opponent.name}${opponent.elo ? ` (${opponent.elo})` : ''}`;
+  const board = createBoard($('#board'), { game, settings, canMove: () => !thinking && !resigned && game.turn() === me && !game.isGameOver(), onMove: (from, to, promotion) => { sound(!!game.move({ from, to, promotion }).captured); update(); reply(); } });
+  function update(text) {
+    board.render();
+    const done = resigned || game.isGameOver();
+    $('.status').textContent = text || (resigned ? 'Kamu menyerah.' : thinking ? `${opponent.name} berpikir...` : result(game));
+    $('.moves').innerHTML = moveList(game);
+    $('#undo').disabled = thinking || done || game.history().length < 2;
+    $('#hint').disabled = thinking || done;
+    $('#resign').disabled = done;
+    if (game.history().length) save('ax-last', game.pgn());
+    if (done && !counted) {
+      counted = true;
+      profile[resigned ? 'kalah' : game.isCheckmate() ? (game.turn() === me ? 'kalah' : 'menang') : 'remis']++;
+      save('ax-profile', profile);
+    }
+  }
+  async function reply() {
+    if (game.isGameOver() || game.turn() === me) return;
+    thinking = true; update();
+    try {
+      const m = await botMove(game, opponent.elo);
+      await new Promise(r => setTimeout(r, 350));
+      if (!alive || resigned) return;
+      sound(!!game.move({ from: m.from, to: m.to, promotion: m.promotion }).captured);
+      thinking = false; update();
+    } catch {
+      thinking = false;
+      if (alive) update('Mesin catur gagal. Tekan Ulang untuk mencoba lagi.');
+    }
+  }
+  $('#hint').onclick = async () => {
+    thinking = true; update('Mencari petunjuk...');
+    try { const m = await analyse(game.fen(), 500); if (alive) { thinking = false; update(); board.hint(m); } }
+    catch { thinking = false; if (alive) update('Petunjuk gagal dimuat.'); }
+  };
+  $('#undo').onclick = () => { game.undo(); game.undo(); board.reset(); update(); };
+  $('#resign').onclick = () => { resigned = true; thinking = false; update(); };
+  $('#again').onclick = () => render();
+  board.flip(me === 'b');
+  update(); reply();
+  cleanup = () => { alive = false; };
+}
+
+function puzzle() {
+  const game = new Chess();
+  let i = Math.max(0, PUZZLES.findIndex((_, n) => !profile.puzzle.includes(n))), solved = false;
+  $('#view').innerHTML = `<h1 id="title"></h1>` + gameHtml('<button id="prev">Sebelumnya</button><button id="retry">Ulang</button><button id="next">Berikutnya</button>');
+  const board = createBoard($('#board'), { game, settings, canMove: () => !solved, onMove(from, to, promotion) {
+    const m = game.move({ from, to, promotion });
+    sound(!!m.captured);
+    if (game.isCheckmate()) {
+      solved = true;
+      if (!profile.puzzle.includes(i)) profile.puzzle.push(i);
+      save('ax-profile', profile);
+      board.render();
+      $('.status').textContent = `Benar, ${m.san} skakmat!`;
+    } else {
+      game.undo(); board.render();
+      $('.status').textContent = `${m.san} belum skakmat. Coba lagi.`;
+    }
+  } });
+  function open(n) {
+    i = (n + PUZZLES.length) % PUZZLES.length; solved = false;
+    game.load(PUZZLES[i][1]);
+    board.flip(game.turn() === 'b');
+    board.reset();
+    $('#title').textContent = `${i + 1}. ${PUZZLES[i][0]}`;
+    $('.status').textContent = `${game.turn() === 'w' ? 'Putih' : 'Hitam'} jalan. Skakmat dalam 1 langkah.`;
+  }
+  $('#prev').onclick = () => open(i - 1);
+  $('#next').onclick = () => open(i + 1);
+  $('#retry').onclick = () => open(i);
+  open(i);
+}
+
+function learn() {
+  const game = new Chess();
+  $('#view').innerHTML = `<h1>Belajar</h1><div class="row">${LESSONS.map(([t, name], i) => `<button data-i="${i}" aria-label="${name}" class="pick">${piece({ color: 'w', type: t })}</button>`).join('')}</div>
+    <p class="status" role="status"></p><div id="board"></div><p id="text"></p>`;
+  const board = createBoard($('#board'), { game, settings: { ...settings, dots: true }, canMove: () => true, onMove(from, to, promotion) {
+    sound(!!game.move({ from, to, promotion }).captured);
+    game.load(game.fen().replace(' b ', ' w ').replace(/ [a-h][36] /, ' - '), { skipValidation: true });
+    board.render();
+  } });
+  function open(i) {
+    const [, name, text, fen, square] = LESSONS[i];
+    game.load(fen);
+    board.reset(); board.select(square);
+    $('.status').textContent = name;
+    $('#text').textContent = text;
+    document.querySelectorAll('.pick').forEach((b, n) => b.setAttribute('aria-pressed', n === i));
+  }
+  document.querySelectorAll('.pick').forEach(b => b.onclick = () => open(Number(b.dataset.i)));
+  open(0);
+}
+
+function review() {
+  const pgn = load('ax-last', '');
+  const full = new Chess();
+  try { full.loadPgn(pgn); } catch { /* kosong */ }
+  const moves = full.history({ verbose: true });
+  if (!moves.length) {
+    $('#view').innerHTML = '<h1>Analisis</h1><p>Belum ada game. Mainkan satu game dulu, lalu kembali ke sini.</p><a class="card" href="#/bot"><b>Lawan bot</b></a>';
+    return;
+  }
+  const game = new Chess();
+  let n = moves.length, alive = true, token = 0;
+  $('#view').innerHTML = `<h1>Analisis</h1><div class="eval" aria-hidden="true"><div id="bar"></div></div>` + gameHtml('<button id="first">Awal</button><button id="prev">Mundur</button><button id="next">Maju</button><button id="end">Akhir</button>');
+  const board = createBoard($('#board'), { game, settings, canMove: () => false, onMove() {} });
+  async function show(k) {
+    n = Math.max(0, Math.min(moves.length, k));
+    const mine = ++token;
+    game.reset();
+    moves.slice(0, n).forEach(m => game.move(m.san));
+    board.reset();
+    $('#prev').disabled = $('#first').disabled = !n;
+    $('#next').disabled = $('#end').disabled = n === moves.length;
+    $('.moves').innerHTML = moveList(full);
+    if (game.isGameOver()) { $('.status').textContent = `Langkah ${n}: ${result(game)}`; return; }
+    $('.status').textContent = `Langkah ${n}: menghitung...`;
+    try {
+      const r = await analyse(game.fen(), settings.hp === 'kentang' ? 200 : 700);
+      if (!alive || mine !== token || !r.score) return;
+      const { type, value } = r.score;
+      const text = type === 'mate' ? `${value > 0 ? 'Putih' : 'Hitam'} mat dalam ${Math.abs(value)}` : `nilai ${value > 0 ? '+' : ''}${(value / 100).toFixed(1)}`;
+      $('.status').textContent = `Langkah ${n}: ${text}. Saran: ${r.from}-${r.to}`;
+      $('#bar').style.width = `${type === 'mate' ? (value > 0 ? 100 : 0) : Math.max(5, Math.min(95, 50 + value / 20))}%`;
+      board.hint(r);
+    } catch { if (alive && mine === token) $('.status').textContent = 'Mesin catur gagal dimuat.'; }
+  }
+  $('#first').onclick = () => show(0);
+  $('#prev').onclick = () => show(n - 1);
+  $('#next').onclick = () => show(n + 1);
+  $('#end').onclick = () => show(moves.length);
+  show(n);
+  cleanup = () => { alive = false; };
+}
+
+function profil() {
+  $('#view').innerHTML = `<h1>Profil</h1>
+    <label class="field">Nama <input id="name" maxlength="20" autocomplete="nickname"></label>
+    <dl class="stats"><div><dt>Menang</dt><dd>${profile.menang}</dd></div><div><dt>Kalah</dt><dd>${profile.kalah}</dd></div><div><dt>Remis</dt><dd>${profile.remis}</dd></div><div><dt>Puzzle</dt><dd>${profile.puzzle.length}</dd></div></dl>
+    <p class="muted">Angka ini dari game lawan bot dan puzzle di perangkat ini.</p>`;
+  $('#name').value = profile.name;
+  $('#name').oninput = e => { profile.name = e.target.value.trim() || 'Tamu'; save('ax-profile', profile); applySettings(); };
+}
+
+function setelan() {
+  const select = (key, label, options) => `<label class="field">${label}<select data-key="${key}">${options.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>`;
+  const check = (key, label) => `<label class="field">${label}<input type="checkbox" data-key="${key}"></label>`;
+  $('#view').innerHTML = `<h1>Setelan</h1>
+    ${select('theme', 'Warna papan', [['kayu', 'Kayu'], ['hijau', 'Hijau'], ['biru', 'Biru'], ['abu', 'Abu']])}
+    ${select('hp', 'Mode HP', [['kentang', 'Kentang'], ['sedang', 'Sedang'], ['tinggi', 'Tinggi']])}
+    ${check('sound', 'Suara')}${check('dots', 'Titik langkah legal')}${check('coords', 'Huruf dan angka papan')}
+    <div class="preview">${['dark', '', 'dark', ''].map(c => `<span class="sq ${c}"></span>`).join('')}</div>`;
+  document.querySelectorAll('[data-key]').forEach(el => {
+    const key = el.dataset.key;
+    if (el.type === 'checkbox') el.checked = settings[key]; else el.value = settings[key];
+    el.onchange = () => { settings[key] = el.type === 'checkbox' ? el.checked : el.value; save('ax-settings', settings); applySettings(); };
+  });
+}
+
+function online() {
+  $('#view').innerHTML = `<h1>Mabar online</h1><p>Belum bisa dipakai. Login, ruang lewat tautan, jam, dan rating sedang direncanakan.</p><a class="card" href="#/main"><b>Main berdua dulu</b></a>`;
+}
+
+const routes = { '': home, main: local, bot: botList, lawan: versus, puzzle, belajar: learn, analisis: review, profil, setelan, online };
 
 function render() {
-  const focused = document.activeElement?.dataset?.sq;
-  const last = game.history({ verbose: true }).at(-1);
-  const targets = selected ? game.moves({ square: selected, verbose: true }) : [];
-  const board = $('board');
-  board.replaceChildren();
-  for (let row = 0; row < 8; row++) for (let col = 0; col < 8; col++) {
-    const r = flipped ? 7 - row : row, c = flipped ? 7 - col : col;
-    const name = 'abcdefgh'[c] + (8 - r);
-    const p = game.get(name);
-    const el = document.createElement('button');
-    el.className = 'sq' + ((r + c) % 2 ? ' dark' : '');
-    if (last && (last.from === name || last.to === name)) el.classList.add('last');
-    if (selected === name) el.classList.add('sel');
-    if (p && p.type === 'k' && p.color === game.turn() && game.inCheck()) el.classList.add('check');
-    if (targets.some(m => m.to === name)) el.classList.add('to', ...(p ? ['cap'] : []));
-    el.dataset.sq = name;
-    el.setAttribute('aria-label', p ? `${name}, ${NAMA[p.type]} ${p.color === 'w' ? 'putih' : 'hitam'}` : name);
-    if (p) el.innerHTML = piece(p);
-    board.append(el);
-  }
-  if (focused) board.querySelector(`[data-sq="${focused}"]`).focus();
-  $('status').textContent = statusText();
-  $('undo').disabled = !game.history().length;
-  const h = game.history();
-  $('moves').replaceChildren(...Array.from({ length: Math.ceil(h.length / 2) }, (_, i) => {
-    const li = document.createElement('li');
-    li.textContent = `${h[i * 2]} ${h[i * 2 + 1] || ''}`;
-    return li;
-  }));
-  $('moves').scrollTop = $('moves').scrollHeight;
-  try { localStorage.setItem('axchess-pgn', game.pgn()); } catch { /* penyimpanan diblokir */ }
+  cleanup(); cleanup = () => {};
+  const route = location.hash.slice(2);
+  (routes[route] || home)();
+  document.querySelectorAll('.tabs a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === `#/${route === 'lawan' ? 'bot' : route}`));
+  scrollTo(0, 0);
 }
-
-function askPromotion(color) {
-  const dialog = $('promo');
-  dialog.querySelector('form').innerHTML = ['q', 'r', 'b', 'n']
-    .map(type => `<button value="${type}" aria-label="${NAMA[type]}">${piece({ color, type })}</button>`).join('');
-  dialog.returnValue = '';
-  dialog.showModal();
-  return new Promise(done => dialog.addEventListener('close', () => done(dialog.returnValue), { once: true }));
-}
-
-async function tryMove(from, to) {
-  const options = game.moves({ square: from, verbose: true }).filter(m => m.to === to);
-  if (!options.length || game.isGameOver()) return false;
-  let promotion;
-  if (options[0].promotion) {
-    promotion = await askPromotion(game.turn());
-    if (!promotion) return false;
-  }
-  const move = game.move({ from, to, promotion });
-  selected = null;
-  sound(!!move.captured);
-  render();
-  return true;
-}
-
-async function choose(name) {
-  if (selected && await tryMove(selected, name)) return;
-  const p = game.get(name);
-  selected = p && p.color === game.turn() && selected !== name ? name : null;
-  render();
-}
-
-// Seret bidak (mouse dan sentuh). Ketuk biasa ditangani di sini juga.
-$('board').addEventListener('pointerdown', e => {
-  const sq = e.target.closest('.sq');
-  if (!sq || e.button) return;
-  const from = sq.dataset.sq, p = game.get(from);
-  if (!p || p.color !== game.turn()) { choose(from); return; }
-  const wasSelected = selected === from;
-  selected = from;
-  render();
-  const size = sq.getBoundingClientRect().width;
-  let ghost;
-  const move = ev => {
-    if (!ghost) {
-      if (Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 6) return;
-      document.body.insertAdjacentHTML('beforeend', piece(p));
-      ghost = document.body.lastElementChild;
-      ghost.classList.add('ghost');
-      ghost.style.width = ghost.style.height = `${size}px`;
-      $('board').querySelector(`[data-sq="${from}"] svg`).style.opacity = 0.3;
-    }
-    ghost.style.left = `${ev.clientX - size / 2}px`;
-    ghost.style.top = `${ev.clientY - size / 2}px`;
-  };
-  const end = async ev => {
-    removeEventListener('pointermove', move);
-    removeEventListener('pointerup', end);
-    removeEventListener('pointercancel', end);
-    if (!ghost) {
-      if (wasSelected) { selected = null; render(); }
-      return;
-    }
-    ghost.remove();
-    const to = ev.type === 'pointerup' && document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.sq')?.dataset.sq;
-    if (!to || !await tryMove(from, to)) render();
-  };
-  addEventListener('pointermove', move);
-  addEventListener('pointerup', end);
-  addEventListener('pointercancel', end);
-});
-// Keyboard: Enter/Spasi memicu click dengan detail 0.
-$('board').addEventListener('click', e => {
-  const sq = e.target.closest('.sq');
-  if (sq && e.detail === 0) choose(sq.dataset.sq);
-});
-
-$('undo').onclick = () => { game.undo(); selected = null; render(); };
-$('flip').onclick = () => { flipped = !flipped; render(); };
-$('sound').onclick = e => {
-  soundOn = !soundOn;
-  e.target.textContent = `Suara: ${soundOn ? 'hidup' : 'mati'}`;
-  e.target.setAttribute('aria-pressed', soundOn);
-};
-$('new').onclick = () => { $('confirm').returnValue = ''; $('confirm').showModal(); };
-$('confirm').addEventListener('close', () => {
-  if ($('confirm').returnValue === 'yes') { game.reset(); selected = null; render(); }
-});
-
+addEventListener('hashchange', render);
+applySettings();
 render();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');

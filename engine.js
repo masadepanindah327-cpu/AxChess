@@ -1,0 +1,42 @@
+// Stockfish 16 (GPL-3.0) di Web Worker, tanpa berkas NNUE supaya ringan.
+let worker, listener, queue = Promise.resolve();
+
+function start() {
+  worker = new Worker('vendor/stockfish/stockfish-nnue-16-single.js');
+  worker.onmessage = e => listener?.(String(e.data));
+  worker.postMessage('uci');
+  worker.postMessage('setoption name Use NNUE value false');
+}
+
+function search(fen, options, go) {
+  const job = queue.then(() => new Promise((resolve, reject) => {
+    if (!worker) start();
+    let score = null;
+    const timer = setTimeout(() => { worker.terminate(); worker = null; reject(new Error('Mesin catur tidak merespons')); }, 20000);
+    listener = line => {
+      const m = line.match(/score (cp|mate) (-?\d+)/);
+      if (m) score = { type: m[1], value: Number(m[2]) * (fen.split(' ')[1] === 'w' ? 1 : -1) };
+      if (line.startsWith('bestmove')) {
+        clearTimeout(timer);
+        const u = line.split(' ')[1];
+        resolve({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4], score });
+      }
+    };
+    for (const [name, value] of Object.entries(options)) worker.postMessage(`setoption name ${name} value ${value}`);
+    worker.postMessage(`position fen ${fen}`);
+    worker.postMessage(go);
+  }));
+  queue = job.catch(() => {});
+  return job;
+}
+
+// elo null = kekuatan penuh. Di bawah 1320 bot sengaja sering salah langkah.
+export async function botMove(game, elo) {
+  const legal = game.moves({ verbose: true });
+  if (elo && elo < 1320 && Math.random() < (1320 - elo) / 1400) return legal[Math.floor(Math.random() * legal.length)];
+  if (!elo) return search(game.fen(), { UCI_LimitStrength: false, 'Skill Level': 20 }, 'go movetime 1500');
+  if (elo < 1320) return search(game.fen(), { UCI_LimitStrength: false, 'Skill Level': 0 }, `go depth ${1 + Math.floor(elo / 500)}`);
+  return search(game.fen(), { 'Skill Level': 20, UCI_LimitStrength: true, UCI_Elo: elo }, 'go movetime 600');
+}
+
+export const analyse = (fen, ms) => search(fen, { UCI_LimitStrength: false, 'Skill Level': 20 }, `go movetime ${ms}`);

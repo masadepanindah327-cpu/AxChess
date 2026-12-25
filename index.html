@@ -10,21 +10,15 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header><img src="assets/logo.svg" alt="" width="40" height="40"><h1>AxChess</h1></header>
-<main>
-  <p id="status" role="status">Memuat papan...</p>
-  <div id="board" aria-label="Papan catur"></div>
-  <nav aria-label="Kontrol permainan">
-    <button id="undo">Mundur</button>
-    <button id="flip">Putar papan</button>
-    <button id="sound" aria-pressed="true">Suara: hidup</button>
-    <button id="new">Game baru</button>
-  </nav>
-  <ol id="moves" aria-label="Riwayat langkah"></ol>
-</main>
-<footer>made by Axac</footer>
+<header>
+  <a href="#/" class="brand"><img src="assets/logo.svg" alt="" width="36" height="36"><span>AxChess</span></a>
+  <a href="#/profil" id="who"></a>
+</header>
+<main id="view"></main>
+<nav class="tabs" aria-label="Menu utama">
+  <a href="#/">Beranda</a><a href="#/main">Main</a><a href="#/bot">Bot</a><a href="#/puzzle">Puzzle</a><a href="#/setelan">Setelan</a>
+</nav>
 <dialog id="promo"><p>Pion jadi apa?</p><form method="dialog"></form></dialog>
-<dialog id="confirm"><p>Mulai game baru? Game sekarang akan hilang.</p><form method="dialog"><button value="no">Batal</button><button value="yes">Mulai baru</button></form></dialog>
 <script type="module" src="app.js"></script>
 </body>
 </html>
