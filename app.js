@@ -10,6 +10,9 @@ const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(va
 
 const settings = { theme: 'kayu', sound: true, dots: true, coords: true, hp: 'sedang', ...load('ax-settings', {}) };
 const profile = { name: 'Tamu', menang: 0, kalah: 0, remis: 0, puzzle: [], ...load('ax-profile', {}) };
+for (const k of ['menang', 'kalah', 'remis']) profile[k] = Math.max(0, Math.trunc(Number(profile[k])) || 0);
+profile.name = String(profile.name).slice(0, 20);
+if (!Array.isArray(profile.puzzle)) profile.puzzle = [];
 let cleanup = () => {};
 
 function applySettings() {
