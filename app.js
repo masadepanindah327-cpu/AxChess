@@ -1,6 +1,7 @@
 import { Chess } from './vendor/chess.js';
 import { createBoard, piece } from './board.js';
 import { botMove, analyse } from './engine.js';
+import { openings, openingName, bookMove } from './openings.js';
 import { PUZZLES, LESSONS, bots } from './data.js';
 
 const $ = s => document.querySelector(s);
@@ -50,7 +51,13 @@ const moveList = game => {
   return Array.from({ length: Math.ceil(h.length / 2) }, (_, i) => `<li>${h[i * 2]} ${h[i * 2 + 1] || ''}</li>`).join('');
 };
 
-const gameHtml = buttons => `<p class="status" role="status"></p><div id="board"></div>
+// Tampilkan nama pembukaan di bawah status.
+async function showOpening(game) {
+  const el = $('.opening'), moves = game.history();
+  try { const { names } = await openings(); if (el.isConnected) el.textContent = openingName(names, moves); } catch { /* nama tidak wajib */ }
+}
+
+const gameHtml = buttons => `<p class="status" role="status"></p><p class="opening"></p><div id="board"></div>
   <div class="row">${buttons}</div><ol class="moves"></ol>`;
 
 /* ---------- layar ---------- */
@@ -62,6 +69,7 @@ function home() {
     ${card('#/main', 'k', 'Main berdua', 'Satu HP, dengan jam')}
     ${card('#/online', 'r', 'Mabar online', 'Segera hadir')}
     ${card('#/puzzle', 'q', 'Puzzle', `${profile.puzzle.length} dari ${PUZZLES.length} selesai`)}
+    ${card('#/pembukaan', 'n', 'Pembukaan', 'Semua gambit dan pembukaan')}
     ${card('#/belajar', 'p', 'Belajar', 'Cara jalan tiap bidak')}
     ${card('#/analisis', 'b', 'Analisis', 'Ulas game terakhir, gratis')}
     <p class="muted">made by Axac</p>`;
@@ -90,6 +98,7 @@ function local() {
     $('.moves').innerHTML = moveList(game);
     $('#undo').disabled = !game.history().length || !!minutes;
     clocks();
+    showOpening(game);
     if (game.history().length) save('ax-last', game.pgn());
     if (game.isGameOver()) clearInterval(timer);
   }
@@ -121,7 +130,7 @@ function botList() {
     <button class="card big" id="axac"><img src="assets/logo.svg" alt="" width="48" height="48"><span><b>Axac</b><small>Kekuatan penuh mesin. Bot paling sulit.</small></span></button>
     <div id="list"></div>`;
   const robot = '<svg class="robot" viewBox="0 0 16 16" role="img" aria-label="bot"><path d="M7 1h2v3h4a1 1 0 011 1v8a1 1 0 01-1 1H3a1 1 0 01-1-1V5a1 1 0 011-1h4zM4 7v2h3V7zm5 0v2h3V7zm-4 4v1h6v-1z"/></svg>';
-  const go = (name, elo) => { sessionStorage.setItem('ax-bot', JSON.stringify({ name, elo, color: $('#color').value })); location.hash = '#/lawan'; };
+  const go = (name, elo) => { sessionStorage.removeItem('ax-start'); sessionStorage.setItem('ax-bot', JSON.stringify({ name, elo, color: $('#color').value })); location.hash = '#/lawan'; };
   const show = () => {
     const elo = Number($('#tier').value);
     $('#list').innerHTML = bots(elo).map(n => `<button class="bot"><span class="avatar">${n[0]}</span><span>${n} ${robot}</span><small>${elo}</small></button>`).join('');
@@ -138,6 +147,9 @@ function versus() {
   try { opponent = JSON.parse(sessionStorage.getItem('ax-bot')); } catch { /* tidak ada */ }
   if (!opponent) { location.hash = '#/bot'; return; }
   const game = new Chess(), me = opponent.color;
+  let start = [];
+  try { start = JSON.parse(sessionStorage.getItem('ax-start')) || []; } catch { /* mulai dari awal */ }
+  start.forEach(san => game.move(san));
   let thinking = false, alive = true, counted = false, resigned = false;
   $('#view').innerHTML = `<h1 id="foe"></h1>` + gameHtml('<button id="hint">Petunjuk</button><button id="undo">Mundur</button><button id="resign">Menyerah</button><button id="again">Ulang</button>');
   $('#foe').textContent = `${opponent.name}${opponent.elo ? ` (${opponent.elo})` : ''}`;
@@ -150,6 +162,7 @@ function versus() {
     $('#undo').disabled = thinking || done || game.history().length < 2;
     $('#hint').disabled = thinking || done;
     $('#resign').disabled = done;
+    showOpening(game);
     if (game.history().length) save('ax-last', game.pgn());
     if (done && !counted) {
       counted = true;
@@ -161,7 +174,11 @@ function versus() {
     if (game.isGameOver() || game.turn() === me) return;
     thinking = true; update();
     try {
-      const m = await botMove(game, opponent.elo);
+      let m = null;
+      if (!opponent.elo || opponent.elo >= 1200) {
+        try { const san = bookMove((await openings()).rows, game.history(), opponent.elo); m = san && game.moves({ verbose: true }).find(x => x.san === san); } catch { /* tanpa buku */ }
+      }
+      m ||= await botMove(game, opponent.elo);
       await new Promise(r => setTimeout(r, 350));
       if (!alive || resigned) return;
       sound(!!game.move({ from: m.from, to: m.to, promotion: m.promotion }).captured);
@@ -181,6 +198,57 @@ function versus() {
   $('#again').onclick = () => render();
   board.flip(me === 'b');
   update(); reply();
+  cleanup = () => { alive = false; };
+}
+
+function book() {
+  $('#view').innerHTML = `<h1>Pembukaan dan gambit</h1><div id="player" hidden><h2 id="oname"></h2>${gameHtml('<button id="prev">Mundur</button><button id="next">Maju</button><button id="try">Lawan bot dari sini</button>')}</div>
+    <label class="field">Cari <input id="q" placeholder="contoh: sicilian" autocomplete="off"></label>
+    <label class="field">Hanya gambit <input type="checkbox" id="gambit"></label>
+    <p id="count" class="muted">Memuat...</p><div id="list"></div>`;
+  const game = new Chess();
+  let rows = [], line = [], n = 0, alive = true;
+  const board = createBoard($('#board'), { game, settings, canMove: () => false, onMove() {} });
+  function step(k) {
+    n = Math.max(0, Math.min(line.length, k));
+    game.reset(); line.slice(0, n).forEach(m => game.move(m));
+    board.reset();
+    $('#player .status').textContent = `Langkah ${n} dari ${line.length}`;
+    $('#player .moves').innerHTML = moveList(game);
+    $('#prev').disabled = !n; $('#next').disabled = n === line.length;
+    showOpening(game);
+  }
+  function filter() {
+    const q = $('#q').value.trim().toLowerCase(), only = $('#gambit').checked;
+    const found = rows.map((r, i) => [r, i]).filter(([r]) => (!only || r[1].includes('Gambit')) && `${r[0]} ${r[1]}`.toLowerCase().includes(q));
+    $('#count').textContent = found.length ? `${found.length} ditemukan${found.length > 80 ? ', tampil 80 pertama' : ''}` : 'Tidak ada yang cocok.';
+    $('#list').replaceChildren(...found.slice(0, 80).map(([r, i]) => {
+      const b = document.createElement('button');
+      b.className = 'bot'; b.dataset.i = i;
+      b.textContent = r[1];
+      b.insertAdjacentHTML('beforeend', `<small>${r[0]}</small>`);
+      return b;
+    }));
+  }
+  $('#list').onclick = e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const [, name, moves] = rows[b.dataset.i];
+    line = moves.split(' ');
+    $('#player').hidden = false;
+    $('#oname').textContent = name;
+    step(line.length);
+    scrollTo(0, 0);
+  };
+  $('#prev').onclick = () => step(n - 1);
+  $('#next').onclick = () => step(n + 1);
+  $('#try').onclick = () => {
+    sessionStorage.setItem('ax-start', JSON.stringify(line.slice(0, n)));
+    sessionStorage.setItem('ax-bot', JSON.stringify({ name: 'Axac', elo: 0, color: game.turn() }));
+    location.hash = '#/lawan';
+  };
+  $('#q').oninput = filter; $('#gambit').onchange = filter;
+  openings().then(d => { if (alive) { rows = d.rows; filter(); } }).catch(() => { if (alive) $('#count').textContent = 'Daftar pembukaan gagal dimuat. Cek internet lalu buka lagi.'; });
   cleanup = () => { alive = false; };
 }
 
@@ -307,7 +375,7 @@ function online() {
   $('#view').innerHTML = `<h1>Mabar online</h1><p>Belum bisa dipakai. Login, ruang lewat tautan, jam, dan rating sedang direncanakan.</p><a class="card" href="#/main"><b>Main berdua dulu</b></a>`;
 }
 
-const routes = { '': home, main: local, bot: botList, lawan: versus, puzzle, belajar: learn, analisis: review, profil, setelan, online };
+const routes = { '': home, main: local, bot: botList, lawan: versus, pembukaan: book, puzzle, belajar: learn, analisis: review, profil, setelan, online };
 
 function render() {
   cleanup(); cleanup = () => {};

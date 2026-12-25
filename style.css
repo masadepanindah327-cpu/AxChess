@@ -57,3 +57,6 @@ dialog form{display:flex;gap:8px}
 body[data-hp=kentang] *{transition:none!important;animation:none!important}
 body[data-hp=tinggi] .card{transition:transform .15s}body[data-hp=tinggi] .card:hover{transform:translateY(-2px)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.opening{text-align:center;color:var(--muted);margin:0 0 6px;min-height:24px;font-size:14px}
+h2{font-size:18px;margin:8px 0}
+#q{min-width:0;flex:1}
