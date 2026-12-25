@@ -1,6 +1,6 @@
-// Musik latar: nada bawaan (dibuat di browser) atau lagu MP3 milik pemakai.
+// Musik latar: lagu MP3 milik pemakai, lalu lagu bawaan.
 // Lagu disimpan di IndexedDB perangkat ini saja, tidak pernah dikirim ke mana pun.
-let db, ctx, gain, timer, player, url, playing = false, volume = 0.4, index = 0, run = 0;
+let db, player, url, playing = false, volume = 0.4, index = 0, run = 0;
 
 function store(mode, work) {
   db ||= new Promise((ok, fail) => {
@@ -23,39 +23,13 @@ export async function songs() {
 export const addSong = file => store('readwrite', s => s.add({ name: file.name.replace(/\.[^.]+$/, ''), blob: file }));
 export const removeSong = id => store('readwrite', s => s.delete(id));
 
-// Nada bawaan: akor pelan C, Am, F, G.
-const AKOR = [[261.6, 329.6, 392], [220, 261.6, 329.6], [174.6, 220, 261.6], [196, 246.9, 293.7]];
-function ambient() {
-  ctx ||= new AudioContext();
-  ctx.resume();
-  gain = ctx.createGain();
-  gain.gain.value = volume;
-  gain.connect(ctx.destination);
-  let bar = 0;
-  const note = (f, at, len, peak) => {
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    o.frequency.value = f;
-    g.gain.setValueAtTime(0.0001, at);
-    g.gain.exponentialRampToValueAtTime(peak, at + len / 4);
-    g.gain.exponentialRampToValueAtTime(0.0001, at + len);
-    o.connect(g).connect(gain);
-    o.start(at);
-    o.stop(at + len);
-  };
-  const next = () => {
-    const chord = AKOR[bar++ % 4], t = ctx.currentTime;
-    chord.forEach(f => note(f / 2, t, 4.4, 0.09));
-    [0, 1, 2, 1].forEach((n, i) => note(chord[n] * 2, t + i, 0.9, 0.05));
-  };
-  next();
-  timer = setInterval(next, 4000);
-}
+// Lagu bawaan CC0, lihat CREDITS.md.
+export const BAWAAN = [['Piano tenang', 'piano-tenang'], ['Dreamiano', 'dreamiano'], ['Santai', 'santai']]
+  .map(([name, file]) => ({ name, src: `assets/musik/${file}.mp3` }));
 
 export function stopMusic() {
   run++;
   playing = false;
-  clearInterval(timer);
-  gain?.disconnect();
   player?.pause();
   if (url) URL.revokeObjectURL(url);
   url = player = null;
@@ -66,21 +40,21 @@ export async function startMusic(start = index) {
   const mine = run;
   playing = true;
   let list = [];
-  try { list = await songs(); } catch { /* penyimpanan diblokir: pakai nada bawaan */ }
-  if (mine !== run) return 'Nada AxChess';
-  if (!list.length) { ambient(); return 'Nada AxChess'; }
+  try { list = await songs(); } catch { /* penyimpanan diblokir: pakai lagu bawaan */ }
+  list = [...list, ...BAWAAN];
+  if (mine !== run) return;
   index = (start + list.length) % list.length;
-  url = URL.createObjectURL(list[index].blob);
-  player = new Audio(url);
+  const song = list[index];
+  if (song.blob) url = URL.createObjectURL(song.blob);
+  player = new Audio(url || song.src);
   player.volume = volume;
   player.onended = () => startMusic(index + 1);
   player.play().catch(() => {});
-  return list[index].name;
+  return song.name;
 }
 
 export function setVolume(v) {
   volume = v;
-  if (gain) gain.gain.value = v;
   if (player) player.volume = v;
 }
 export const isPlaying = () => playing;

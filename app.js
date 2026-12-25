@@ -4,7 +4,8 @@ import { botMove, analyse } from './engine.js';
 import { openings, openingName, bookMove } from './openings.js';
 import { play, moveSound, confetti } from './fx.js';
 import { LENCANA, classify, accuracy, points } from './review.js';
-import { songs, addSong, removeSong, startMusic, stopMusic, setVolume, isPlaying } from './music.js';
+import { track, summary } from './missions.js';
+import { BAWAAN, songs, addSong, removeSong, startMusic, stopMusic, setVolume, isPlaying } from './music.js';
 import { PUZZLES, LESSONS, bots } from './data.js';
 
 const $ = s => document.querySelector(s);
@@ -69,6 +70,17 @@ $('#music').onclick = () => toggleMusic(!settings.music);
 // Browser baru mengizinkan suara setelah layar disentuh.
 addEventListener('pointerdown', e => { if (settings.music && !isPlaying() && e.target.id !== 'music') startMusic(); });
 
+// Catat misi dan beri tahu kalau selesai.
+function mission(type) {
+  const done = track(type);
+  if (!done) return;
+  const t = document.createElement('p');
+  t.className = 'toast'; t.role = 'status';
+  t.textContent = `Misi selesai: ${done}`;
+  document.body.append(t);
+  setTimeout(() => t.remove(), 3000);
+}
+
 /* ---------- layar ---------- */
 
 function home() {
@@ -83,10 +95,13 @@ function home() {
     ${card('#/pembukaan', 'n', 'Pembukaan', 'Semua gambit dan pembukaan')}
     ${card('#/belajar', 'p', 'Belajar', 'Cara jalan tiap bidak')}
     ${card('#/analisis', 'b', 'Analisis', 'Ulas game terakhir, gratis')}
+    <a class="card" href="#/misi" id="misi"></a>
     <h2>Puzzle hari ini</h2>
     <a class="daily" href="#/puzzle" id="daily"><div id="mini"></div><b>${PUZZLES[today][0]}</b></a>
     <p class="muted">made by Axac</p>`;
   $('#nama').textContent = profile.name;
+  const m = summary();
+  $('#misi').innerHTML = `<span><b>Misi harian ${m.missions.filter(x => x.count === x.goal).length}/3</b><small>Level ${m.level}, ${m.xp} XP, streak ${m.streak} hari</small></span>`;
   const game = new Chess(PUZZLES[today][1]);
   const mini = createBoard($('#mini'), { game, settings: { ...settings, coords: false }, canMove: () => false, onMove() {} });
   mini.flip(game.turn() === 'b');
@@ -122,7 +137,7 @@ function local() {
     showOpening(game);
     if (game.history().length) save('ax-last', game.pgn());
     if (game.isGameOver()) clearInterval(timer);
-    if ((over || game.isGameOver()) && !told) { told = true; announce(over || result(game), over || game.isCheckmate() ? true : null); }
+    if ((over || game.isGameOver()) && !told) { told = true; mission('game'); announce(over || result(game), over || game.isCheckmate() ? true : null); }
   }
   function play(from, to, promotion) {
     if (minutes && game.history().length) tick();
@@ -175,7 +190,7 @@ function versus() {
   let thinking = false, alive = true, counted = false, resigned = false;
   $('#view').innerHTML = `<h1 id="foe"></h1>` + gameHtml('<button id="hint">Petunjuk</button><button id="undo">Mundur</button><button id="resign">Menyerah</button><button id="again">Ulang</button>');
   $('#foe').textContent = `${opponent.name}${opponent.elo ? ` (${opponent.elo})` : ''}`;
-  const board = createBoard($('#board'), { game, settings, premoveColor: () => settings.premove && !resigned && !game.isGameOver() ? me : null, canMove: () => !thinking && !resigned && game.turn() === me && !game.isGameOver(), onMove: (from, to, promotion) => { moveSound(game, game.move({ from, to, promotion }), settings); update(); reply(); } });
+  const board = createBoard($('#board'), { game, settings, premoveColor: () => settings.premove && !resigned && !game.isGameOver() ? me : null, canMove: () => !thinking && !resigned && game.turn() === me && !game.isGameOver(), onMove: (from, to, promotion) => { moveSound(game, game.move({ from, to, promotion }), settings); mission('move'); update(); reply(); } });
   function update(text) {
     board.render();
     const done = resigned || game.isGameOver();
@@ -191,6 +206,7 @@ function versus() {
       profile[resigned ? 'kalah' : game.isCheckmate() ? (game.turn() === me ? 'kalah' : 'menang') : 'remis']++;
       save('ax-profile', profile);
       const won = resigned ? false : game.isCheckmate() ? game.turn() !== me : null;
+      mission('game'); if (won) mission('win');
       announce(resigned ? 'Kamu menyerah.' : result(game), won);
     }
   }
@@ -260,6 +276,7 @@ function book() {
     if (!b) return;
     const [, name, moves] = rows[b.dataset.i];
     line = moves.split(' ');
+    mission('opening');
     $('#player').hidden = false;
     $('#oname').textContent = name;
     step(line.length);
@@ -290,6 +307,7 @@ function puzzle() {
       solved = true;
       if (!profile.puzzle.includes(i)) profile.puzzle.push(i);
       save('ax-profile', profile);
+      mission('puzzle');
       board.render();
       $('.status').textContent = `Benar, ${m.san} skakmat!`;
     } else {
@@ -337,8 +355,16 @@ function review() {
   const full = new Chess();
   try { full.loadPgn(pgn); } catch { /* kosong */ }
   const moves = full.history({ verbose: true });
+  const importer = `<details><summary>Impor PGN (dari chess.com atau Lichess)</summary><textarea id="pgn" rows="5" aria-label="Teks PGN"></textarea><button id="load">Analisis PGN ini</button><p id="bad" class="muted" role="status"></p></details>`;
+  const bind = () => { $('#load').onclick = () => {
+    const test = new Chess();
+    try { test.loadPgn($('#pgn').value); } catch { $('#bad').textContent = 'PGN tidak bisa dibaca.'; return; }
+    if (!test.history().length || test.getHeaders().FEN) { $('#bad').textContent = 'PGN harus berisi langkah dari posisi awal.'; return; }
+    save('ax-last', test.pgn()); render();
+  }; };
   if (!moves.length) {
-    $('#view').innerHTML = '<h1>Analisis</h1><p>Belum ada game. Mainkan satu game dulu, lalu kembali ke sini.</p><a class="card" href="#/bot"><b>Lawan bot</b></a>';
+    $('#view').innerHTML = '<h1>Analisis</h1><p>Belum ada game. Mainkan satu game dulu, atau tempel PGN di bawah.</p><a class="card" href="#/bot"><b>Lawan bot</b></a>' + importer;
+    bind();
     return;
   }
   const game = new Chess();
@@ -380,10 +406,12 @@ function review() {
       $('#summary').innerHTML = `<table><tr><th>Ulasan</th><th>Putih</th><th>Hitam</th></tr><tr><td>Akurasi (perkiraan)</td><td>${mean(sides.w.acc)}</td><td>${mean(sides.b.acc)}</td></tr>${
         Object.entries(LENCANA).map(([kind, [icon, name]]) => `<tr><td><span class="badge inline ${kind}">${icon}</span>${name}</td><td>${sides.w[kind] || 0}</td><td>${sides.b[kind] || 0}</td></tr>`).join('')}</table>`;
       button.textContent = 'Ulas semua langkah';
+      mission('review');
     } catch { if (alive) button.textContent = 'Gagal. Tekan untuk ulang.'; }
     if (alive) button.disabled = false;
   }
-  $('#view').innerHTML = `<h1>Analisis</h1><div class="eval" aria-hidden="true"><div id="bar"></div><span id="num"></span></div>` + gameHtml('<button id="first">Awal</button><button id="prev">Mundur</button><button id="next">Maju</button><button id="end">Akhir</button>') + '<div class="row"><button id="all">Ulas semua langkah</button></div><div id="summary"></div>';
+  $('#view').innerHTML = `<h1>Analisis</h1><div class="eval" aria-hidden="true"><div id="bar"></div><span id="num"></span></div>` + gameHtml('<button id="first">Awal</button><button id="prev">Mundur</button><button id="next">Maju</button><button id="end">Akhir</button>') + '<div class="row"><button id="all">Ulas semua langkah</button></div><div id="summary"></div>' + importer;
+  bind();
   const board = createBoard($('#board'), { game, settings, canMove: () => false, onMove() {} });
   async function show(k) {
     n = Math.max(0, Math.min(moves.length, k));
@@ -419,6 +447,13 @@ function review() {
   cleanup = () => { alive = false; };
 }
 
+function misi() {
+  const m = summary();
+  $('#view').innerHTML = `<h1>Misi harian</h1><p class="muted">Level ${m.level}, ${m.xp} XP, streak ${m.streak} hari. Misi berganti tiap hari.</p>
+    ${m.missions.map(x => `<div class="mission"><b>${x.text}</b><small>${x.count}/${x.goal}, +${x.xp} XP</small><progress max="${x.goal}" value="${x.count}"></progress></div>`).join('')}
+    <h2>Pencapaian</h2>${m.badges.map(b => `<div class="mission ${b.got ? 'got' : ''}"><b>${b.name}</b><small>${b.text}${b.got ? ', tercapai' : ''}</small></div>`).join('')}`;
+}
+
 function profil() {
   $('#view').innerHTML = `<h1>Profil</h1>
     <label class="field">Nama <input id="name" maxlength="20" autocomplete="nickname"></label>
@@ -441,8 +476,9 @@ function setelan() {
     <h2>Musik</h2>
     <label class="field">Volume musik <input type="range" id="vol" min="0" max="1" step="0.05"></label>
     <label class="field">Tambah MP3 <input type="file" id="mp3" accept="audio/*" multiple></label>
-    <p id="msg" class="muted" role="status">Lagu disimpan di HP ini saja. Tanpa lagu, yang diputar nada bawaan.</p>
+    <p id="msg" class="muted" role="status">Lagu kamu disimpan di HP ini saja, diputar sebelum lagu bawaan.</p>
     <div id="songs"></div>
+    <p class="muted">Bawaan: ${BAWAAN.map(s => s.name).join(', ')}</p>
     <div class="preview">${['dark', '', 'dark', ''].map(c => `<span class="sq ${c}"></span>`).join('')}</div>`;
   const list = async () => {
     try {
@@ -483,7 +519,7 @@ function online() {
   $('#view').innerHTML = `<h1>Mabar online</h1><p>Belum bisa dipakai. Login, ruang lewat tautan, jam, dan rating sedang direncanakan.</p><a class="card" href="#/main"><b>Main berdua dulu</b></a>`;
 }
 
-const routes = { '': home, main: local, bot: botList, lawan: versus, pembukaan: book, puzzle, belajar: learn, analisis: review, profil, setelan, online };
+const routes = { '': home, main: local, bot: botList, lawan: versus, pembukaan: book, puzzle, belajar: learn, analisis: review, misi, profil, setelan, online };
 
 // Iseng: hanya tampilan, papan kembali normal pada langkah berikutnya.
 addEventListener('keydown', e => {
