@@ -7,6 +7,32 @@ let bot = null, root = null, checked;
 
 export function setBot(tools) { bot = tools; if (root) draw(); }
 
+// Foto tombol disimpan di perangkat ini saja, tidak diunggah.
+function face() {
+  const button = root.querySelector('#pill-button');
+  let url = null;
+  try { url = localStorage.getItem('ax-pill-img'); } catch { /* diblokir */ }
+  button.style.backgroundImage = url ? `url("${url}")` : '';
+  button.textContent = url ? '' : 'AX';
+}
+
+function pickFace(file, say) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas'), side = Math.min(img.width, img.height);
+      canvas.width = canvas.height = 128;
+      canvas.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 128, 128);
+      try { localStorage.setItem('ax-pill-img', canvas.toDataURL('image/jpeg', .85)); face(); say('Foto tombol diganti.'); }
+      catch { say('Foto tidak bisa disimpan.'); }
+    };
+    img.onerror = () => say('Berkas itu bukan gambar.');
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+
 const read = () => { try { return JSON.parse(localStorage.getItem('ax-pill')) || {}; } catch { return {}; } };
 
 // Panggil tiap ganti layar: tombol muncul atau hilang mengikuti akun yang masuk.
@@ -52,6 +78,7 @@ function build() {
   button.onclick = () => { if (!moved) toggle(panel.hidden); moved = false; };
   root.onkeydown = e => { if (e.key === 'Escape') { toggle(false); button.focus(); } };
   addEventListener('resize', () => { pos = place(...pos); });
+  face();
   draw();
 }
 
@@ -77,8 +104,14 @@ function draw() {
       <div class="row"><button type="button" id="rename-player">Ganti nama</button><button type="button" id="block">Blokir</button><button type="button" id="unblock">Buka blokir</button></div>
     </details>
     <details id="stats"><summary>Ringkasan</summary><p id="summary">Memuat...</p></details>
+    <details><summary>Foto tombol</summary>
+      <input type="file" id="face" accept="image/*" aria-label="Pilih foto tombol">
+      <div class="row"><button type="button" id="face-reset">Pakai tulisan AX</button></div>
+    </details>
     <p class="status" role="status"></p>`;
   const $ = q => panel.querySelector(q), say = text => { $('.status').textContent = text; };
+  $('#face').onchange = e => { if (e.target.files[0]) pickFace(e.target.files[0], say); };
+  $('#face-reset').onclick = () => { try { localStorage.removeItem('ax-pill-img'); } catch { /* diblokir */ } face(); };
   $('#pill-close').onclick = () => root.querySelector('#pill-button').click();
   if (bot) {
     for (const key of ['peek', 'auto']) $(`#${key}`).onclick = e => { opts[key] = !opts[key]; e.currentTarget.setAttribute('aria-pressed', opts[key]); bot.changed(); };
