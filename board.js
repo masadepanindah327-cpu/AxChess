@@ -153,9 +153,10 @@ export function createBoard(el, { game, canMove = () => true, onMove, settings, 
     render();
   }
 
+  let dragging = false;
   el.addEventListener('pointerdown', e => {
     const sq = e.target.closest('.sq');
-    if (!sq) return;
+    if (!sq || dragging) return; // jari kedua diabaikan
     if (e.button === 2) { from2 = sq.dataset.sq; return; }
     if (e.button) return;
     arrows = [];
@@ -165,7 +166,9 @@ export function createBoard(el, { game, canMove = () => true, onMove, settings, 
     selected = from;
     render();
     let ghost;
+    dragging = true;
     const move = ev => {
+      if (ev.pointerId !== e.pointerId) return;
       if (!ghost) {
         if (Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 6) return;
         document.body.insertAdjacentHTML('beforeend', piece(p));
@@ -178,6 +181,8 @@ export function createBoard(el, { game, canMove = () => true, onMove, settings, 
       ghost.style.transform = `translate3d(${ev.clientX - size / 2}px, ${ev.clientY - size / 2}px, 0) scale(1.2)`;
     };
     const end = async ev => {
+      if (ev.pointerId !== e.pointerId) return;
+      dragging = false;
       removeEventListener('pointermove', move);
       removeEventListener('pointerup', end);
       removeEventListener('pointercancel', end);

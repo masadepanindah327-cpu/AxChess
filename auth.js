@@ -13,6 +13,7 @@ export async function request(path, { token, body, method = body ? 'POST' : 'GET
     method,
     headers: { apikey: KEY, 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) },
     body: body && JSON.stringify(body),
+    signal: AbortSignal.timeout?.(15000), // jangan menggantung selamanya saat server sibuk
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw Object.assign(new Error(PESAN[data.error_code] || data.error || data.msg || data.message || `Server menolak (${res.status})`), { status: res.status });

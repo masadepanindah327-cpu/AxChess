@@ -2,13 +2,14 @@
 // verify_jwt dimatikan karena token diperiksa sendiri di bawah (auth.getUser).
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { Chess } from 'npm:chess.js@1.4.0';
-import { act, createGame, Ditolak, joinGame, newElo } from './logic.js';
+import { act, createGame, Ditolak, joinGame, eloDelta } from './logic.js';
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 const cors = {
   'Access-Control-Allow-Origin': '*', // aman: tidak pakai cookie, identitas dari token
   'Access-Control-Allow-Headers': 'authorization, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Max-Age': '86400', // hemat satu permintaan per langkah
 };
 const reply = (body: unknown, status = 200) => Response.json(body, { status, headers: cors });
 
@@ -20,7 +21,8 @@ Deno.serve(async req => {
   if (!user) return reply({ error: 'Belum masuk' }, 401);
   try {
     const input = await req.json().catch(() => ({})), now = new Date();
-    const { data: self } = await db.from('profiles').select('blocked').eq('id', user.id).maybeSingle();
+    const { data: self, error: selfError } = await db.from('profiles').select('blocked').eq('id', user.id).maybeSingle();
+    if (selfError) throw selfError;
     if (self?.blocked) throw new Ditolak('Akun kamu diblokir dari mabar');
     if (input.action === 'create') {
       const since = new Date(now.getTime() - 60000).toISOString();
@@ -30,7 +32,9 @@ Deno.serve(async req => {
       if (error) throw error;
       return reply({ game: data, now });
     }
-    const { data: game } = await db.from('games').select('*').eq('id', String(input.id)).maybeSingle();
+    const { data: game, error: findError } = await db.from('games').select('*').eq('id', String(input.id)).maybeSingle();
+    // 22P02: id bukan uuid, sama saja dengan ruang tidak ada.
+    if (findError && findError.code !== '22P02') throw findError;
     if (!game) throw new Ditolak('Ruang tidak ditemukan');
     const patch = input.action === 'join' ? joinGame(game, user.id, now) : act(Chess, game, user.id, input, now);
     if (!patch) return reply({ game, now });
@@ -46,9 +50,9 @@ Deno.serve(async req => {
       const elo = (id: string) => players?.find(p => p.id === id)?.elo;
       const w = elo(data.white_id), b = elo(data.black_id);
       if (w != null && b != null) {
-        const [nw, nb] = newElo(w, b, data.result);
-        await db.from('profiles').update({ elo: nw }).eq('id', data.white_id);
-        await db.from('profiles').update({ elo: nb }).eq('id', data.black_id);
+        // Ditambahkan di database, supaya dua game yang selesai bersamaan tidak saling menimpa.
+        const { error: eloError } = await db.rpc('tambah_elo', { putih: data.white_id, hitam: data.black_id, delta: eloDelta(w, b, data.result) });
+        if (eloError) console.error(eloError);
       }
     }
     return reply({ game: data, now });

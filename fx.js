@@ -14,6 +14,7 @@ const NADA = { // [frekuensi, mulai, lama, frekuensi akhir]
 export function play(name, settings) {
   if (!settings.sound) return;
   ctx ||= new AudioContext();
+  if (ctx.state === 'suspended') ctx.resume();
   const [type, pitch] = TEMA[settings.voice] || TEMA.kayu;
   for (const [f, at, len, end] of NADA[name]) {
     const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + at;

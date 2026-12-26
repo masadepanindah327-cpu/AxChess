@@ -606,7 +606,7 @@ const routes = { '': home, main: local, bot: botList, lawan: versus, pembukaan: 
 
 // Iseng: hanya tampilan, papan kembali normal pada langkah berikutnya.
 addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.target.matches('input, select')) return;
+  if (e.ctrlKey || e.metaKey || e.target.matches('input, select, textarea')) return;
   const key = e.key.toLowerCase();
   if (key === 'f') $('#board')?.animate([0, -8, 8, -5, 5, 0].map(x => ({ transform: `translate(${x}px, ${x / 2}px)` })), 400);
   if (key === 't') $('#board .sq:hover svg')?.animate([{ transform: 'none' }, { transform: 'translate(300px,-300px) rotate(720deg)', opacity: 0 }], { duration: 600, fill: 'forwards' });
@@ -614,6 +614,7 @@ addEventListener('keydown', e => {
 
 function render() {
   $('#over').close();
+  $('#promo').close();
   cleanup(); cleanup = () => {};
   const route = location.hash.split('/')[1] || '';
   (routes[route] || home)();

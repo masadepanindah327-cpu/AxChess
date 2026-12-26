@@ -17,7 +17,8 @@ export function online(tools, id) {
 
 function room({ $, settings, mission }, id) {
   let alive = true, poll, clock, names;
-  const stop = () => { alive = false; clearTimeout(poll); clearInterval(clock); };
+  let wakeOff = () => {};
+  const stop = () => { alive = false; clearTimeout(poll); clearInterval(clock); wakeOff(); };
   if (!id) {
     $('#view').innerHTML = `<h1>Mabar online</h1><p class="muted">Buat ruang, lalu kirim tautannya ke teman. Akun diatur di layar Profil.</p>
       <label class="field">Jam <select id="tc"><option value="3">3 menit</option><option value="5" selected>5 menit</option><option value="10">10 menit</option></select></label>
@@ -34,7 +35,7 @@ function room({ $, settings, mission }, id) {
   }
 
   const chess = new Chess();
-  let row, me, uid, skew = 0, sending = false, shown = false, fails = 0;
+  let row, me, uid, skew = 0, sending = false, shown = false, fails = 0, lastClaim = 0;
   $('#view').innerHTML = `<div class="clocks"><span id="opp"></span><span id="own"></span></div><p class="status" role="status">Menyambung...</p><div id="board"></div>
     <div class="row"><button id="copy">Salin tautan</button><button id="resign" disabled>Menyerah</button></div><ol class="moves"></ol>`;
   const board = createBoard($('#board'), { game: chess, settings, engine: false, canMove: () => row?.status === 'playing' && !sending && chess.turn() === me, async onMove(from, to, promotion) {
@@ -45,7 +46,7 @@ function room({ $, settings, mission }, id) {
 
   function apply(game, now) {
     if (!alive) return;
-    if (row && game.ply < row.ply) return; // jawaban lama
+    if (row && (game.ply < row.ply || (row.status === 'finished' && game.status !== 'finished'))) return; // jawaban lama
     if (now) skew = new Date(now) - Date.now();
     const changed = game.pgn !== chess.pgn() && !(game.ply === 0);
     if (!row && game.status === 'finished') shown = true; // ruang lama dibuka lagi
@@ -88,12 +89,19 @@ function room({ $, settings, mission }, id) {
       let ms = c === 'w' ? row.white_ms : row.black_ms;
       if (row.status === 'playing' && chess.turn() === c) ms -= Date.now() + skew - new Date(row.last_move_at);
       const s = Math.max(0, Math.ceil(ms / 1000));
-      if (s === 0 && row.status === 'playing' && !sending) send({ action: 'claim' });
+      if (s === 0 && row.status === 'playing' && !sending && Date.now() - lastClaim > 4000) claim();
       return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
     };
     const enemy = me === 'w' ? 'b' : 'w';
     $('#own').textContent = `${names?.[me] || 'Kamu'} ${fmt(me)}`;
     $('#opp').textContent = `${names?.[enemy] || 'Lawan'} ${fmt(enemy)}`;
+  }
+
+  // Jam di HP bisa lebih cepat dari server: ditolak itu wajar, jangan ulang terus-menerus.
+  async function claim() {
+    lastClaim = Date.now();
+    try { const { game, now } = await call({ id, action: 'claim' }); apply(game, now); }
+    catch { /* dicoba lagi nanti */ }
   }
 
   async function send(body) {
@@ -103,20 +111,35 @@ function room({ $, settings, mission }, id) {
       apply(game, now);
     } catch (e) {
       // Server menolak: kembali ke keadaan server.
-      if (alive) { $('.status').textContent = e.message; if (row) { chess.reset(); if (row.pgn) chess.loadPgn(row.pgn); board.reset(); } }
-    } finally { sending = false; }
+      if (alive) { $('.status').textContent = e.message; if (row) { chess.reset(); if (row.pgn) chess.loadPgn(row.pgn); board.reset(); setTimeout(() => { if (alive) apply(row); }, 3000); } }
+    } finally { sending = false; schedule(); }
   }
 
+  // Jeda cek menyesuaikan keadaan, supaya server kuat menampung banyak pemain.
+  function schedule() {
+    clearTimeout(poll);
+    if (!alive || !row || row.status === 'finished') return;
+    const wait = fails ? Math.min(30000, 2000 * 2 ** fails) : document.hidden ? 10000
+      : row.status === 'waiting' ? 2500 : chess.turn() === me ? 4000 : 1500;
+    poll = setTimeout(refresh, wait * (.85 + Math.random() * .3)); // diacak supaya tidak serempak
+  }
   async function refresh() {
+    clearTimeout(poll);
     try {
-      const rows = await request(`/rest/v1/games?id=eq.${encodeURIComponent(id)}&select=*`, { token: (await session())?.access_token });
+      // Hanya minta baris kalau memang sudah berubah.
+      const changed = `&or=(ply.gt.${row.ply},status.neq.${row.status})`;
+      const rows = await request(`/rest/v1/games?id=eq.${encodeURIComponent(id)}&select=id,white_id,black_id,pgn,ply,status,result,white_ms,black_ms,last_move_at${changed}`, { token: (await session())?.access_token });
       if (rows[0] && !sending) apply(rows[0]);
+      else if (fails > 3 && alive) apply(row);
       fails = 0;
     } catch { if (alive && ++fails > 3) $('.status').textContent = 'Koneksi terputus, mencoba lagi...'; }
-    if (alive && row?.status !== 'finished') poll = setTimeout(refresh, 1500);
+    schedule();
   }
+  const wake = () => { if (!document.hidden && row && row.status !== 'finished') refresh(); };
+  document.addEventListener('visibilitychange', wake);
+  wakeOff = () => document.removeEventListener('visibilitychange', wake);
 
-  (async () => {
+  async function join(tries = 0) {
     try {
       uid = (await session())?.user.id;
       if (!uid) throw new Error('Sesi habis. Buka Profil lalu masuk lagi.');
@@ -124,9 +147,15 @@ function room({ $, settings, mission }, id) {
       if (!alive) return;
       apply(game, now);
       clock = setInterval(times, 500);
-      refresh();
-    } catch (e) { if (alive) $('.status').textContent = e.message; }
-  })();
+      schedule();
+    } catch (e) {
+      if (!alive) return;
+      $('.status').textContent = e.message;
+      // Gangguan sementara (jaringan atau server sibuk): coba lagi sendiri.
+      if (tries < 5 && (e.status === undefined ? uid : e.status >= 500 || e.status === 429)) poll = setTimeout(join, 2000 * 2 ** tries, tries + 1);
+    }
+  }
+  join();
   $('#resign').onclick = () => send({ action: 'resign' });
   $('#copy').onclick = async e => {
     try { await navigator.clipboard.writeText(location.href); e.target.textContent = 'Tersalin'; }

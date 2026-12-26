@@ -44,8 +44,13 @@ export function act(Chess, game, uid, input, now) {
   return patch;
 }
 
-export function newElo(white, black, result) {
+// Perubahan Elo putih; hitam kebalikannya.
+export function eloDelta(white, black, result) {
   const score = result === '1-0' ? 1 : result === '0-1' ? 0 : .5;
-  const delta = Math.round(32 * (score - 1 / (1 + 10 ** ((black - white) / 400))));
+  return Math.round(32 * (score - 1 / (1 + 10 ** ((black - white) / 400))));
+}
+
+export function newElo(white, black, result) {
+  const delta = eloDelta(white, black, result);
   return [Math.max(100, white + delta), Math.max(100, black - delta)];
 }

@@ -25,6 +25,7 @@ export async function account(el) {
     if (!s) return loginChoice(el, () => account(el));
     const [me] = await profiles([s.user.id]);
     if (!el.isConnected) return;
+    if (!me) throw new Error('Profil tidak ditemukan');
     const anon = s.user.is_anonymous;
     el.innerHTML = `<h2>Akun ${anon ? 'tamu' : 'Google'}</h2>
       <p id="acc"></p>
@@ -48,6 +49,14 @@ export async function account(el) {
     };
     if (anon) $('#upgrade').onclick = () => google().catch(e => say(e.message));
   } catch (e) {
-    if (el.isConnected) el.textContent = `Akun gagal dimuat: ${e.message}`;
+    if (!el.isConnected) return;
+    el.innerHTML = '<p class="status" role="status"></p><div class="row"><button type="button" id="again-acc">Coba lagi</button><button type="button" id="logout">Keluar</button></div>';
+    el.querySelector('.status').textContent = `Akun gagal dimuat: ${e.message || 'tidak ditemukan'}`;
+    el.querySelector('#again-acc').onclick = () => account(el);
+    el.querySelector('#logout').onclick = async () => {
+      if (stored()?.user.is_anonymous && !confirm('Akun tamu tidak bisa dipakai lagi setelah keluar. Lanjut keluar?')) return;
+      await logout();
+      account(el);
+    };
   }
 }
