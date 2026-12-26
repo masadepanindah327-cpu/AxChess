@@ -128,7 +128,7 @@ export function editor({ $, settings }) {
       if (old) game.put(old, name);
       $('.status').textContent = 'Raja cuma boleh satu per warna.';
     }
-    board.render();
+    board.hint(null);
   };
   $('#board').addEventListener('pointerup', tap);
   $('#board').addEventListener('click', tap);

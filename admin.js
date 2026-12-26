@@ -1,5 +1,8 @@
 // Tombol melayang admin: bisa digeser ke mana saja. Hak admin selalu diperiksa lagi di server.
 import { stored, isAdmin, adminRpc } from './auth.js';
+import { aktif } from './board.js';
+import { analyse } from './engine.js';
+import { Chess } from './vendor/chess.js';
 
 // Dibaca layar lawan bot. Alat mesin tidak pernah tersedia di mabar online.
 export const opts = { peek: false, auto: false, arrows: 1, ms: 1000 };
@@ -42,6 +45,7 @@ export async function refreshAdmin() {
   checked = uid;
   const ok = uid && await isAdmin();
   if (uid !== checked) return;
+  if (ok === null) { checked = undefined; return; }
   if (ok && !root) build();
   if (!ok) { root?.remove(); root = null; Object.assign(opts, { peek: false, auto: false }); }
 }
@@ -78,11 +82,30 @@ function build() {
   button.onclick = () => { if (!moved) toggle(panel.hidden); moved = false; };
   root.onkeydown = e => { if (e.key === 'Escape') { toggle(false); button.focus(); } };
   addEventListener('resize', () => { pos = place(...pos); });
+  addEventListener('hashchange', () => { if (root && !panel.hidden) draw(); });
   face();
   draw();
 }
 
 const choice = (id, label, list, value) => `<label class="field">${label} <select id="${id}">${list.map(([v, t]) => `<option value="${v}"${v === value ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
+
+// Satu kali saran untuk papan di layar (bukan mabar: papan online tidak didaftarkan).
+async function suggest(say) {
+  const here = aktif;
+  if (!here?.el.isConnected || location.hash.startsWith('#/online')) { say('Tidak ada papan di layar ini.'); return; }
+  const parts = here.game.fen().split(' '), side = document.querySelector('#side')?.value;
+  if (side) parts[1] = side;
+  const fen = parts.join(' ');
+  try { if (!new Chess(fen).moves().length) { say('Tidak ada langkah di posisi ini.'); return; } }
+  catch { say('Posisi belum sah.'); return; }
+  say('Menghitung...');
+  try {
+    const m = await analyse(fen, opts.ms, opts.arrows);
+    if (aktif !== here || !here.el.isConnected) return;
+    here.board.hint(m.lines.slice(0, opts.arrows));
+    say(`Saran ${m.from}-${m.to}`);
+  } catch { say('Mesin catur gagal. Coba lagi.'); }
+}
 
 function draw() {
   const panel = root.querySelector('#pill-panel');
@@ -92,7 +115,8 @@ function draw() {
       ${choice('arrows', 'Jumlah panah', [[1, '1'], [2, '2'], [3, '3']], opts.arrows)}
       ${choice('ms', 'Kekuatan', [[300, 'Cepat'], [1000, 'Sedang'], [3000, 'Kuat'], [8000, 'Maksimal']], opts.ms)}
       <div class="row"><button type="button" id="win">Menangkan game</button><button type="button" id="fen">Salin FEN</button><button type="button" id="pgn">Salin PGN</button></div>`
-    : '<p class="muted">Buka game lawan bot untuk memakai alat ini.</p>'}</details>
+    : `${location.hash.startsWith('#/online') ? '<p class="muted">Alat mesin mati di mabar online.</p>'
+      : '<div class="row"><button type="button" id="suggest">Saran langkah di papan ini</button></div><p class="muted">Main otomatis dan menang hanya di game lawan bot.</p>'}`}</details>
     <details><summary>Pemain</summary>
       <label class="field">Nama <input id="p-name" maxlength="20" autocomplete="off"></label>
       <div class="row"><button type="button" id="search">Cari</button></div><ul id="found"></ul>
@@ -121,6 +145,7 @@ function draw() {
       try { await navigator.clipboard.writeText(bot[key]()); say('Tersalin.'); } catch { say(bot[key]()); }
     };
   }
+  if ($('#suggest')) $('#suggest').onclick = suggest.bind(null, say);
   const name = () => $('#p-name').value.trim();
   const run = async (fn, args, done) => {
     say('Sebentar...');

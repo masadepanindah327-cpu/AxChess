@@ -22,7 +22,10 @@ try {
 export const piece = p => `<svg viewBox="0 0 40 40" aria-hidden="true"><use href="${sprite}#${p.color}${p.type}"/></svg>`;
 
 // Papan yang dipakai semua layar. onMove(from, to, promotion) dipanggil untuk langkah legal.
-export function createBoard(el, { game, canMove = () => true, onMove, settings, premoveColor = () => null }) {
+// Papan di layar, dipakai alat admin. Papan mabar online sengaja tidak didaftarkan (engine: false).
+export let aktif = null;
+
+export function createBoard(el, { game, canMove = () => true, onMove, settings, premoveColor = () => null, engine = true }) {
   let selected = null, flipped = false, hint = null, pre = null, badge = null, arrows = [], seen = game._history.length, from2 = null;
   el.classList.add('board');
 
@@ -203,7 +206,7 @@ export function createBoard(el, { game, canMove = () => true, onMove, settings, 
     if (sq && e.detail === 0) choose(sq.dataset.sq);
   });
 
-  return {
+  const api = {
     render,
     reset() { selected = null; hint = null; pre = null; badge = null; arrows = []; render(); },
     badge(value) { badge = value; render(); },
@@ -216,4 +219,6 @@ export function createBoard(el, { game, canMove = () => true, onMove, settings, 
     hint(move) { hint = move; render(); },
     select(name) { selected = name; render(); },
   };
+  if (el.id === 'board') aktif = engine ? { el, game, board: api } : null;
+  return api;
 }

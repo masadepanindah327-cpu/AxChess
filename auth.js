@@ -85,9 +85,10 @@ export async function rename(name) {
 }
 
 // Keputusan admin ada di server. Di sini hanya untuk menampilkan tombol.
+// null = belum bisa dipastikan (jaringan atau server), nanti dicek lagi.
 export async function isAdmin() {
   try { return !!stored() && await authed('/rest/v1/rpc/saya_admin', { body: {} }) === true; }
-  catch { return false; }
+  catch { return null; }
 }
 
 export const adminRpc = (fn, args) => authed(`/rest/v1/rpc/${fn}`, { body: args });

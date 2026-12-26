@@ -37,7 +37,7 @@ function room({ $, settings, mission }, id) {
   let row, me, uid, skew = 0, sending = false, shown = false, fails = 0;
   $('#view').innerHTML = `<div class="clocks"><span id="opp"></span><span id="own"></span></div><p class="status" role="status">Menyambung...</p><div id="board"></div>
     <div class="row"><button id="copy">Salin tautan</button><button id="resign" disabled>Menyerah</button></div><ol class="moves"></ol>`;
-  const board = createBoard($('#board'), { game: chess, settings, canMove: () => row?.status === 'playing' && !sending && chess.turn() === me, async onMove(from, to, promotion) {
+  const board = createBoard($('#board'), { game: chess, settings, engine: false, canMove: () => row?.status === 'playing' && !sending && chess.turn() === me, async onMove(from, to, promotion) {
     moveSound(chess, chess.move({ from, to, promotion }), settings);
     board.render();
     await send({ action: 'move', from, to, promotion });
