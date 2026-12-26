@@ -35,10 +35,10 @@ function room({ $, settings, mission }, id) {
   }
 
   const chess = new Chess();
-  let row, me, uid, skew = 0, sending = false, shown = false, fails = 0, lastClaim = 0;
+  let row, me, uid, skew = 0, sending = false, shown = false, started = false, fails = 0, lastClaim = 0;
   $('#view').innerHTML = `<div class="clocks"><span id="opp"></span><span id="own"></span></div><p class="status" role="status">Menyambung...</p><div id="board"></div>
     <div class="row"><button id="copy">Salin tautan</button><button id="resign" disabled>Menyerah</button></div><ol class="moves"></ol>`;
-  const board = createBoard($('#board'), { game: chess, settings, engine: false, canMove: () => row?.status === 'playing' && !sending && chess.turn() === me, async onMove(from, to, promotion) {
+  const board = createBoard($('#board'), { game: chess, settings, engine: false, taken: true, canMove: () => row?.status === 'playing' && !sending && chess.turn() === me, async onMove(from, to, promotion) {
     moveSound(chess, chess.move({ from, to, promotion }), settings);
     board.render();
     await send({ action: 'move', from, to, promotion });
@@ -52,6 +52,7 @@ function room({ $, settings, mission }, id) {
     if (!row && game.status === 'finished') shown = true; // ruang lama dibuka lagi
     row = game;
     me = game.white_id === uid ? 'w' : 'b';
+    if (row === game && game.status === 'playing' && !started) { started = true; if (!game.ply) play('start', settings); }
     if (changed) {
       const before = chess.history().length;
       chess.loadPgn(game.pgn);
@@ -68,7 +69,7 @@ function room({ $, settings, mission }, id) {
     if (game.status === 'finished' && !shown) {
       shown = true;
       mission('game');
-      play(won ? 'win' : 'lose', settings);
+      play(game.result === '1/2-1/2' ? 'draw' : won ? 'win' : 'lose', settings);
       if (won) confetti(settings);
     }
     times();
@@ -156,9 +157,10 @@ function room({ $, settings, mission }, id) {
     }
   }
   join();
-  $('#resign').onclick = () => send({ action: 'resign' });
+  $('#resign').onclick = () => { if (confirm('Yakin menyerah?')) send({ action: 'resign' }); };
   $('#copy').onclick = async e => {
-    try { await navigator.clipboard.writeText(location.href); e.target.textContent = 'Tersalin'; }
+    try {
+      if (navigator.share) { await navigator.share({ title: 'AxChess', text: 'Ayo lawan gw di AxChess', url: location.href }); return; } await navigator.clipboard.writeText(location.href); e.target.textContent = 'Tersalin'; }
     catch { $('.status').textContent = location.href; }
   };
   return stop;

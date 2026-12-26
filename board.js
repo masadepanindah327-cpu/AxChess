@@ -25,7 +25,7 @@ export const piece = p => `<svg viewBox="0 0 40 40" aria-hidden="true"><use href
 // Papan di layar, dipakai alat admin. Papan mabar online sengaja tidak didaftarkan (engine: false).
 export let aktif = null;
 
-export function createBoard(el, { game, canMove = () => true, onMove, settings, premoveColor = () => null, engine = true }) {
+export function createBoard(el, { game, canMove = () => true, onMove, settings, premoveColor = () => null, engine = true, taken = false }) {
   let selected = null, flipped = false, hint = null, pre = null, badge = null, arrows = [], seen = game._history.length, from2 = null;
   el.classList.add('board');
 
@@ -57,7 +57,7 @@ export function createBoard(el, { game, canMove = () => true, onMove, settings, 
       if (last && (last.from === name || last.to === name)) cls += ' last';
       if (selected === name) cls += ' sel';
       if (pre && (pre.from === name || pre.to === name)) cls += ' pre';
-      if (p && p.type === 'k' && p.color === turn && checked) cls += ' check';
+      if (p && p.type === 'k' && p.color === turn && checked) cls += mate ? ' check mated' : ' check';
       if (targets.includes(name)) cls += p ? ' to cap' : ' to';
       let html = p ? piece(p) : '';
       if (settings.coords) {
@@ -79,6 +79,41 @@ export function createBoard(el, { game, canMove = () => true, onMove, settings, 
     }
     drawArrows();
     animate(last);
+    if (taken) drawTaken();
+  }
+
+  // Baris bidak yang sudah dimakan dan selisih nilai, di atas dan bawah papan.
+  const AWAL = { q: 1, r: 2, b: 2, n: 2, p: 8 }, NILAI = { q: 9, r: 5, b: 3, n: 3, p: 1 };
+  let strips;
+  function drawTaken() {
+    if (!strips) {
+      strips = [document.createElement('div'), document.createElement('div')];
+      strips.forEach(s => { s.className = 'taken'; });
+      el.before(strips[0]); el.after(strips[1]);
+    }
+    const have = { w: {}, b: {} };
+    game.board().flat().forEach(p => { if (p) have[p.color][p.type] = (have[p.color][p.type] || 0) + 1; });
+    const points = c => Object.keys(NILAI).reduce((n, t) => n + NILAI[t] * (have[c][t] || 0), 0);
+    ['w', 'b'].forEach(color => {
+      const enemy = color === 'w' ? 'b' : 'w';
+      const lost = Object.keys(AWAL).flatMap(t => Array(Math.max(0, AWAL[t] - (have[enemy][t] || 0))).fill(piece({ color: enemy, type: t })));
+      const lead = points(color) - points(enemy);
+      const html = lost.join('') + (lead > 0 ? `<b>+${lead}</b>` : '');
+      const strip = strips[(color === 'w') === flipped ? 0 : 1];
+      set(strip, '_html', html, () => { strip.innerHTML = html; });
+    });
+  }
+
+  // Serpihan saat bidak dimakan.
+  function burst(square) {
+    const sq = el.querySelector(`[data-sq="${square}"]`);
+    for (let i = 0; i < 10; i++) {
+      const dot = document.createElement('span'), a = i / 10 * Math.PI * 2, far = sq.clientWidth * (.55 + Math.random() * .4);
+      dot.className = 'spark';
+      sq.append(dot);
+      dot.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: `translate(${Math.cos(a) * far}px,${Math.sin(a) * far}px) scale(.2)`, opacity: 0 }],
+        { duration: 420, easing: 'cubic-bezier(.2,.7,.3,1)' }).onfinish = () => dot.remove();
+    }
   }
 
   const center = name => {
@@ -106,6 +141,7 @@ export function createBoard(el, { game, canMove = () => true, onMove, settings, 
     seen = length;
     const ms = calm(settings) ? 0 : LAMA[settings.anim] ?? 250;
     if (!forward || !ms) return;
+    if (game._history.at(-1).move.captured) burst(last.to);
     const pairs = [[last.from, last.to]];
     const file = x => 'abcdefgh'.indexOf(x[0]);
     if (game.get(last.to)?.type === 'k' && Math.abs(file(last.to) - file(last.from)) === 2) {

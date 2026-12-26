@@ -1,11 +1,22 @@
 // Main tanpa internet: ambil dari jaringan dulu, cache sebagai cadangan.
-const CACHE = 'axchess-v18';
-const FILES = ['./', 'index.html', 'style.css', 'app.js', 'board.js', 'engine.js', 'data.js', 'fx.js', 'music.js', 'missions.js', 'extra.js', 'online.js', 'auth.js', 'privacy.html', 'terms.html', 'account.js', 'admin.js', 'assets/puzzles.json', 'review.js', 'openings.js', 'assets/openings.json', 'vendor/stockfish/stockfish-nnue-16-single.js', 'vendor/stockfish/stockfish-nnue-16-single.wasm', 'vendor/chess.js', 'assets/pieces.svg', 'assets/logo.svg', 'manifest.webmanifest'];
+const CACHE = 'axchess-v19';
+const FILES = ['./', 'index.html', 'style.css', 'app.js', 'board.js', 'engine.js', 'data.js', 'fx.js', 'music.js', 'missions.js', 'extra.js', 'online.js', 'auth.js', 'privacy.html', 'terms.html', 'account.js', 'admin.js', 'puzzles.js', 'review.js', 'openings.js', 'assets/openings.json', 'vendor/stockfish/stockfish-nnue-16-single.js', 'vendor/stockfish/stockfish-nnue-16-single.wasm', 'vendor/chess.js', 'assets/pieces.svg', 'assets/logo.svg', 'manifest.webmanifest'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))));
 // Buang cache versi lama supaya memori HP tidak penuh dan berkas lama tidak terpakai.
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))));
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || !e.request.url.startsWith(self.location.origin)) return;
+  // Set puzzle tidak pernah berubah: ambil dari HP dulu, simpan satu set saja supaya memori hemat.
+  if (e.request.url.includes('/assets/pz/')) return e.respondWith(caches.open(CACHE).then(async c => {
+    const hit = await c.match(e.request);
+    if (hit) return hit;
+    const res = await fetch(e.request);
+    if (res.ok) {
+      for (const old of await c.keys()) if (old.url.includes('/assets/pz/')) await c.delete(old);
+      await c.put(e.request, res.clone());
+    }
+    return res;
+  }));
   e.respondWith(fetch(e.request).then(res => {
     // Alamat berparameter (kode login) tidak disimpan.
     if (res.status === 200 && !new URL(e.request.url).search) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }

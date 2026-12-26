@@ -1,31 +1,53 @@
 // Suara dan efek. Semua dibuat di browser, tanpa berkas tambahan.
-let ctx;
-const TEMA = { kayu: ['triangle', 1], kaca: ['sine', 3], logam: ['square', 1.7], lucu: ['sawtooth', 2.2] };
-const NADA = { // [frekuensi, mulai, lama, frekuensi akhir]
-  move: [[210, 0, .1, 105]],
-  capture: [[330, 0, .09, 120], [170, .05, .14, 60]],
-  check: [[660, 0, .12, 660], [880, .12, .18, 880]],
-  castle: [[240, 0, .08, 120], [300, .11, .08, 150]],
-  promote: [[330, 0, .1, 330], [440, .1, .1, 440], [660, .2, .2, 660]],
-  win: [[392, 0, .15, 392], [494, .14, .15, 494], [587, .28, .35, 587]],
-  lose: [[330, 0, .2, 300], [220, .2, .4, 180]],
-  tick: [[900, 0, .04, 900]],
+let ctx, noise;
+const TEMA = { kayu: ['triangle', 1, 900], kaca: ['sine', 2.6, 3200], logam: ['square', 1.7, 2200], lucu: ['sawtooth', 2.2, 1500] };
+// Nada: [frekuensi, mulai, lama, frekuensi akhir]. Ketuk: [mulai, keras].
+const BUNYI = {
+  move: { ketuk: [[0, .9]], nada: [[190, 0, .08, 95]] },
+  capture: { ketuk: [[0, 1], [.045, .8]], nada: [[300, 0, .09, 90], [120, .03, .16, 45]] },
+  check: { ketuk: [[0, .7]], nada: [[660, 0, .12, 660], [990, .1, .22, 990]] },
+  castle: { ketuk: [[0, .8], [.12, .8]], nada: [[200, 0, .07, 110], [250, .12, .07, 130]] },
+  promote: { nada: [[392, 0, .1, 392], [523, .09, .1, 523], [784, .18, .25, 784]] },
+  start: { nada: [[294, 0, .12, 294], [440, .1, .12, 440], [587, .2, .25, 587]] },
+  win: { nada: [[392, 0, .14, 392], [494, .12, .14, 494], [587, .24, .14, 587], [784, .36, .5, 784], [392, .36, .5, 392]] },
+  lose: { nada: [[330, 0, .2, 310], [262, .18, .2, 250], [196, .36, .5, 140]] },
+  draw: { nada: [[440, 0, .18, 440], [440, .2, .3, 440]] },
+  tick: { nada: [[900, 0, .04, 900]] },
+  correct: { nada: [[523, 0, .09, 523], [784, .08, .2, 784]] },
+  streak: { nada: [[523, 0, .08, 523], [659, .07, .08, 659], [784, .14, .08, 784], [1047, .21, .25, 1047]] },
+  wrong: { ketuk: [[0, .5]], nada: [[160, 0, .12, 120], [130, .1, .2, 90]] },
+  illegal: { nada: [[110, 0, .1, 90]] },
 };
 export function play(name, settings) {
-  if (!settings.sound) return;
+  if (!settings.sound || !BUNYI[name]) return;
   ctx ||= new AudioContext();
   if (ctx.state === 'suspended') ctx.resume();
-  const [type, pitch] = TEMA[settings.voice] || TEMA.kayu;
-  for (const [f, at, len, end] of NADA[name]) {
+  const [type, pitch, tone] = TEMA[settings.voice] || TEMA.kayu;
+  const { nada = [], ketuk = [] } = BUNYI[name];
+  for (const [f, at, len, end] of nada) {
     const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + at;
     o.type = type;
     o.frequency.setValueAtTime(f * pitch, t);
     o.frequency.exponentialRampToValueAtTime(end * pitch, t + len);
-    g.gain.setValueAtTime(type === 'square' || type === 'sawtooth' ? .12 : .35, t);
+    g.gain.setValueAtTime(type === 'square' || type === 'sawtooth' ? .1 : .3, t);
     g.gain.exponentialRampToValueAtTime(.001, t + len);
     o.connect(g).connect(ctx.destination);
     o.start(t);
     o.stop(t + len + .02);
+  }
+  // Ketukan bidak di papan: derau sangat pendek yang disaring.
+  if (ketuk.length && !noise) {
+    noise = ctx.createBuffer(1, ctx.sampleRate * .06, ctx.sampleRate);
+    const d = noise.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 4;
+  }
+  for (const [at, hard] of ketuk) {
+    const s = ctx.createBufferSource(), band = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = noise;
+    band.type = 'bandpass'; band.frequency.value = tone; band.Q.value = 1.1;
+    g.gain.value = hard * 1.3;
+    s.connect(band).connect(g).connect(ctx.destination);
+    s.start(ctx.currentTime + at);
   }
 }
 

@@ -1,4 +1,4 @@
-// Puzzle berating, Puzzle Rush, editor papan, Chess960, dan penjelasan kesalahan.
+// Editor papan, Chess960, dan penjelasan kesalahan.
 import { Chess } from './vendor/chess.js';
 import { createBoard, piece, NAMA } from './board.js';
 import { moveSound, play } from './fx.js';
@@ -28,82 +28,6 @@ export function explain(move, best, reply) {
   if (r?.captured) return `${NAMA[r.captured]} di ${r.to} bisa dimakan lewat ${r.san}. Lebih baik ${saran}.`;
   if (r) return `Lawan bisa menjawab ${r.san}. Lebih baik ${saran}.`;
   return `Ada langkah lebih baik: ${saran}.`;
-}
-
-let puzzleData;
-const loadPuzzles = () => puzzleData ||= fetch('assets/puzzles.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-  .catch(e => { puzzleData = null; throw e; });
-
-export function latihan({ $, settings, load, save, mission }) {
-  const game = new Chess();
-  let list = [], current, mode = 'rating', alive = true, timer, delay, left = 0, solved = 0, wrong = 0, busy = true, failed = false;
-  let rating = Math.round(Number(load('ax-rating', 600))) || 600;
-  const used = new Set();
-  $('#view').innerHTML = `<h1>Latihan puzzle</h1><div class="row"><button id="rated" aria-pressed="true">Berating</button><button id="rush" aria-pressed="false">Rush 3 menit</button></div>
-    <p class="status" role="status">Memuat...</p><p class="opening" id="info"></p><div id="board"></div>`;
-  const board = createBoard($('#board'), { game, settings, canMove: () => !busy, onMove(from, to, promotion) {
-    moveSound(game, game.move({ from, to, promotion }), settings);
-    const right = game.isCheckmate();
-    if (!right) game.undo();
-    board.render();
-    if (right) mission('puzzle');
-    if (mode === 'rating') {
-      if (!failed) {
-        const expected = 1 / (1 + 10 ** ((current[1] - rating) / 400));
-        rating = Math.max(100, Math.round(rating + 32 * ((right ? 1 : 0) - expected)));
-        save('ax-rating', rating);
-      }
-      failed = !right;
-      $('.status').textContent = right ? 'Benar!' : 'Belum skakmat. Coba lagi.';
-      if (right) { busy = true; delay = setTimeout(next, 900); }
-      info();
-    } else {
-      if (right) solved++; else wrong++;
-      busy = true;
-      info();
-      if (wrong >= 3) finish(); else delay = setTimeout(next, 400);
-    }
-  } });
-  function info() {
-    $('#info').textContent = mode === 'rating' ? `Rating puzzle kamu ${rating}` : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} | benar ${solved} | salah ${wrong}/3`;
-  }
-  function next() {
-    if (!alive) return;
-    let pool = mode === 'rush'
-      ? list.slice(solved * 5).filter(p => !used.has(p)).slice(0, 8)
-      : [...list].sort((a, b) => Math.abs(a[1] - rating) - Math.abs(b[1] - rating)).filter(p => !used.has(p)).slice(0, 15);
-    if (!pool.length) { used.clear(); pool = list; }
-    current = pool[Math.floor(Math.random() * pool.length)];
-    used.add(current);
-    game.load(current[0]);
-    failed = false; busy = false;
-    board.flip(game.turn() === 'b');
-    board.reset();
-    $('.status').textContent = `${game.turn() === 'w' ? 'Putih' : 'Hitam'} jalan, mat 1 langkah${mode === 'rating' ? ` (${current[1]})` : ''}`;
-    info();
-  }
-  function finish() {
-    clearInterval(timer);
-    clearTimeout(delay);
-    busy = true;
-    const best = Math.max(solved, Number(load('ax-rush', 0)) || 0);
-    save('ax-rush', best);
-    $('.status').textContent = `Selesai: ${solved} benar. Rekor ${best}. Tekan Rush untuk ulang.`;
-    play('win', settings);
-  }
-  function start(value) {
-    clearInterval(timer);
-    clearTimeout(delay);
-    mode = value; solved = 0; wrong = 0; left = 180; used.clear();
-    $('#rated').setAttribute('aria-pressed', mode === 'rating');
-    $('#rush').setAttribute('aria-pressed', mode === 'rush');
-    if (mode === 'rush') timer = setInterval(() => { left--; info(); if (left <= 0) finish(); }, 1000);
-    next();
-  }
-  $('#rated').onclick = () => start('rating');
-  $('#rush').onclick = () => start('rush');
-  loadPuzzles().then(d => { if (alive) { list = d; start('rating'); } }).catch(() => { if (alive) $('.status').textContent = 'Puzzle gagal dimuat. Cek internet.'; });
-  return () => { alive = false; clearInterval(timer); clearTimeout(delay); };
 }
 
 export function editor({ $, settings }) {
