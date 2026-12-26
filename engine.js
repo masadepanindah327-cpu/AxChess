@@ -33,13 +33,13 @@ function search(fen, options, go) {
   return job;
 }
 
-// elo null = kekuatan penuh. Di bawah 1320 bot sengaja sering salah langkah.
+// elo 0 = kekuatan penuh. Angka Elo hanya perkiraan, belum diukur lawan pemain sungguhan.
 export async function botMove(game, elo) {
   const legal = game.moves({ verbose: true });
-  if (elo && elo < 1320 && Math.random() < (1320 - elo) / 1400) return legal[Math.floor(Math.random() * legal.length)];
-  if (!elo) return search(game.fen(), { UCI_LimitStrength: false, 'Skill Level': 20 }, 'go movetime 1500');
-  if (elo < 1320) return search(game.fen(), { UCI_LimitStrength: false, 'Skill Level': 0 }, `go depth ${1 + Math.floor(elo / 500)}`);
-  return search(game.fen(), { 'Skill Level': 20, UCI_LimitStrength: true, UCI_Elo: elo }, 'go movetime 600');
+  if (elo && elo < 1320 && Math.random() < (1320 - elo) / 2800) return legal[Math.floor(Math.random() * legal.length)];
+  if (!elo) return search(game.fen(), { UCI_LimitStrength: false, 'Skill Level': 20 }, 'go movetime 2000');
+  if (elo < 1320) return search(game.fen(), { UCI_LimitStrength: false, 'Skill Level': 2 }, `go depth ${2 + Math.floor(elo / 300)}`);
+  return search(game.fen(), { 'Skill Level': 20, UCI_LimitStrength: true, UCI_Elo: Math.min(3190, elo + 300) }, 'go movetime 1000');
 }
 
 export const analyse = (fen, ms) => search(fen, { UCI_LimitStrength: false, 'Skill Level': 20, MultiPV: 2 }, `go movetime ${ms}`);
