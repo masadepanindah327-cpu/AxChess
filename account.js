@@ -1,5 +1,5 @@
 // Bagian akun di layar Profil dan pilihan masuk sebelum mabar.
-import { stored, session, guest, google, logout, profiles, rename, isAdmin, adminSet } from './auth.js';
+import { stored, session, guest, google, logout, profiles, rename } from './auth.js';
 
 export function loginChoice(el, done) {
   el.innerHTML = `<p class="muted">Masuk dulu. Tamu bisa main, tapi Elo hanya dihitung kalau dua-duanya pakai Google.</p>
@@ -31,7 +31,7 @@ export async function account(el) {
       <label class="field">Nama online <input id="uname" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" autocomplete="username"></label>
       <div class="row"><button type="button" id="rename">Ganti nama</button><button type="button" id="logout">Keluar</button>${anon ? '<button type="button" id="upgrade">Masuk dengan Google</button>' : ''}</div>
       <p class="muted">Nama bisa diganti sekali sehari.${anon ? ' Akun tamu hilang kalau kamu keluar atau menghapus data browser.' : ''}</p>
-      <p class="status" role="status"></p><div id="admin"></div>`;
+      <p class="status" role="status"></p>`;
     const $ = q => el.querySelector(q), say = text => { $('.status').textContent = text; };
     $('#acc').textContent = `${me.title ? `${me.title} ` : ''}${me.username} | Elo ${me.elo}`;
     $('#uname').value = me.username;
@@ -47,23 +47,7 @@ export async function account(el) {
       account(el);
     };
     if (anon) $('#upgrade').onclick = () => google().catch(e => say(e.message));
-    else if (await isAdmin()) adminForm($('#admin'));
   } catch (e) {
     if (el.isConnected) el.textContent = `Akun gagal dimuat: ${e.message}`;
   }
-}
-
-function adminForm(el) {
-  el.innerHTML = `<h2>Admin</h2>
-    <label class="field">Nama pemain <input id="who-name" maxlength="20"></label>
-    <label class="field">Elo baru <input id="who-elo" type="number" min="0" max="4000" placeholder="tetap"></label>
-    <label class="field">Gelar <select id="who-title"><option value="">Tanpa gelar</option>${['AxFM', 'AxIM', 'AxGM', 'FM', 'IM', 'GM'].map(t => `<option>${t}</option>`).join('')}</select></label>
-    <p class="muted">FM, IM, GM hanya untuk yang gelarnya terbukti di FIDE. Gelar yang dipilih menggantikan gelar lama.</p>
-    <div class="row"><button type="button" id="apply">Simpan</button></div><p class="status" role="status"></p>`;
-  const $ = q => el.querySelector(q);
-  $('#apply').onclick = async () => {
-    const elo = $('#who-elo').value;
-    try { await adminSet($('#who-name').value.trim(), elo === '' ? null : Number(elo), $('#who-title').value); $('.status').textContent = 'Tersimpan.'; }
-    catch (e) { $('.status').textContent = e.message; }
-  };
 }

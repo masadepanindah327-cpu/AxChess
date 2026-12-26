@@ -86,7 +86,7 @@ export function createBoard(el, { game, canMove = () => true, onMove, settings, 
 
   function drawArrows() {
     el.querySelector('.arrows')?.remove();
-    const all = [...arrows, ...(hint ? [{ ...hint, color: '#2e9e44' }] : [])];
+    const all = [...arrows, ...[hint || []].flat().map((h, i) => ({ ...h, color: ['#2e9e44', '#1f6fe0', '#e8920c'][i] }))];
     if (!all.length) return;
     const shapes = all.map(({ from, to, color }) => {
       const [x1, y1] = center(from), [x2, y2] = center(to);

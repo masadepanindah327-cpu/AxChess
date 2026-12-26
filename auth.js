@@ -90,4 +90,4 @@ export async function isAdmin() {
   catch { return false; }
 }
 
-export const adminSet = (nama, elo_baru, gelar) => authed('/rest/v1/rpc/admin_atur', { body: { nama, elo_baru, gelar } });
+export const adminRpc = (fn, args) => authed(`/rest/v1/rpc/${fn}`, { body: args });

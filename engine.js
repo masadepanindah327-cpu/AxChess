@@ -12,8 +12,11 @@ function search(fen, options, go) {
   const job = queue.then(() => new Promise((resolve, reject) => {
     if (!worker) start();
     let score = null, second = null;
+    const lines = [];
     const timer = setTimeout(() => { worker.terminate(); worker = null; reject(new Error('Mesin catur tidak merespons')); }, 20000);
     listener = line => {
+      const pv = line.match(/ pv ([a-h][1-8])([a-h][1-8])/);
+      if (pv) lines[Number(line.match(/ multipv (\d)/)?.[1] || 1) - 1] = { from: pv[1], to: pv[2] };
       const m = line.match(/score (cp|mate) (-?\d+)/);
       if (m) {
         const value = { type: m[1], value: Number(m[2]) * (fen.split(' ')[1] === 'w' ? 1 : -1) };
@@ -22,7 +25,7 @@ function search(fen, options, go) {
       if (line.startsWith('bestmove')) {
         clearTimeout(timer);
         const u = line.split(' ')[1];
-        resolve({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4], score, second });
+        resolve({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4], score, second, lines: lines.filter(Boolean) });
       }
     };
     for (const [name, value] of Object.entries({ MultiPV: 1, ...options })) worker.postMessage(`setoption name ${name} value ${value}`);
@@ -42,4 +45,4 @@ export async function botMove(game, elo) {
   return search(game.fen(), { 'Skill Level': 20, UCI_LimitStrength: true, UCI_Elo: Math.min(3190, elo + 300) }, 'go movetime 1000');
 }
 
-export const analyse = (fen, ms) => search(fen, { UCI_LimitStrength: false, 'Skill Level': 20, MultiPV: 2 }, `go movetime ${ms}`);
+export const analyse = (fen, ms, count = 2) => search(fen, { UCI_LimitStrength: false, 'Skill Level': 20, MultiPV: count }, `go movetime ${ms}`);

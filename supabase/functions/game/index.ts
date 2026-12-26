@@ -20,6 +20,8 @@ Deno.serve(async req => {
   if (!user) return reply({ error: 'Belum masuk' }, 401);
   try {
     const input = await req.json().catch(() => ({})), now = new Date();
+    const { data: self } = await db.from('profiles').select('blocked').eq('id', user.id).maybeSingle();
+    if (self?.blocked) throw new Ditolak('Akun kamu diblokir dari mabar');
     if (input.action === 'create') {
       const since = new Date(now.getTime() - 60000).toISOString();
       const { count } = await db.from('games').select('id', { count: 'exact', head: true }).eq('white_id', user.id).gte('created_at', since);

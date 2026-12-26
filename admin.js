@@ -1,0 +1,115 @@
+// Tombol melayang admin: bisa digeser ke mana saja. Hak admin selalu diperiksa lagi di server.
+import { stored, isAdmin, adminRpc } from './auth.js';
+
+// Dibaca layar lawan bot. Alat mesin tidak pernah tersedia di mabar online.
+export const opts = { peek: false, auto: false, arrows: 1, ms: 1000 };
+let bot = null, root = null, checked;
+
+export function setBot(tools) { bot = tools; if (root) draw(); }
+
+const read = () => { try { return JSON.parse(localStorage.getItem('ax-pill')) || {}; } catch { return {}; } };
+
+// Panggil tiap ganti layar: tombol muncul atau hilang mengikuti akun yang masuk.
+export async function refreshAdmin() {
+  const uid = stored()?.user.id || null;
+  if (uid === checked) return;
+  checked = uid;
+  const ok = uid && await isAdmin();
+  if (uid !== checked) return;
+  if (ok && !root) build();
+  if (!ok) { root?.remove(); root = null; Object.assign(opts, { peek: false, auto: false }); }
+}
+
+function build() {
+  root = document.createElement('div');
+  root.id = 'pill';
+  root.innerHTML = '<button type="button" id="pill-button" aria-label="Alat admin" aria-expanded="false">AX</button><div id="pill-panel" hidden></div>';
+  document.body.append(root);
+  const button = root.querySelector('#pill-button'), panel = root.querySelector('#pill-panel');
+  const place = (x, y) => {
+    const max = [innerWidth - button.offsetWidth - 4, innerHeight - button.offsetHeight - 4];
+    const [px, py] = [Math.min(max[0], Math.max(4, x)), Math.min(max[1], Math.max(4, y))];
+    button.style.transform = `translate3d(${px}px, ${py}px, 0)`;
+    return [px, py];
+  };
+  const saved = read();
+  let pos = place(saved.x ?? innerWidth, saved.y ?? innerHeight * .6), moved = false;
+  button.onpointerdown = e => {
+    const dx = e.clientX - pos[0], dy = e.clientY - pos[1];
+    moved = false;
+    button.setPointerCapture(e.pointerId);
+    button.onpointermove = ev => {
+      if (!moved && Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 6) return;
+      moved = true;
+      pos = place(ev.clientX - dx, ev.clientY - dy);
+    };
+  };
+  button.onpointerup = button.onpointercancel = () => {
+    button.onpointermove = null;
+    try { localStorage.setItem('ax-pill', JSON.stringify({ x: pos[0], y: pos[1] })); } catch { /* diblokir */ }
+  };
+  const toggle = open => { panel.hidden = !open; button.setAttribute('aria-expanded', open); if (open) draw(); };
+  button.onclick = () => { if (!moved) toggle(panel.hidden); moved = false; };
+  root.onkeydown = e => { if (e.key === 'Escape') { toggle(false); button.focus(); } };
+  addEventListener('resize', () => { pos = place(...pos); });
+  draw();
+}
+
+const choice = (id, label, list, value) => `<label class="field">${label} <select id="${id}">${list.map(([v, t]) => `<option value="${v}"${v === value ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
+
+function draw() {
+  const panel = root.querySelector('#pill-panel');
+  panel.innerHTML = `<div class="pill-head"><b>Alat admin</b><button type="button" id="pill-close">Tutup</button></div>
+    <details open><summary>Mesin (lawan bot)</summary>${bot ? `
+      <div class="row"><button type="button" id="peek" aria-pressed="${opts.peek}">Panah saran</button><button type="button" id="auto" aria-pressed="${opts.auto}">Main otomatis</button></div>
+      ${choice('arrows', 'Jumlah panah', [[1, '1'], [2, '2'], [3, '3']], opts.arrows)}
+      ${choice('ms', 'Kekuatan', [[300, 'Cepat'], [1000, 'Sedang'], [3000, 'Kuat'], [8000, 'Maksimal']], opts.ms)}
+      <div class="row"><button type="button" id="win">Menangkan game</button><button type="button" id="fen">Salin FEN</button><button type="button" id="pgn">Salin PGN</button></div>`
+    : '<p class="muted">Buka game lawan bot untuk memakai alat ini.</p>'}</details>
+    <details><summary>Pemain</summary>
+      <label class="field">Nama <input id="p-name" maxlength="20" autocomplete="off"></label>
+      <div class="row"><button type="button" id="search">Cari</button></div><ul id="found"></ul>
+      <label class="field">Elo baru <input id="p-elo" type="number" min="0" max="4000" placeholder="tetap"></label>
+      ${choice('p-title', 'Gelar', [['', 'Tanpa gelar'], ...['AxFM', 'AxIM', 'AxGM', 'FM', 'IM', 'GM'].map(t => [t, t])], '')}
+      <p class="muted">FM, IM, GM hanya untuk gelar yang terbukti di FIDE. Simpan mengganti gelar lama.</p>
+      <div class="row"><button type="button" id="apply">Simpan Elo dan gelar</button></div>
+      <label class="field">Nama baru <input id="p-new" maxlength="20" autocomplete="off"></label>
+      <div class="row"><button type="button" id="rename-player">Ganti nama</button><button type="button" id="block">Blokir</button><button type="button" id="unblock">Buka blokir</button></div>
+    </details>
+    <details id="stats"><summary>Ringkasan</summary><p id="summary">Memuat...</p></details>
+    <p class="status" role="status"></p>`;
+  const $ = q => panel.querySelector(q), say = text => { $('.status').textContent = text; };
+  $('#pill-close').onclick = () => root.querySelector('#pill-button').click();
+  if (bot) {
+    for (const key of ['peek', 'auto']) $(`#${key}`).onclick = e => { opts[key] = !opts[key]; e.currentTarget.setAttribute('aria-pressed', opts[key]); bot.changed(); };
+    for (const key of ['arrows', 'ms']) $(`#${key}`).onchange = e => { opts[key] = Number(e.target.value); bot.changed(); };
+    $('#win').onclick = () => bot.win();
+    for (const key of ['fen', 'pgn']) $(`#${key}`).onclick = async () => {
+      try { await navigator.clipboard.writeText(bot[key]()); say('Tersalin.'); } catch { say(bot[key]()); }
+    };
+  }
+  const name = () => $('#p-name').value.trim();
+  const run = async (fn, args, done) => {
+    say('Sebentar...');
+    try { const data = await adminRpc(fn, args); say('Selesai.'); done?.(data); }
+    catch (e) { say(e.message); }
+  };
+  $('#search').onclick = () => run('admin_cari', { q: name() }, rows => {
+    $('#found').replaceChildren(...rows.map(p => {
+      const li = document.createElement('li'), b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = `${p.title ? `${p.title} ` : ''}${p.username} | ${p.elo}${p.tamu ? ' | tamu' : ''}${p.blocked ? ' | diblokir' : ''}`;
+      b.onclick = () => { $('#p-name').value = p.username; $('#p-title').value = p.title || ''; };
+      li.append(b);
+      return li;
+    }));
+    if (!rows.length) say('Tidak ada pemain dengan nama itu.');
+  });
+  $('#apply').onclick = () => run('admin_atur', { nama: name(), elo_baru: $('#p-elo').value === '' ? null : Number($('#p-elo').value), gelar: $('#p-title').value });
+  $('#rename-player').onclick = () => run('admin_ganti_nama', { nama: name(), baru: $('#p-new').value.trim() }, () => { $('#p-name').value = $('#p-new').value.trim(); });
+  $('#block').onclick = () => { if (confirm(`Blokir ${name()} dari mabar?`)) run('admin_blokir', { nama: name(), blokir: true }); };
+  $('#unblock').onclick = () => run('admin_blokir', { nama: name(), blokir: false });
+  $('#stats').ontoggle = () => { if ($('#stats').open) run('admin_ringkasan', {}, d => {
+    $('#summary').textContent = `Pemain ${d.pemain} (tamu ${d.tamu}), game ${d.game}, hari ini ${d.hari_ini}, sedang main ${d.sedang_main}, diblokir ${d.diblokir}.`;
+  }); };
+}

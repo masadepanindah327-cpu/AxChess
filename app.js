@@ -8,8 +8,9 @@ import { track, summary } from './missions.js';
 import { BAWAAN, songs, addSong, removeSong, startMusic, stopMusic, setVolume, isPlaying } from './music.js';
 import { chess960, explain, latihan, editor } from './extra.js';
 import { online as onlineScreen } from './online.js';
-import { handleRedirect, isAdmin } from './auth.js';
+import { handleRedirect, stored } from './auth.js';
 import { account } from './account.js';
+import { opts, setBot, refreshAdmin } from './admin.js';
 import { PUZZLES, LESSONS, bots } from './data.js';
 
 const $ = s => document.querySelector(s);
@@ -200,14 +201,14 @@ function versus() {
   const custom = sessionStorage.getItem('ax-fen');
   if (custom) game.load(custom);
   start.forEach(san => game.move(san));
-  let thinking = false, alive = true, counted = false, resigned = false, peek = false, auto = false, playing = false, assisted = false;
+  let thinking = false, alive = true, counted = false, resigned = false, playing = false, assisted = false, gaveUp = false;
   $('#view').innerHTML = `<h1 id="foe"></h1>` + gameHtml('<button id="hint">Petunjuk</button><button id="undo">Mundur</button><button id="resign">Menyerah</button><button id="again">Ulang</button>');
   $('#foe').textContent = `${opponent.name}${opponent.elo ? ` (${opponent.elo})` : ''}`;
   const board = createBoard($('#board'), { game, settings, premoveColor: () => settings.premove && !resigned && !game.isGameOver() ? me : null, canMove: () => !thinking && !resigned && game.turn() === me && !game.isGameOver(), onMove: (from, to, promotion) => { moveSound(game, game.move({ from, to, promotion }), settings); mission('move'); update(); reply(); } });
   function update(text) {
     board.render();
-    const done = resigned || game.isGameOver();
-    $('.status').textContent = text || (resigned ? 'Kamu menyerah.' : thinking ? `${opponent.name} berpikir...` : result(game));
+    const done = resigned || gaveUp || game.isGameOver();
+    $('.status').textContent = text || (gaveUp ? `${opponent.name} menyerah.` : resigned ? 'Kamu menyerah.' : thinking ? `${opponent.name} berpikir...` : result(game));
     const h = game.history();
     $('.moves').innerHTML = moveList(h);
     $('#undo').disabled = thinking || done || h.length < 2;
@@ -215,7 +216,7 @@ function versus() {
     $('#resign').disabled = done;
     showOpening(h);
     if (h.length && !custom) saveLast(game);
-    if (peek && !done && !thinking && !auto && game.turn() === me) showBest();
+    if (opts.peek && !done && !thinking && !opts.auto && game.turn() === me) showBest();
     if (done && !counted) {
       counted = true;
       if (assisted) return; // dibantu alat admin: tidak masuk statistik
@@ -225,34 +226,38 @@ function versus() {
       mission('game'); if (won) mission('win');
       announce(resigned ? 'Kamu menyerah.' : result(game), won);
     }
+
   }
   async function showBest() {
     const fen = game.fen();
     try {
-      const m = await analyse(fen, 700);
-      if (!alive || !peek || game.fen() !== fen) return;
-      board.hint(m);
+      const m = await analyse(fen, opts.ms, opts.arrows);
+      if (!alive || !opts.peek || game.fen() !== fen) return;
+      board.hint(m.lines.slice(0, opts.arrows));
       const s = m.score, mine = s && (me === 'w' ? 1 : -1) * s.value;
-      $('.status').textContent = s?.type === 'mate' && mine > 0 ? `Skakmat dalam ${mine} langkah` : `Admin: ${m.from}-${m.to}`;
+      $('.status').textContent = !s ? `Saran ${m.from}-${m.to}` : s.type === 'mate' ? (mine > 0 ? `Skakmat dalam ${mine} langkah` : `Kena mat dalam ${-mine} langkah`) : `Saran ${m.from}-${m.to} (${(mine / 100).toFixed(1)})`;
     } catch { /* mesin sibuk */ }
   }
+  const over = () => resigned || gaveUp || game.isGameOver();
   async function autoPlay() {
-    while (alive && auto && !resigned && !game.isGameOver()) {
+    while (alive && opts.auto && !over()) {
       if (game.turn() !== me || thinking) { await new Promise(r => setTimeout(r, 200)); continue; }
       let m;
-      try { m = await analyse(game.fen(), 700); } catch { break; }
-      if (!alive || !auto || resigned || game.turn() !== me) continue;
+      try { m = await analyse(game.fen(), opts.ms); } catch { break; }
+      if (!alive || !opts.auto || over() || game.turn() !== me) continue;
+      assisted = true;
       moveSound(game, game.move({ from: m.from, to: m.to, promotion: m.promotion }), settings);
       update(); await reply();
     }
   }
+  const startAuto = () => { if (opts.auto && !playing) { playing = true; autoPlay().finally(() => { playing = false; }); } };
   // Khusus admin dan hanya melawan bot, tidak pernah di mabar online.
-  isAdmin().then(ok => {
-    if (!ok || !alive) return;
-    $('#again').insertAdjacentHTML('afterend', '<button id="peek" aria-pressed="false">Analisis admin</button><button id="auto" aria-pressed="false">Main otomatis</button>');
-    $('#peek').onclick = () => { peek = !peek; assisted ||= peek; $('#peek').setAttribute('aria-pressed', peek); board.hint(null); update(); };
-    $('#auto').onclick = () => { auto = !auto; assisted ||= auto; $('#auto').setAttribute('aria-pressed', auto); if (auto && !playing) { playing = true; autoPlay().finally(() => { playing = false; }); } };
-  });
+  const adminTools = {
+    changed() { if (over()) return; assisted ||= opts.peek || opts.auto; board.hint(null); update(); startAuto(); },
+    win() { if (over()) return; assisted = true; gaveUp = true; thinking = false; update(); },
+    fen: () => game.fen(),
+    pgn: () => game.pgn(),
+  };
   async function reply() {
     if (game.isGameOver() || game.turn() === me) return;
     thinking = true; update();
@@ -263,7 +268,7 @@ function versus() {
       }
       m ||= await botMove(game, opponent.elo);
       await new Promise(r => setTimeout(r, 350));
-      if (!alive || resigned) return;
+      if (!alive || resigned || gaveUp) return;
       moveSound(game, game.move({ from: m.from, to: m.to, promotion: m.promotion }), settings);
       thinking = false; update();
       board.runPremove();
@@ -281,8 +286,10 @@ function versus() {
   $('#resign').onclick = () => { resigned = true; thinking = false; update(); };
   $('#again').onclick = () => render();
   board.flip(me === 'b');
-  update(); reply();
-  cleanup = () => { alive = false; };
+  setBot(adminTools);
+  assisted = opts.peek || opts.auto;
+  update(); reply(); startAuto();
+  cleanup = () => { alive = false; setBot(null); };
 }
 
 function book() {
@@ -614,6 +621,8 @@ function render() {
   scrollTo(0, 0);
 }
 addEventListener('hashchange', render);
+addEventListener('hashchange', refreshAdmin);
+refreshAdmin();
 setVolume(settings.volume);
 applySettings();
 render();
@@ -623,4 +632,5 @@ handleRedirect().then(error => {
   if (error === undefined) return; // bukan kembali dari Google
   if (error) alert(error);
   render();
+  refreshAdmin();
 });
