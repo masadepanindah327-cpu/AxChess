@@ -36,8 +36,10 @@ Deno.serve(async req => {
     const { data, error } = await db.from('games').update(patch).eq('id', game.id).eq('ply', game.ply).eq('status', game.status).select().maybeSingle();
     if (error) throw error;
     if (!data) throw new Ditolak('Posisi sudah berubah, coba lagi');
-    // Elo hanya dihitung kalau kedua pemain sempat melangkah.
-    if (data.status === 'finished' && data.ply >= 2) {
+    // Elo hanya dihitung kalau kedua pemain sempat melangkah dan keduanya akun terdaftar
+    // (akun tamu gampang dibuat berkali-kali).
+    const registered = async (id: string) => (await db.auth.admin.getUserById(id)).data.user?.is_anonymous === false;
+    if (data.status === 'finished' && data.ply >= 2 && await registered(data.white_id) && await registered(data.black_id)) {
       const { data: players } = await db.from('profiles').select('id, elo').in('id', [data.white_id, data.black_id]);
       const elo = (id: string) => players?.find(p => p.id === id)?.elo;
       const w = elo(data.white_id), b = elo(data.black_id);

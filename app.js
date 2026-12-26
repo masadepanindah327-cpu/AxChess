@@ -8,6 +8,8 @@ import { track, summary } from './missions.js';
 import { BAWAAN, songs, addSong, removeSong, startMusic, stopMusic, setVolume, isPlaying } from './music.js';
 import { chess960, explain, latihan, editor } from './extra.js';
 import { online as onlineScreen } from './online.js';
+import { handleRedirect, isAdmin } from './auth.js';
+import { account } from './account.js';
 import { PUZZLES, LESSONS, bots } from './data.js';
 
 const $ = s => document.querySelector(s);
@@ -198,7 +200,7 @@ function versus() {
   const custom = sessionStorage.getItem('ax-fen');
   if (custom) game.load(custom);
   start.forEach(san => game.move(san));
-  let thinking = false, alive = true, counted = false, resigned = false;
+  let thinking = false, alive = true, counted = false, resigned = false, peek = false, auto = false, playing = false, assisted = false;
   $('#view').innerHTML = `<h1 id="foe"></h1>` + gameHtml('<button id="hint">Petunjuk</button><button id="undo">Mundur</button><button id="resign">Menyerah</button><button id="again">Ulang</button>');
   $('#foe').textContent = `${opponent.name}${opponent.elo ? ` (${opponent.elo})` : ''}`;
   const board = createBoard($('#board'), { game, settings, premoveColor: () => settings.premove && !resigned && !game.isGameOver() ? me : null, canMove: () => !thinking && !resigned && game.turn() === me && !game.isGameOver(), onMove: (from, to, promotion) => { moveSound(game, game.move({ from, to, promotion }), settings); mission('move'); update(); reply(); } });
@@ -213,8 +215,10 @@ function versus() {
     $('#resign').disabled = done;
     showOpening(h);
     if (h.length && !custom) saveLast(game);
+    if (peek && !done && !thinking && !auto && game.turn() === me) showBest();
     if (done && !counted) {
       counted = true;
+      if (assisted) return; // dibantu alat admin: tidak masuk statistik
       profile[resigned ? 'kalah' : game.isCheckmate() ? (game.turn() === me ? 'kalah' : 'menang') : 'remis']++;
       save('ax-profile', profile);
       const won = resigned ? false : game.isCheckmate() ? game.turn() !== me : null;
@@ -222,6 +226,33 @@ function versus() {
       announce(resigned ? 'Kamu menyerah.' : result(game), won);
     }
   }
+  async function showBest() {
+    const fen = game.fen();
+    try {
+      const m = await analyse(fen, 700);
+      if (!alive || !peek || game.fen() !== fen) return;
+      board.hint(m);
+      const s = m.score, mine = s && (me === 'w' ? 1 : -1) * s.value;
+      $('.status').textContent = s?.type === 'mate' && mine > 0 ? `Skakmat dalam ${mine} langkah` : `Admin: ${m.from}-${m.to}`;
+    } catch { /* mesin sibuk */ }
+  }
+  async function autoPlay() {
+    while (alive && auto && !resigned && !game.isGameOver()) {
+      if (game.turn() !== me || thinking) { await new Promise(r => setTimeout(r, 200)); continue; }
+      let m;
+      try { m = await analyse(game.fen(), 700); } catch { break; }
+      if (!alive || !auto || resigned || game.turn() !== me) continue;
+      moveSound(game, game.move({ from: m.from, to: m.to, promotion: m.promotion }), settings);
+      update(); await reply();
+    }
+  }
+  // Khusus admin dan hanya melawan bot, tidak pernah di mabar online.
+  isAdmin().then(ok => {
+    if (!ok || !alive) return;
+    $('#again').insertAdjacentHTML('afterend', '<button id="peek" aria-pressed="false">Analisis admin</button><button id="auto" aria-pressed="false">Main otomatis</button>');
+    $('#peek').onclick = () => { peek = !peek; assisted ||= peek; $('#peek').setAttribute('aria-pressed', peek); board.hint(null); update(); };
+    $('#auto').onclick = () => { auto = !auto; assisted ||= auto; $('#auto').setAttribute('aria-pressed', auto); if (auto && !playing) { playing = true; autoPlay().finally(() => { playing = false; }); } };
+  });
   async function reply() {
     if (game.isGameOver() || game.turn() === me) return;
     thinking = true; update();
@@ -503,7 +534,8 @@ function profil() {
   $('#view').innerHTML = `<h1>Profil</h1>
     <label class="field">Nama <input id="name" maxlength="20" autocomplete="nickname"></label>
     <dl class="stats"><div><dt>Menang</dt><dd>${profile.menang}</dd></div><div><dt>Kalah</dt><dd>${profile.kalah}</dd></div><div><dt>Remis</dt><dd>${profile.remis}</dd></div><div><dt>Puzzle</dt><dd>${profile.puzzle.length}</dd></div></dl>
-    <p class="muted">Angka ini dari game lawan bot dan puzzle di perangkat ini.</p>`;
+    <p class="muted">Angka ini dari game lawan bot dan puzzle di perangkat ini.</p><section id="account"></section>`;
+  account($('#account'));
   $('#name').value = profile.name;
   $('#name').oninput = e => { profile.name = e.target.value.trim() || 'Tamu'; save('ax-profile', profile); applySettings(); };
 }
@@ -586,3 +618,9 @@ setVolume(settings.volume);
 applySettings();
 render();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+
+handleRedirect().then(error => {
+  if (error === undefined) return; // bukan kembali dari Google
+  if (error) alert(error);
+  render();
+});

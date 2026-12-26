@@ -2,44 +2,24 @@
 import { Chess } from './vendor/chess.js';
 import { createBoard } from './board.js';
 import { moveSound, play, confetti } from './fx.js';
+import { request, session, stored, profiles } from './auth.js';
+import { loginChoice } from './account.js';
 
-const URL_ = 'https://nbtbrpxwspxpcbvohndu.supabase.co';
-const KEY = 'sb_publishable_upRKX5srW_vkuZVi-le_Nw__6bNas7m'; // kunci publik, aman ada di web
+const call = async body => request('/functions/v1/game', { token: (await session())?.access_token, body });
 
-async function request(path, { token, body, method = body ? 'POST' : 'GET' } = {}) {
-  const res = await fetch(URL_ + path, {
-    method,
-    headers: { apikey: KEY, 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) },
-    body: body && JSON.stringify(body),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error_code === 'anonymous_provider_disabled' ? 'Login tamu belum dinyalakan di Supabase.'
-    : data.error_code === 'captcha_failed' ? 'CAPTCHA masih nyala di Supabase. Matikan dulu.'
-    : data.error || data.msg || data.message || `Server menolak (${res.status})`);
-  return data;
+export function online(tools, id) {
+  if (stored()) return room(tools, id);
+  let stop = () => {}, alive = true;
+  tools.$('#view').innerHTML = '<h1>Mabar online</h1><div id="login"></div>';
+  loginChoice(tools.$('#login'), () => { if (alive) stop = room(tools, id); });
+  return () => { alive = false; stop(); };
 }
 
-// Login tamu, disimpan supaya tetap jadi pemain yang sama.
-async function session() {
-  let s;
-  try { s = JSON.parse(localStorage.getItem('ax-session')); } catch { /* belum ada */ }
-  if (s && s.expires_at * 1000 > Date.now() + 60000) return s;
-  if (s?.refresh_token) {
-    try { s = await request('/auth/v1/token?grant_type=refresh_token', { body: { refresh_token: s.refresh_token } }); }
-    catch { s = null; }
-  }
-  s ||= await request('/auth/v1/signup', { body: { data: {} } });
-  try { localStorage.setItem('ax-session', JSON.stringify(s)); } catch { /* diblokir */ }
-  return s;
-}
-
-const call = async body => request('/functions/v1/game', { token: (await session()).access_token, body });
-
-export function online({ $, settings, mission }, id) {
-  let alive = true, poll, clock;
+function room({ $, settings, mission }, id) {
+  let alive = true, poll, clock, names;
   const stop = () => { alive = false; clearTimeout(poll); clearInterval(clock); };
   if (!id) {
-    $('#view').innerHTML = `<h1>Mabar online</h1><p class="muted">Buat ruang, lalu kirim tautannya ke teman. Kamu masuk sebagai tamu.</p>
+    $('#view').innerHTML = `<h1>Mabar online</h1><p class="muted">Buat ruang, lalu kirim tautannya ke teman. Akun diatur di layar Profil.</p>
       <label class="field">Jam <select id="tc"><option value="3">3 menit</option><option value="5" selected>5 menit</option><option value="10">10 menit</option></select></label>
       <div class="row"><button id="create">Buat ruang</button></div><p class="status" role="status"></p>`;
     $('#create').onclick = async () => {
@@ -91,6 +71,15 @@ export function online({ $, settings, mission }, id) {
       if (won) confetti(settings);
     }
     times();
+    if (!names && game.white_id && game.black_id) loadNames(game);
+  }
+
+  async function loadNames(game) {
+    names = {};
+    try {
+      for (const p of await profiles([game.white_id, game.black_id])) names[p.id === game.white_id ? 'w' : 'b'] = `${p.title ? `${p.title} ` : ''}${p.username} (${p.elo})`;
+      if (alive) times();
+    } catch { names = null; }
   }
 
   function times() {
@@ -102,8 +91,9 @@ export function online({ $, settings, mission }, id) {
       if (s === 0 && row.status === 'playing' && !sending) send({ action: 'claim' });
       return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
     };
-    $('#own').textContent = `Kamu ${fmt(me)}`;
-    $('#opp').textContent = `Lawan ${fmt(me === 'w' ? 'b' : 'w')}`;
+    const enemy = me === 'w' ? 'b' : 'w';
+    $('#own').textContent = `${names?.[me] || 'Kamu'} ${fmt(me)}`;
+    $('#opp').textContent = `${names?.[enemy] || 'Lawan'} ${fmt(enemy)}`;
   }
 
   async function send(body) {
@@ -119,7 +109,7 @@ export function online({ $, settings, mission }, id) {
 
   async function refresh() {
     try {
-      const rows = await request(`/rest/v1/games?id=eq.${encodeURIComponent(id)}&select=*`, { token: (await session()).access_token });
+      const rows = await request(`/rest/v1/games?id=eq.${encodeURIComponent(id)}&select=*`, { token: (await session())?.access_token });
       if (rows[0] && !sending) apply(rows[0]);
       fails = 0;
     } catch { if (alive && ++fails > 3) $('.status').textContent = 'Koneksi terputus, mencoba lagi...'; }
@@ -128,7 +118,8 @@ export function online({ $, settings, mission }, id) {
 
   (async () => {
     try {
-      uid = (await session()).user.id;
+      uid = (await session())?.user.id;
+      if (!uid) throw new Error('Sesi habis. Buka Profil lalu masuk lagi.');
       const { game, now } = await call({ action: 'join', id });
       if (!alive) return;
       apply(game, now);
