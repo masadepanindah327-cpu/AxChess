@@ -198,3 +198,30 @@ body[data-form=tablet] :is(header,main){max-width:620px}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .field input[type=datetime-local],.field input:not([type]){min-width:0;flex:1;max-width:230px;font:inherit;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:8px}
 .field input{color-scheme:dark}
+
+/* Komputer: teks menu tidak ikut tersorot saat mouse diseret */
+body[data-form=desktop] :is(header,.tabs,button,.clocks,.status,.opening,.taken,.board,h1,.players){user-select:none;-webkit-user-select:none}
+.board .sq{cursor:grab}.board:active .sq{cursor:grabbing}.board .sq svg{-webkit-user-drag:none}
+.sq.over{outline:4px solid #fff;outline-offset:-4px;z-index:2}
+/* Konfirmasi langkah dan ketik langkah */
+.confirm{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:8px 0;padding:8px;border:1px solid var(--light);border-radius:12px;background:var(--panel);font-weight:700}
+.confirm button{min-width:104px}.confirm .yes{background:var(--light);color:#111}
+.type-move{display:flex;gap:8px;margin:8px 0}
+.type-move input,.code-form input{flex:1;min-width:0;font:inherit;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:8px 12px}
+.type-move input.wrong{border-color:#d33a2c}
+/* Kode ruang */
+.code-form{display:flex;gap:8px;margin:12px 0}
+.code-form input{text-transform:uppercase;letter-spacing:4px;font-weight:800;font-size:20px;text-align:center}
+.room-code{text-align:center;border:1px dashed var(--light);border-radius:12px;padding:8px;margin:8px 0}
+.room-code small{display:block;color:var(--muted)}.room-code b{font-size:34px;letter-spacing:8px;user-select:all;-webkit-user-select:all;font-variant-numeric:tabular-nums}
+/* Ukuran papan */
+body[data-size=kecil] .board:not(#mini){max-width:min(420px,100%,calc(100dvh - 260px))}
+body[data-size=besar] .board:not(#mini){max-width:min(100%,calc(100dvh - 150px))}
+body[data-form=desktop][data-size=besar] :is(header,main){max-width:1240px}
+body[data-size=kecil] #view.split .board{max-width:min(420px,100%)}
+/* Mode fokus */
+body.focus :is(.tabs,footer,.brand,#music,#who,.players,.opening,#view h1){display:none}
+body.focus{padding:0 8px 8px!important}
+body.focus #focus{margin-left:auto}
+#focus{display:inline-grid;place-items:center;width:44px;padding:0}#focus[hidden]{display:none}#focus[aria-pressed=true]{border-color:var(--light);color:var(--light)}
+header .right{min-width:0}#who{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:34vw}

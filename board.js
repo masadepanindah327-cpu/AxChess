@@ -27,6 +27,7 @@ export let aktif = null;
 
 export function createBoard(el, { game, canMove = () => true, onMove, settings, premoveColor = () => null, engine = true, taken = false }) {
   let selected = null, flipped = false, hint = null, pre = null, badge = null, arrows = [], seen = game._history.length, from2 = null;
+  let dropped = null, asking = null, typing = null;
   el.classList.add('board');
 
   // 64 petak dibuat sekali. Tiap gambar ulang hanya menyentuh yang berubah, supaya ringan di HP lemah.
@@ -80,6 +81,7 @@ export function createBoard(el, { game, canMove = () => true, onMove, settings, 
     drawArrows();
     animate(last);
     if (taken) drawTaken();
+    typeBox();
   }
 
   // Baris bidak yang sudah dimakan dan selisih nilai, di atas dan bawah papan.
@@ -142,7 +144,9 @@ export function createBoard(el, { game, canMove = () => true, onMove, settings, 
     const ms = calm(settings) ? 0 : LAMA[settings.anim] ?? 250;
     if (!forward || !ms) return;
     if (game._history.at(-1).move.captured) burst(last.to);
-    const pairs = [[last.from, last.to]];
+    // Bidak yang baru diseret sudah ada di petak tujuan: jangan digeser ulang dari asal.
+    const pairs = dropped === last.to ? [] : [[last.from, last.to]];
+    dropped = null;
     const file = x => 'abcdefgh'.indexOf(x[0]);
     if (game.get(last.to)?.type === 'k' && Math.abs(file(last.to) - file(last.from)) === 2) {
       pairs.push(file(last.to) === 6 ? ['h' + last.to[1], 'f' + last.to[1]] : ['a' + last.to[1], 'd' + last.to[1]]);
@@ -164,14 +168,54 @@ export function createBoard(el, { game, canMove = () => true, onMove, settings, 
     return new Promise(done => d.addEventListener('close', () => done(d.returnValue), { once: true }));
   }
 
-  async function tryMove(from, to) {
+  // Setelan "Konfirmasi langkah": cegah salah langkah karena salah pencet.
+  function ask(san) {
+    const bar = document.createElement('div');
+    bar.className = 'confirm';
+    bar.innerHTML = '<span></span><button type="button" class="yes">Jalankan</button><button type="button">Batal</button>';
+    bar.firstChild.textContent = `Jalankan ${san}?`;
+    el.after(bar);
+    return new Promise(done => {
+      asking = ok => { asking = null; bar.remove(); done(ok); };
+      bar.children[1].onclick = () => asking?.(true);
+      bar.children[2].onclick = () => asking?.(false);
+      bar.children[1].focus({ preventScroll: true });
+    });
+  }
+
+  async function tryMove(from, to, chosen, sure) {
     const options = game.moves({ square: from, verbose: true }).filter(m => m.to === to);
-    if (!options.length || !canMove()) return false;
-    const promotion = options[0].promotion ? await askPromotion(game.turn()) : undefined;
+    if (!options.length || !canMove() || asking) return false;
+    const promotion = options[0].promotion ? chosen || await askPromotion(game.turn()) : undefined;
     if (promotion === '') return false;
+    if (settings.confirm && !sure && el.id === 'board') {
+      const fen = game.fen();
+      // Posisi bisa berubah selagi ditanya (waktu habis, lawan menyerah).
+      if (!await ask(options[0].san) || game.fen() !== fen || !canMove()) { dropped = null; return false; }
+    }
     selected = null; hint = null;
     onMove(from, to, promotion);
     return true;
+  }
+
+  // Komputer: langkah bisa diketik (e4, Nf3, e2e4), lalu Enter.
+  function typeBox() {
+    if (typing || el.id !== 'board' || document.body.dataset.form !== 'desktop') return;
+    typing = document.createElement('form');
+    typing.className = 'type-move';
+    typing.innerHTML = '<input aria-label="Ketik langkah" placeholder="Ketik langkah: e4, Nf3, e2e4" autocomplete="off" spellcheck="false"><button>Jalan</button>';
+    (el.nextElementSibling?.classList.contains('taken') ? el.nextElementSibling : el).after(typing);
+    typing.onsubmit = async e => {
+      e.preventDefault();
+      const input = typing.firstChild, text = input.value.trim().replace(/0/g, 'O').replace(/[+#!?]/g, '');
+      const all = game.moves({ verbose: true }), bare = m => m.san.replace(/[+#]/g, '');
+      const found = all.find(m => bare(m) === text) || all.find(m => m.from + m.to + (m.promotion || '') === text.toLowerCase())
+        || all.find(m => m.from + m.to === text.toLowerCase()) || (text && all.filter(m => bare(m).toLowerCase() === text.toLowerCase()).length === 1 ? all.find(m => bare(m).toLowerCase() === text.toLowerCase()) : null);
+      const ok = found && await tryMove(found.from, found.to, found.promotion);
+      if (ok) input.value = '';
+      input.classList.toggle('wrong', !ok);
+      input.focus();
+    };
   }
 
   const mine = p => p && p.color === game.turn() && canMove();
@@ -195,13 +239,19 @@ export function createBoard(el, { game, canMove = () => true, onMove, settings, 
     if (!sq || dragging) return; // jari kedua diabaikan
     if (e.button === 2) { from2 = sq.dataset.sq; return; }
     if (e.button) return;
+    // Tanpa ini, teks halaman yang tersorot di komputer ikut terseret dan seretan bidak batal.
+    e.preventDefault();
+    getSelection()?.removeAllRanges();
+    if (asking) asking(false);
     arrows = [];
     const from = sq.dataset.sq, p = game.get(from);
     if (!mine(p) && !early(p)) { choose(from); return; }
     const was = selected === from, size = sq.getBoundingClientRect().width;
     selected = from;
     render();
-    let ghost;
+    let ghost, over;
+    const light = sq2 => { over?.classList.remove('over'); over = sq2; over?.classList.add('over'); };
+    const under = ev => { const s = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.sq'); return s && el.contains(s) ? s : null; };
     dragging = true;
     const move = ev => {
       if (ev.pointerId !== e.pointerId) return;
@@ -214,25 +264,45 @@ export function createBoard(el, { game, canMove = () => true, onMove, settings, 
         el.querySelector(`[data-sq="${from}"] svg`).style.opacity = 0.3;
       }
       // transform tidak memicu hitung ulang tata letak.
-      ghost.style.transform = `translate3d(${ev.clientX - size / 2}px, ${ev.clientY - size / 2}px, 0) scale(1.2)`;
+      ghost.style.transform = `translate3d(${ev.clientX - size / 2}px, ${ev.clientY - size / 2}px, 0) scale(${e.pointerType === 'mouse' ? 1.05 : 1.2})`;
+      light(under(ev));
     };
-    const end = async ev => {
-      if (ev.pointerId !== e.pointerId) return;
+    const stopDrag = () => {
       dragging = false;
+      light(null);
       removeEventListener('pointermove', move);
       removeEventListener('pointerup', end);
       removeEventListener('pointercancel', end);
+      removeEventListener('keydown', cancel);
+      removeEventListener('contextmenu', cancel, true);
+    };
+    // Esc atau klik kanan saat menyeret: batal.
+    const cancel = ev => {
+      if (ev.type === 'keydown' && ev.key !== 'Escape') return;
+      ev.preventDefault();
+      stopDrag();
+      ghost?.remove();
+      selected = null;
+      render();
+    };
+    const end = async ev => {
+      if (ev.pointerId !== e.pointerId) return;
+      stopDrag();
       if (!ghost) { if (was) { selected = null; render(); } return; }
       ghost.remove();
-      const to = ev.type === 'pointerup' && document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.sq')?.dataset.sq;
+      const to = ev.type === 'pointerup' && under(ev)?.dataset.sq;
       if (to && to !== from && early(p)) { pre = { from, to }; selected = null; render(); return; }
-      if (!to || !await tryMove(from, to)) render();
+      dropped = to;
+      if (!to || !await tryMove(from, to)) { dropped = null; render(); }
     };
+    addEventListener('keydown', cancel);
+    addEventListener('contextmenu', cancel, true);
     addEventListener('pointermove', move);
     addEventListener('pointerup', end);
     addEventListener('pointercancel', end);
   });
   el.addEventListener('contextmenu', e => e.preventDefault());
+  el.addEventListener('dragstart', e => e.preventDefault());
   el.addEventListener('pointerup', e => {
     const to = e.button === 2 && e.target.closest('.sq')?.dataset.sq;
     if (!to || !from2) return;
@@ -249,12 +319,12 @@ export function createBoard(el, { game, canMove = () => true, onMove, settings, 
 
   const api = {
     render,
-    reset() { selected = null; hint = null; pre = null; badge = null; arrows = []; render(); },
+    reset() { asking?.(false); selected = null; hint = null; pre = null; badge = null; arrows = []; render(); },
     badge(value) { badge = value; render(); },
     async runPremove() {
       const m = pre;
       pre = null;
-      if (m && !await tryMove(m.from, m.to)) render();
+      if (m && !await tryMove(m.from, m.to, undefined, true)) render();
     },
     flip(value = !flipped) { flipped = value; render(); },
     hint(move) { hint = move; render(); },

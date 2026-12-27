@@ -6,6 +6,13 @@ export class Ditolak extends Error {}
 const DEVICES = ['android', 'android-tab', 'iphone', 'ipad', 'mac', 'windows', 'linux', 'lain'];
 export const cleanDevice = d => DEVICES.includes(d) ? d : null;
 
+// Kode ruang = 6 karakter awal id. Dicari sebagai rentang uuid, jadi tidak perlu kolom baru.
+export const codeRange = code => {
+  const c = String(code).trim().toLowerCase();
+  if (!/^[0-9a-f]{6}$/.test(c)) throw new Ditolak('Kode ruang tidak sah');
+  return [`${c}00-0000-0000-0000-000000000000`, `${c}ff-ffff-ffff-ffff-ffffffffffff`];
+};
+
 // Ruang tunggu turnamen yang pemiliknya masih ada, dan belum dua kali melawan dia.
 // mine = ruang tunggu sendiri: hanya boleh pindah ke ruang yang lebih lama, supaya dua orang tidak saling masuk.
 export function pickRoom(rooms, uid, played, mine, now) {

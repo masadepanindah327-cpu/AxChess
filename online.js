@@ -5,6 +5,7 @@ import { moveSound, play, confetti } from './fx.js';
 import { request, session, stored, profiles } from './auth.js';
 import { loginChoice } from './account.js';
 import { device, symbol, PERANGKAT } from './device.js';
+import { salin } from './extra.js';
 
 export const call = async body => request('/functions/v1/game', { token: (await session())?.access_token, body: { ...body, device: device() } });
 
@@ -21,9 +22,21 @@ function room({ $, settings, mission }, id) {
   let wakeOff = () => {};
   const stop = () => { alive = false; clearTimeout(poll); clearInterval(clock); wakeOff(); };
   if (!id) {
-    $('#view').innerHTML = `<h1>Mabar online</h1><p class="muted">Buat ruang, lalu kirim tautannya ke teman. Akun diatur di layar Profil.</p>
+    $('#view').innerHTML = `<h1>Mabar online</h1><p class="muted">Buat ruang lalu kasih kodenya ke teman, atau masukkan kode dari teman. Akun diatur di layar Profil.</p>
+      <form id="by-code" class="code-form"><input id="code" maxlength="6" placeholder="KODE RUANG" aria-label="Kode ruang" autocomplete="off" autocapitalize="characters" spellcheck="false"><button>Gabung</button></form>
+      <h2>Buat ruang baru</h2>
       <label class="field">Jam <select id="tc"><option value="3">3 menit</option><option value="5" selected>5 menit</option><option value="10">10 menit</option></select></label>
       <div class="row"><button id="create">Buat ruang</button></div><p class="status" role="status"></p>`;
+    $('#by-code').onsubmit = async e => {
+      e.preventDefault();
+      const code = $('#code').value.trim().toLowerCase();
+      if (!/^[0-9a-f]{6}$/.test(code)) { $('.status').textContent = 'Kode ruang 6 karakter: angka 0-9 dan huruf A-F.'; return; }
+      $('.status').textContent = 'Mencari ruang...';
+      try {
+        const { game } = await call({ action: 'join', code });
+        if (alive) location.hash = `#/online/${game.id}`;
+      } catch (err) { if (alive) $('.status').textContent = err.message; }
+    };
     $('#create').onclick = async () => {
       $('#create').disabled = true;
       $('.status').textContent = 'Membuat ruang...';
@@ -37,8 +50,9 @@ function room({ $, settings, mission }, id) {
 
   const chess = new Chess();
   let row, me, uid, skew = 0, sending = false, shown = false, started = false, fails = 0, lastClaim = 0;
-  $('#view').innerHTML = `<div class="clocks"><span id="opp"></span><span id="own"></span></div><p class="status" role="status">Menyambung...</p><div id="board"></div>
-    <div class="row"><button id="copy">Salin tautan</button><button id="resign" disabled>Menyerah</button></div><ol class="moves"></ol>`;
+  $('#view').innerHTML = `<div class="clocks"><span id="opp"></span><span id="own"></span></div><p class="status" role="status">Menyambung...</p>
+    <p class="room-code" id="room-code" hidden><small>Kode ruang</small><b></b></p><div id="board"></div>
+    <div class="row"><button id="copy">Salin tautan</button><button id="pgn">Salin PGN</button><button id="resign" disabled>Menyerah</button></div><ol class="moves"></ol>`;
   const board = createBoard($('#board'), { game: chess, settings, engine: false, taken: true, canMove: () => row?.status === 'playing' && !sending && chess.turn() === me, async onMove(from, to, promotion) {
     moveSound(chess, chess.move({ from, to, promotion }), settings);
     board.render();
@@ -52,6 +66,8 @@ function room({ $, settings, mission }, id) {
     const changed = game.pgn !== chess.pgn() && !(game.ply === 0);
     if (!row && game.status === 'finished') shown = true; // ruang lama dibuka lagi
     row = game;
+    $('#room-code').hidden = game.status !== 'waiting' || !!game.tournament_id;
+    $('#room-code b').textContent = id.slice(0, 6).toUpperCase();
     me = game.white_id === uid ? 'w' : 'b';
     if (row === game && game.status === 'playing' && !started) { started = true; if (!game.ply) play('start', settings); }
     if (changed) {
@@ -64,7 +80,7 @@ function room({ $, settings, mission }, id) {
     $('.moves').innerHTML = chess.history().map(m => `<li>${m}</li>`).join('');
     $('#resign').disabled = game.status !== 'playing';
     const won = game.result === (me === 'w' ? '1-0' : '0-1');
-    $('.status').textContent = game.status === 'waiting' ? 'Menunggu lawan. Salin tautan dan kirim ke teman.'
+    $('.status').textContent = game.status === 'waiting' ? 'Menunggu lawan. Kasih kode ini ke teman, atau kirim tautannya.'
       : game.status === 'finished' ? (game.result === '1/2-1/2' ? 'Remis.' : won ? 'Kamu menang!' : 'Kamu kalah.')
       : chess.turn() === me ? 'Giliran kamu' : 'Giliran lawan';
     if (game.status === 'finished' && !shown) {
@@ -167,6 +183,7 @@ function room({ $, settings, mission }, id) {
     }
   }
   join();
+  $('#pgn').onclick = e => salin(chess.pgn(), e.target);
   $('#resign').onclick = () => { if (confirm('Yakin menyerah?')) send({ action: 'resign' }); };
   $('#copy').onclick = async e => {
     try {

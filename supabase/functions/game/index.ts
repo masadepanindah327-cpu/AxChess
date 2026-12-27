@@ -2,7 +2,7 @@
 // verify_jwt dimatikan karena token diperiksa sendiri di bawah (auth.getUser).
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { Chess } from 'npm:chess.js@1.4.0';
-import { act, createGame, Ditolak, joinGame, eloDelta, cleanDevice, pickRoom } from './logic.js';
+import { act, createGame, Ditolak, joinGame, eloDelta, cleanDevice, pickRoom, codeRange } from './logic.js';
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 const cors = {
@@ -92,7 +92,16 @@ Deno.serve(async req => {
       return reply({ game: data, now });
     }
     if (input.action === 'turnamen') return reply({ game: await pair(user.id, input, now), now });
-    const { data: game, error: findError } = await db.from('games').select('*').eq('id', String(input.id)).maybeSingle();
+    let id = String(input.id);
+    if (input.action === 'join' && input.code) {
+      const [from, to] = codeRange(input.code), since = new Date(now.getTime() - 3600000).toISOString();
+      const { data: found, error } = await db.from('games').select('id').gte('id', from).lte('id', to)
+        .eq('status', 'waiting').is('tournament_id', null).gte('created_at', since).limit(1);
+      if (error) throw error;
+      if (!found.length) throw new Ditolak('Kode tidak ditemukan atau ruang sudah penuh');
+      id = found[0].id;
+    }
+    const { data: game, error: findError } = await db.from('games').select('*').eq('id', id).maybeSingle();
     // 22P02: id bukan uuid, sama saja dengan ruang tidak ada.
     if (findError && findError.code !== '22P02') throw findError;
     if (!game) throw new Ditolak('Ruang tidak ditemukan');

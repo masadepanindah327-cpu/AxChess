@@ -51,8 +51,8 @@ export function play(name, settings) {
   }
 }
 
-export const moveSound = (game, move, settings) => play(
-  game.inCheck() ? 'check' : move.promotion ? 'promote' : move.captured ? 'capture' : /[kq]/.test(move.flags) ? 'castle' : 'move', settings);
+export const moveSound = (game, move, settings) => (settings.vibrate && navigator.vibrate?.(move.captured ? 30 : 12), play(
+  game.inCheck() ? 'check' : move.promotion ? 'promote' : move.captured ? 'capture' : /[kq]/.test(move.flags) ? 'castle' : 'move', settings));
 
 export const calm = settings => settings.hp === 'kentang' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 

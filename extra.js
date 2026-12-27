@@ -103,3 +103,14 @@ export function editor({ $, settings }) {
   board.render();
   return () => { alive = false; };
 }
+
+// Salin PGN ke papan klip, tombolnya memberi tahu hasilnya.
+export async function salin(text, button) {
+  const label = button.dataset.label ||= button.textContent;
+  try {
+    if (!text) throw new Error('kosong');
+    await navigator.clipboard.writeText(text);
+    button.textContent = 'Tersalin';
+  } catch { button.textContent = text ? 'Gagal menyalin' : 'Belum ada langkah'; }
+  setTimeout(() => { button.textContent = label; }, 1500);
+}

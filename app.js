@@ -6,7 +6,7 @@ import { play, moveSound, confetti } from './fx.js';
 import { LENCANA, classify, accuracy, points } from './review.js';
 import { track, summary } from './missions.js';
 import { BAWAAN, songs, addSong, removeSong, startMusic, stopMusic, setVolume, isPlaying } from './music.js';
-import { chess960, explain, editor } from './extra.js';
+import { chess960, explain, editor, salin } from './extra.js';
 import { puzzles, daySet, today, PER } from './puzzles.js';
 import { online as onlineScreen } from './online.js';
 import { turnamen as turnamenScreen } from './tournaments.js';
@@ -22,7 +22,7 @@ const $ = s => document.querySelector(s);
 const load = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
 const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* diblokir */ } };
 
-const settings = { theme: 'kayu', bidak: 'klasik', app: 'gelap', anim: 'medium', voice: 'kayu', premove: true, music: false, volume: 0.4, sound: true, dots: true, coords: true, hp: 'sedang', ...load('ax-settings', {}) };
+const settings = { theme: 'kayu', bidak: 'klasik', app: 'gelap', anim: 'medium', voice: 'kayu', premove: true, music: false, volume: 0.4, sound: true, dots: true, coords: true, confirm: false, vibrate: true, size: 'normal', hp: 'sedang', ...load('ax-settings', {}) };
 const profile = { name: 'Tamu', menang: 0, kalah: 0, remis: 0, ...load('ax-profile', {}) };
 for (const k of ['menang', 'kalah', 'remis']) profile[k] = Math.max(0, Math.trunc(Number(profile[k])) || 0);
 profile.name = String(profile.name).slice(0, 20);
@@ -32,6 +32,7 @@ function applySettings() {
   document.body.dataset.theme = settings.theme;
   document.body.dataset.hp = settings.hp;
   document.body.dataset.app = settings.app;
+  document.body.dataset.size = settings.size;
   const d = device();
   document.body.dataset.device = d.split('-')[0];
   document.body.dataset.form = PERANGKAT[d][1];
@@ -161,7 +162,7 @@ function local() {
   let custom = false, time = [0, 0], minutes = 0, timer, over = '', last = 0, told = false, second = -1;
   $('#view').innerHTML = `<div class="clocks"><span id="cb"></span>
       <label>Jam <select id="tc"><option value="0">Tanpa jam</option><option value="1">1 menit</option><option value="3">3 menit</option><option value="5">5 menit</option><option value="10">10 menit</option></select></label>
-      <span id="cw"></span></div>` + gameHtml('<button id="undo">Mundur</button><button id="flip">Putar papan</button><button id="new">Game baru</button><button id="new960">Chess960</button>');
+      <span id="cw"></span></div>` + gameHtml('<button id="undo">Mundur</button><button id="flip">Putar papan</button><button id="new">Game baru</button><button id="new960">Chess960</button><button id="pgn">Salin PGN</button>');
   const board = createBoard($('#board'), { game, settings, taken: true, canMove: () => !over && !game.isGameOver(), onMove: move });
   const fmt = s => minutes ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '-';
   const clocks = () => { $('#cw').textContent = `Putih ${fmt(time[0])}`; $('#cb').textContent = `Hitam ${fmt(time[1])}`; };
@@ -205,6 +206,7 @@ function local() {
   $('#new960').onclick = () => restart(chess960());
   $('#undo').onclick = () => { game.undo(); board.reset(); update(); };
   $('#flip').onclick = () => board.flip();
+  $('#pgn').onclick = e => salin(game.pgn(), e.target);
   update();
   cleanup = () => clearInterval(timer);
 }
@@ -245,7 +247,7 @@ function versus() {
   let thinking = false, alive = true, counted = false, resigned = false, playing = false, assisted = false, gaveUp = false;
   const minutes = opponent.minutes || 0, left = { w: minutes * 60, b: minutes * 60 };
   let flagged = '', last = 0, timer;
-  $('#view').innerHTML = `<h1 id="foe"></h1><p class="players"><span>${symbol('bot')} Lawan: bot</span><span>${symbol(device())} Kamu: ${PERANGKAT[device()][0]}</span></p>${minutes ? '<div class="clocks big"><span id="c-foe"></span><span id="c-me"></span></div>' : ''}` + gameHtml('<button id="hint">Petunjuk</button><button id="undo">Mundur</button><button id="resign">Menyerah</button><button id="again">Ulang</button>');
+  $('#view').innerHTML = `<h1 id="foe"></h1><p class="players"><span>${symbol('bot')} Lawan: bot</span><span>${symbol(device())} Kamu: ${PERANGKAT[device()][0]}</span></p>${minutes ? '<div class="clocks big"><span id="c-foe"></span><span id="c-me"></span></div>' : ''}` + gameHtml('<button id="hint">Petunjuk</button><button id="undo">Mundur</button><button id="resign">Menyerah</button><button id="again">Ulang</button><button id="pgn">Salin PGN</button>');
   $('#foe').textContent = `${opponent.name}${opponent.elo ? ` (${opponent.elo})` : ''}`;
   const board = createBoard($('#board'), { game, settings, taken: true, premoveColor: () => settings.premove && !over() ? me : null, canMove: () => !thinking && !over() && game.turn() === me, onMove: (from, to, promotion) => { moveSound(game, game.move({ from, to, promotion }), settings); mission('move'); update(); reply(); } });
   function update(text) {
@@ -347,6 +349,7 @@ function versus() {
   $('#undo').onclick = () => { game.undo(); game.undo(); board.reset(); update(); };
   $('#resign').onclick = () => { if (confirm('Yakin menyerah?')) { resigned = true; thinking = false; update(); } };
   $('#again').onclick = () => render();
+  $('#pgn').onclick = e => salin(game.pgn(), e.target);
   board.flip(me === 'b');
   setBot(adminTools);
   assisted = opts.peek || opts.auto;
@@ -588,8 +591,11 @@ function setelan() {
     ${select('anim', 'Animasi bidak', [['none', 'Tanpa'], ['slow', 'Lambat'], ['medium', 'Sedang'], ['fast', 'Cepat'], ['arcade', 'Arcade']])}
     ${select('voice', 'Tema suara', [['kayu', 'Kayu'], ['kaca', 'Kaca'], ['logam', 'Logam'], ['lucu', 'Lucu']])}
     ${select('hp', 'Mode HP', [['kentang', 'Kentang'], ['sedang', 'Sedang'], ['tinggi', 'Tinggi']])}
+    ${select('size', 'Ukuran papan', [['kecil', 'Kecil'], ['normal', 'Normal'], ['besar', 'Besar']])}
+    ${check('confirm', 'Konfirmasi langkah (anti salah pencet)')}
+    ${check('vibrate', 'Getar tiap langkah (HP Android)')}
     ${check('sound', 'Suara')}${check('premove', 'Langkah antre (premove)')}${check('dots', 'Titik langkah legal')}${check('coords', 'Huruf dan angka papan')}
-    <p class="muted">Di komputer: klik kanan dan seret untuk panah (Shift hijau, Ctrl merah, Alt biru). Tekan F untuk menggebrak papan, T untuk melempar bidak di bawah kursor.</p>
+    <p class="muted">Di komputer: klik kanan dan seret untuk panah (Shift hijau, Ctrl merah, Alt biru). Ketik langkah di kotak samping papan. Panah kiri/kanan atau roda mouse untuk mundur dan maju. Esc atau klik kanan saat menyeret untuk batal. Tekan F untuk menggebrak papan, T untuk melempar bidak di bawah kursor.</p>
     <h2>Musik</h2>
     <label class="field">Volume musik <input type="range" id="vol" min="0" max="1" step="0.05"></label>
     <label class="field">Tambah MP3 <input type="file" id="mp3" accept="audio/*" multiple></label>
@@ -665,6 +671,36 @@ addEventListener('keydown', e => {
   if (button && !button.disabled && !button.hidden) { e.preventDefault(); button.click(); }
 });
 
+// Layar tetap menyala selama di layar permainan.
+let awake;
+async function stayAwake() {
+  const playing = ['lawan', 'online', 'main', 'puzzle'].includes(location.hash.split('/')[1]);
+  try {
+    if (playing && !document.hidden) { if (!awake || awake.released) awake = await navigator.wakeLock?.request('screen'); }
+    else { await awake?.release(); awake = null; }
+  } catch { /* ditolak browser, misalnya baterai hemat */ }
+}
+document.addEventListener('visibilitychange', stayAwake);
+
+// Mode fokus: hanya papan dan kontrol game.
+const focusMode = on => {
+  document.body.classList.toggle('focus', on);
+  $('#focus').setAttribute('aria-label', on ? 'Keluar mode fokus' : 'Mode fokus');
+  $('#focus').setAttribute('aria-pressed', on);
+};
+$('#focus').onclick = () => focusMode(!document.body.classList.contains('focus'));
+addEventListener('keydown', e => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) focusMode(false); });
+
+// Roda mouse di atas papan: mundur dan maju (di layar yang punya riwayat).
+let wheeled = 0;
+addEventListener('wheel', e => {
+  if (!e.target.closest?.('#board') || Math.abs(e.deltaY) < 4) return;
+  const button = $(`#view ${e.deltaY < 0 ? '#prev' : '#next'}`);
+  if (!button || button.hidden) return;
+  e.preventDefault();
+  if (!button.disabled && e.timeStamp - wheeled > 120) { wheeled = e.timeStamp; button.click(); }
+}, { passive: false });
+
 function render() {
   $('#over').close();
   $('#promo').close();
@@ -672,6 +708,10 @@ function render() {
   const route = location.hash.split('/')[1] || '';
   (routes[route] || home)();
   layout();
+  const boardScreen = !!$('#view #board');
+  $('#focus').hidden = !boardScreen;
+  if (!boardScreen) focusMode(false);
+  stayAwake();
   document.querySelectorAll('.tabs a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === `#/${route === 'lawan' ? 'bot' : route}`));
   scrollTo(0, 0);
 }
