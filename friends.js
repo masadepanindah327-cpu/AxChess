@@ -1,6 +1,7 @@
 // Teman: cari lewat username atau nama tampilan, minta, terima, dan tantang. Server yang memeriksa semuanya.
 import { request, session, stored, google } from './auth.js';
 import { call } from './online.js';
+import { lencana } from './gelar.js';
 
 const rpc = async (fn, args = {}) => request(`/rest/v1/rpc/${fn}`, { token: (await session())?.access_token, body: args });
 export const punyaAkun = () => { const s = stored(); return !!s && !s.user.is_anonymous; };
@@ -10,7 +11,8 @@ export const daftarTeman = () => rpc('teman_daftar');
 function baris(p, tombol) {
   const li = document.createElement('li');
   li.innerHTML = '<span class="who-friend"><b></b><small></small></span><span class="acts"></span>';
-  li.querySelector('b').textContent = `${p.title ? `${p.title} ` : ''}${p.display_name || p.username}`;
+  li.querySelector('b').textContent = p.display_name || p.username;
+  li.querySelector('b').insertAdjacentHTML('beforebegin', lencana(p.title));
   li.querySelector('small').textContent = `@${p.username} | Elo ${p.elo}${p.aktif ? ' | aktif' : ''}`;
   li.classList.toggle('on', !!p.aktif);
   li.querySelector('.acts').append(...tombol.map(([label, action, kelas]) => {
@@ -35,11 +37,11 @@ export function teman({ $ }) {
   }
   $('#view').innerHTML = `<h1>Teman</h1>
     <form id="cari" class="search-form"><input id="q" maxlength="30" placeholder="Username atau nama" aria-label="Cari pemain" autocomplete="off"><button>Cari</button></form>
-    <p class="status" role="status"></p>
+    <p class="status loading" role="status">Memuat...</p>
     <ul id="hasil" class="friends"></ul>
     <label class="field">Jam untuk tantangan <select id="tc"><option value="3">3 menit</option><option value="5" selected>5 menit</option><option value="10">10 menit</option></select></label>
     <h2>Temanmu</h2><p class="muted" id="kosong" hidden>Belum ada teman. Cari username temanmu di atas.</p><ul id="daftar" class="friends"></ul>`;
-  const say = text => { if (alive) $('.status').textContent = text; };
+  const say = text => { if (alive) { $('.status').classList.remove('loading'); $('.status').textContent = text; } };
   let signature, kata = '';
   const coba = async (fn, args, done) => {
     try { await rpc(fn, args); say(done); await muat(); if (kata) await cari(); }
@@ -57,6 +59,7 @@ export function teman({ $ }) {
   async function muat() {
     const rows = await daftarTeman();
     if (!alive) return;
+    if ($('.status').classList.contains('loading')) { $('.status').classList.remove('loading'); say(''); }
     const next = JSON.stringify(rows);
     if (next === signature) return; // tidak digambar ulang kalau sama, supaya tombol tidak meloncat
     signature = next;

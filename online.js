@@ -6,6 +6,7 @@ import { request, session, stored, profiles } from './auth.js';
 import { loginChoice } from './account.js';
 import { device, symbol, PERANGKAT } from './device.js';
 import { salin } from './extra.js';
+import { lencana } from './gelar.js';
 
 export const call = async body => request('/functions/v1/game', { token: (await session())?.access_token, body: { ...body, device: device() } });
 
@@ -50,7 +51,7 @@ function room({ $, settings, mission }, id) {
 
   const chess = new Chess();
   let row, me, uid, skew = 0, sending = false, shown = false, started = false, fails = 0, lastClaim = 0;
-  $('#view').innerHTML = `<div class="clocks"><span id="opp"></span><span id="own"></span></div><p class="status" role="status">Menyambung...</p>
+  $('#view').innerHTML = `<div class="clocks"><span id="opp"></span><span id="own"></span></div><p class="status loading" role="status">Menyambung...</p>
     <p class="room-code" id="room-code" hidden><small>Kode ruang</small><b></b></p><div id="board"></div>
     <div class="row"><button id="copy">Salin tautan</button><button id="pgn">Salin PGN</button><button id="resign" disabled>Menyerah</button></div><ol class="moves"></ol>`;
   const board = createBoard($('#board'), { game: chess, settings, engine: false, taken: true, canMove: () => row?.status === 'playing' && !sending && chess.turn() === me, async onMove(from, to, promotion) {
@@ -66,6 +67,7 @@ function room({ $, settings, mission }, id) {
     const changed = game.pgn !== chess.pgn() && !(game.ply === 0);
     if (!row && game.status === 'finished') shown = true; // ruang lama dibuka lagi
     row = game;
+    $('.status').classList.remove('loading');
     $('#room-code').hidden = game.status !== 'waiting' || !!game.tournament_id;
     $('#room-code b').textContent = id.slice(0, 6).toUpperCase();
     me = game.white_id === uid ? 'w' : 'b';
@@ -96,7 +98,7 @@ function room({ $, settings, mission }, id) {
   async function loadNames(game) {
     names = {};
     try {
-      for (const p of await profiles([game.white_id, game.black_id])) names[p.id === game.white_id ? 'w' : 'b'] = `${p.title ? `${p.title} ` : ''}${p.username} (${p.elo})`;
+      for (const p of await profiles([game.white_id, game.black_id])) names[p.id === game.white_id ? 'w' : 'b'] = { title: p.title, text: `${p.username} (${p.elo})` };
       if (alive) times();
     } catch { names = null; }
   }
@@ -113,11 +115,11 @@ function room({ $, settings, mission }, id) {
     const enemy = me === 'w' ? 'b' : 'w';
     // Simbol perangkat di depan nama. symbol() hanya mengenal daftar tetap, nama diisi sebagai teks.
     const bar = (el, c, fallback) => {
-      const d = c === 'w' ? row.white_device : row.black_device, text = `${names?.[c] || fallback} ${fmt(c)}`;
-      const key = `${d}|${text}`;
+      const d = c === 'w' ? row.white_device : row.black_device, text = `${names?.[c]?.text || fallback} ${fmt(c)}`, title = names?.[c]?.title;
+      const key = `${d}|${title}|${text}`;
       if (el.dataset.key === key) return;
       el.dataset.key = key;
-      el.innerHTML = PERANGKAT[d] ? symbol(d) : '';
+      el.innerHTML = (PERANGKAT[d] ? symbol(d) : '') + lencana(title);
       el.append(text);
     };
     bar($('#own'), me, 'Kamu');
@@ -177,6 +179,7 @@ function room({ $, settings, mission }, id) {
       schedule();
     } catch (e) {
       if (!alive) return;
+      $('.status').classList.remove('loading');
       $('.status').textContent = e.message;
       // Gangguan sementara (jaringan atau server sibuk): coba lagi sendiri.
       if (tries < 5 && (e.status === undefined ? uid : e.status >= 500 || e.status === 429)) poll = setTimeout(join, 2000 * 2 ** tries, tries + 1);

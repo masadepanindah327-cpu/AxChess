@@ -119,24 +119,22 @@ function installHtml() {
 const bindInstall = () => { if ($('#install')) $('#install').onclick = async () => { installer?.prompt(); installer = null; $('#install').hidden = true; }; };
 
 function home() {
-  const card = (href, type, title, text) => `<a class="card" href="${href}">${piece({ color: 'w', type })}<span><b>${title}</b><small>${text}</small></span></a>`;
+  const card = (href, type, title, text, id = '') => `<a class="card" href="${href}"><i class="ico">${piece({ color: 'w', type })}</i><span><b>${title}</b><small ${id && `id="${id}"`}>${text}</small></span></a>`;
   const daily = load('ax-daily', {}), done = daily.day === today() ? daily.done.length : 0;
-  $('#view').innerHTML = `<h1>Halo, <span id="nama"></span></h1>
+  $('#view').innerHTML = `<div class="hello"><img src="assets/maskot.svg" alt="" width="64" height="72"><div><h1>Halo, <span id="nama"></span></h1><p>Mau main apa hari ini?</p></div></div>
     <a class="daily" href="#/puzzle"><div id="mini"></div><span><b>Puzzle hari ini</b><small>${done} dari ${PER} selesai, set baru besok</small><span class="meter"><i style="width:${done / PER * 100}%"></i></span></span></a>
     <p class="notice" id="notice" role="status" hidden></p>
     <div class="play-grid">
-      <a class="tile main" href="#/bot">${piece({ color: 'w', type: 'n' })}<b>Lawan bot</b><small>500 lawan</small></a>
-      <a class="tile" href="#/online">${piece({ color: 'w', type: 'q' })}<b>Mabar online</b><small>Lewat tautan</small></a>
+      <a class="tile main" href="#/bot">${piece({ color: 'w', type: 'n' })}<span><b>Lawan bot</b><small>500 lawan, dari pemula sampai Axac</small></span></a>
+      <a class="tile" href="#/online">${piece({ color: 'w', type: 'q' })}<b>Mabar online</b><small>Pakai kode ruang</small></a>
       <a class="tile" href="#/main">${piece({ color: 'w', type: 'k' })}<b>Main berdua</b><small>Satu HP</small></a>
     </div>
-    ${card('#/turnamen', 'q', 'Turnamen', 'Gratis ikut, hadiah dari admin')}
-    <a class="card" href="#/teman">${piece({ color: 'w', type: 'k' })}<span><b>Teman</b><small id="teman-info">Cari dan tantang temanmu</small></span></a>
+    <h2>Bareng teman</h2>
+    <div class="duo">${card('#/turnamen', 'q', 'Turnamen', 'Hadiah dari admin')}${card('#/teman', 'k', 'Teman', 'Cari dan tantang', 'teman-info')}</div>
     <dl class="strip"><div><dt>Menang</dt><dd>${profile.menang}</dd></div><div><dt>Kalah</dt><dd>${profile.kalah}</dd></div><div><dt>Remis</dt><dd>${profile.remis}</dd></div></dl>
     <a class="card" href="#/misi" id="misi"></a>
-    ${card('#/analisis', 'b', 'Analisis', 'Ulas game terakhir, gratis')}
-    ${card('#/pembukaan', 'r', 'Pembukaan', 'Semua gambit dan pembukaan')}
-    ${card('#/editor', 'p', 'Editor papan', 'Susun posisi sendiri')}
-    ${card('#/belajar', 'p', 'Belajar', 'Cara jalan tiap bidak')}
+    <h2>Latihan</h2>
+    <div class="duo">${card('#/analisis', 'b', 'Analisis', 'Ulas game terakhir')}${card('#/pembukaan', 'r', 'Pembukaan', 'Semua gambit')}${card('#/editor', 'n', 'Editor papan', 'Susun posisi')}${card('#/belajar', 'p', 'Belajar', 'Cara jalan bidak')}</div>
     ${installHtml()}
     <p class="muted made">made by Axac</p>`;
   bindInstall();
@@ -372,7 +370,7 @@ function book() {
   $('#view').innerHTML = `<h1>Pembukaan dan gambit</h1><div id="player" hidden><h2 id="oname"></h2>${gameHtml('<button id="prev">Mundur</button><button id="next">Maju</button><button id="try">Lawan bot dari sini</button>')}</div>
     <label class="field">Cari <input id="q" placeholder="contoh: sicilian" autocomplete="off"></label>
     <label class="field">Hanya gambit <input type="checkbox" id="gambit"></label>
-    <p id="count" class="muted">Memuat...</p><div id="list"></div>`;
+    <p id="count" class="muted loading">Memuat...</p><div id="list"></div>`;
   const game = new Chess();
   let rows = [], line = [], n = 0, alive = true;
   const board = createBoard($('#board'), { game, settings, taken: true, canMove: () => false, onMove() {} });
@@ -388,6 +386,7 @@ function book() {
   function filter() {
     const q = $('#q').value.trim().toLowerCase(), only = $('#gambit').checked;
     const found = rows.map((r, i) => [r, i]).filter(([r]) => (!only || r[1].includes('Gambit')) && `${r[0]} ${r[1]}`.toLowerCase().includes(q));
+    $('#count').classList.remove('loading');
     $('#count').textContent = found.length ? `${found.length} ditemukan${found.length > 80 ? ', tampil 80 pertama' : ''}` : 'Tidak ada yang cocok.';
     $('#list').replaceChildren(...found.slice(0, 80).map(([r, i]) => {
       const b = document.createElement('button');
@@ -731,6 +730,12 @@ setVolume(settings.volume);
 applySettings();
 setPieces(settings.bidak);
 render();
+// Layar loading maskot: ditahan sebentar supaya animasinya kelihatan, lalu hilang.
+const splash = $('#splash');
+if (splash) {
+  const tenang = settings.hp === 'kentang' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  setTimeout(() => { splash.classList.add('out'); setTimeout(() => splash.remove(), 350); }, tenang ? 0 : Math.max(0, 1200 - performance.now()));
+}
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 
 handleRedirect().then(error => {

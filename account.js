@@ -1,5 +1,6 @@
 // Bagian akun di layar Profil dan pilihan masuk sebelum mabar.
 import { stored, session, guest, google, logout, profiles, rename, setDisplayName } from './auth.js';
+import { lencana } from './gelar.js';
 
 export function loginChoice(el, done) {
   el.innerHTML = `<p class="muted">Masuk dulu. Tamu bisa main, tapi Elo hanya dihitung kalau dua-duanya pakai Google.</p>
@@ -35,7 +36,8 @@ export async function account(el) {
       <p class="muted">Username bisa diganti sekali sehari.${anon ? ' Akun tamu hilang kalau kamu keluar atau menghapus data browser.' : ''}</p>
       <p class="status" role="status"></p>`;
     const $ = q => el.querySelector(q), say = text => { $('.status').textContent = text; };
-    $('#acc').textContent = `${me.title ? `${me.title} ` : ''}${me.username} | Elo ${me.elo}`;
+    $('#acc').textContent = `${me.username} | Elo ${me.elo}`;
+    $('#acc').insertAdjacentHTML('afterbegin', lencana(me.title));
     $('#uname').value = me.username;
     if (!anon) {
       $('#dname').value = me.display_name || '';

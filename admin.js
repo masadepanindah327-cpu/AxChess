@@ -1,3 +1,4 @@
+import { lencana } from './gelar.js';
 // Tombol melayang admin: bisa digeser ke mana saja. Hak admin selalu diperiksa lagi di server.
 import { stored, isAdmin, adminRpc } from './auth.js';
 import { aktif } from './board.js';
@@ -158,7 +159,8 @@ function draw() {
     $('#found').replaceChildren(...rows.map(p => {
       const li = document.createElement('li'), b = document.createElement('button');
       b.type = 'button';
-      b.textContent = `${p.title ? `${p.title} ` : ''}${p.username} | ${p.elo}${p.tamu ? ' | tamu' : ''}${p.blocked ? ' | diblokir' : ''}`;
+      b.textContent = `${p.username} | ${p.elo}${p.tamu ? ' | tamu' : ''}${p.blocked ? ' | diblokir' : ''}`;
+      b.insertAdjacentHTML('afterbegin', lencana(p.title));
       b.onclick = () => { $('#p-name').value = p.username; $('#p-title').value = p.title || ''; };
       li.append(b);
       return li;

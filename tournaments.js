@@ -3,6 +3,7 @@ import { request, session, stored } from './auth.js';
 import { loginChoice } from './account.js';
 import { call } from './online.js';
 import { play } from './fx.js';
+import { lencana } from './gelar.js';
 
 const rpc = async (fn, args) => request(`/rest/v1/rpc/${fn}`, { token: (await session())?.access_token, body: args });
 export const list = async () => request('/rest/v1/tournaments?select=*&order=starts_at.desc&limit=20', { token: (await session())?.access_token });
@@ -14,12 +15,13 @@ const LABEL = { akan: 'Segera', jalan: 'Berlangsung', selesai: 'Selesai' };
 export function turnamen({ $, settings }, id) {
   let alive = true, timer, seek, refresh;
   const stop = () => { alive = false; clearInterval(timer); clearTimeout(seek); clearInterval(refresh); };
-  $('#view').innerHTML = `<h1>Turnamen</h1><p class="status" role="status">Memuat...</p><div id="tlist"></div>`;
-  const gagal = e => { if (alive) $('.status').textContent = e.message || 'Gagal memuat turnamen.'; };
+  $('#view').innerHTML = `<h1>Turnamen</h1><p class="status loading" role="status">Memuat...</p><div id="tlist"></div>`;
+  const gagal = e => { if (alive) $('.status').classList.remove('loading'), $('.status').textContent = e.message || 'Gagal memuat turnamen.'; };
 
   async function overview() {
     const rows = await list();
     if (!alive) return;
+    $('.status').classList.remove('loading');
     $('.status').textContent = rows.length ? '' : 'Belum ada turnamen. Tunggu pengumuman dari admin.';
     $('#tlist').replaceChildren(...rows.map(t => {
       const a = document.createElement('a');
@@ -58,7 +60,8 @@ export function turnamen({ $, settings }, id) {
       if (!alive) return;
       $('.standings tbody').replaceChildren(...rows.map((r, i) => {
         const tr = document.createElement('tr');
-        tr.append(...[i + 1, `${r.title ? `${r.title} ` : ''}${r.username}`, Number(r.poin), r.menang, r.main].map(v => Object.assign(document.createElement('td'), { textContent: v })));
+        tr.append(...[i + 1, r.username, Number(r.poin), r.menang, r.main].map(v => Object.assign(document.createElement('td'), { textContent: v })));
+        tr.children[1].insertAdjacentHTML('afterbegin', lencana(r.title));
         return tr;
       }));
     };

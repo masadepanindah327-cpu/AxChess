@@ -5,9 +5,10 @@ import { play, confetti } from './fx.js';
 import { piece } from './board.js';
 import { PERANGKAT, device } from './device.js';
 import { BIDAK, setPieces } from './themes.js';
+import { GELAR, lencana } from './gelar.js';
 
 const UJI = ['move', 'capture', 'check', 'castle', 'promote', 'start', 'win', 'lose', 'draw', 'tick', 'correct', 'wrong', 'streak', 'illegal'];
-const BARU = ['Teman: cari, tambah, dan tantang', 'Mabar pakai kode ruang', 'Seret bidak di komputer diperbaiki, ketik langkah, ukuran papan', 'Konfirmasi langkah, mode fokus, getar, salin PGN', 'Turnamen buatan admin dengan hadiah', 'Set bidak, warna papan, dan warna aplikasi baru', 'Tampilan khusus per perangkat', '5.000 puzzle Lichess per hari'];
+const BARU = ['Lencana gelar, maskot loading, tampilan baru', 'Teman: cari, tambah, dan tantang', 'Mabar pakai kode ruang', 'Seret bidak di komputer diperbaiki, ketik langkah, ukuran papan', 'Konfirmasi langkah, mode fokus, getar, salin PGN', 'Turnamen buatan admin dengan hadiah', 'Set bidak, warna papan, dan warna aplikasi baru', 'Tampilan khusus per perangkat', '5.000 puzzle Lichess per hari'];
 const local = value => { const d = new Date(value - value.getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); };
 
 export function adminRoom({ $, settings, applySettings }) {
@@ -37,6 +38,7 @@ export function adminRoom({ $, settings, applySettings }) {
         <div class="row"><button id="party">Konfeti</button><button id="dialog">Dialog menang</button></div></details>
       <details><summary>Tes set bidak</summary>${BIDAK.map(([v, t]) => `<button class="set-try" data-set="${v}">${t}</button>`).join(' ')}
         <div class="preview set">${['wk', 'wq', 'wr', 'bn', 'bb', 'bp'].map((p, i) => `<span class="sq ${i % 2 ? 'dark' : ''}">${piece({ color: p[0], type: p[1] })}</span>`).join('')}</div></details>
+      <details><summary>Lencana gelar</summary><p>${Object.keys(GELAR).map(lencana).join(' ')}</p></details>
       <details><summary>Tes tampilan perangkat</summary>
         <label class="field">Menyamar sebagai <select id="fake"><option value="">Asli</option>${Object.entries(PERANGKAT).map(([v, [t]]) => `<option value="${v}">${t}</option>`).join('')}</select></label>
         <p class="muted">Sekarang: ${PERANGKAT[device()][0]}. Hanya berlaku di HP ini.</p></details>

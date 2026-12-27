@@ -73,7 +73,7 @@ body[data-theme=neon]{--light:#b8f5e6;--dark:#3b2a75}
 .eval{position:relative;height:20px}#num{position:absolute;inset:0;text-align:center;font:700 12px/18px system-ui;color:#fff;mix-blend-mode:difference}
 #over{text-align:center;min-width:240px;box-shadow:0 12px 40px rgb(0 0 0/.6)}#over form{justify-content:center}
 .right{display:flex;align-items:center;gap:12px}#music{font-size:13px}
-.strip{display:flex;gap:8px;margin:0}.strip div{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center}.strip dt{font-size:13px;color:var(--muted)}.strip dd{margin:0;font-size:24px;font-weight:700}
+.strip{display:flex;gap:8px;margin:10px 0 0}.strip div{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center}.strip dt{font-size:13px;color:var(--muted)}.strip dd{margin:0;font-size:24px;font-weight:700}
 .daily{display:block;text-align:center}#mini.board{max-width:240px;min-width:0;pointer-events:none}
 .song{display:flex;gap:8px;margin:6px 0}.song .play{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #mp3{min-width:0;flex:1}#vol{flex:1;max-width:200px}
@@ -235,3 +235,48 @@ header .right{min-width:0}#who{min-width:0;overflow:hidden;text-overflow:ellipsi
 .friends li.on b::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#3fbf5f;margin-left:6px}
 .acts{display:flex;gap:6px}.acts .go{background:var(--light);color:#111;font-weight:700}
 .card.baru{border-color:var(--light)}.card.baru small{color:var(--light);font-weight:700}
+
+/* Tampilan 3.0 */
+.card,.tile:not(.main),.daily,.strip div,.mission,.stats div{background:linear-gradient(180deg,#ffffff0d,#ffffff03),var(--panel);border-color:#ffffff1f;border-radius:16px}
+.card:hover,.tile:not(.main):hover{border-color:var(--light)}
+header{border-bottom:1px solid #ffffff14;margin-bottom:8px}
+h2{margin:18px 0 8px}
+.hello{display:flex;align-items:center;gap:12px;margin:4px 0 12px}.hello h1{margin:0;overflow-wrap:anywhere}.hello p{margin:0;color:var(--muted);font-size:14px}
+.hello img{flex:none;animation:napas 2.6s ease-in-out infinite;transform-origin:50% 100%}
+.ico{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:12px;background:color-mix(in srgb,var(--light) 16%,transparent)}
+.card .ico svg{width:34px;height:34px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:8px}.duo .card{margin:0;flex-direction:column;align-items:flex-start;gap:8px;min-width:0}
+.tile.main{flex-direction:row;gap:16px;text-align:left;box-shadow:0 10px 26px #0006}.tile.main b{display:block;font-size:20px}.tile.main small{display:block}
+.row button:first-child:not(.sq):not(:disabled){border-color:#ffffff40}
+.tabs a{flex-direction:column;gap:2px;font-size:12px}
+.tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tabs a[aria-current] svg{stroke:var(--light)}
+body[data-device=android] .tabs a[aria-current]{background:none}
+body[data-device=android] .tabs a[aria-current] svg{background:#ffffff1f;border-radius:999px;padding:1px 14px;width:50px}
+@media (min-width:900px){body[data-form=desktop] .tabs a{flex-direction:row;gap:12px;font-size:15px}}
+/* Lencana gelar */
+.gelar{display:inline-flex;align-items:center;gap:3px;margin-right:6px;padding:1px 7px;border-radius:6px;border:1px solid currentColor;font-size:.78em;font-weight:800;line-height:1.5;vertical-align:middle;background:#0006}
+.gelar svg{width:12px;height:12px;fill:currentColor}
+.g-GM{color:#ff6b6b}.g-IM{color:#c59bff}.g-FM{color:#5ec8ff}.g-AxGM{color:#ffc94a}.g-AxIM{color:#55e0b0}.g-AxFM{color:#ff9f55}
+.standings tbody tr:first-child td:nth-child(2){color:var(--fg)}
+/* Maskot: layar loading, tanda memuat, dan dialog menang */
+#splash{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(60% 40% at 50% 45%,#2c241a,#141414);transition:opacity .35s;animation:menyerah 0s 7s forwards}
+#splash.out{opacity:0;pointer-events:none}
+#splash b{font-size:28px;letter-spacing:.02em}
+@keyframes menyerah{to{visibility:hidden}}
+.maskot{overflow:visible}
+.maskot .m-all{animation:lompat .9s cubic-bezier(.3,.6,.4,1) infinite;transform-origin:60px 126px}
+.maskot .m-hat{animation:topi .9s infinite;transform-origin:60px 35px}
+.maskot .m-eyes{animation:kedip 1.8s infinite;transform-origin:60px 65px}
+.maskot .m-shadow{animation:bayang .9s infinite;transform-origin:60px 127px}
+@keyframes lompat{0%,100%{transform:translateY(0) scale(1.1,.9)}20%{transform:translateY(-6px) scale(.95,1.06)}50%{transform:translateY(-20px) scale(1)}80%{transform:translateY(-3px) scale(.97,1.04)}}
+@keyframes topi{0%,100%{transform:translateY(2px)}50%{transform:translateY(-7px) rotate(-6deg)}}
+@keyframes kedip{0%,88%,100%{transform:scaleY(1)}93%{transform:scaleY(.1)}}
+@keyframes bayang{50%{transform:scale(.7)}}
+@keyframes napas{50%{transform:scale(1.04,.96)}}
+.titik{display:flex;gap:8px}.titik i{width:9px;height:9px;border-radius:50%;background:var(--light);animation:titik .9s infinite}.titik i:nth-child(2){animation-delay:.15s}.titik i:nth-child(3){animation-delay:.3s}
+@keyframes titik{50%{transform:translateY(-7px);opacity:.4}}
+.loading::before{content:"";display:block;width:64px;height:72px;margin:8px auto;background:url(assets/maskot.svg) center/contain no-repeat;animation:loncat .7s ease-in-out infinite}
+.loading{text-align:center}
+@keyframes loncat{50%{transform:translateY(-12px)}}
+#over[data-result=menang]::before{content:"";display:block;height:96px;background:url(assets/maskot.svg) center/contain no-repeat;animation:loncat .7s ease-in-out 4}

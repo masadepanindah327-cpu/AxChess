@@ -12,6 +12,17 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div id="splash" aria-hidden="true"><svg class="maskot" viewBox="0 0 120 134" width="150" height="168"><defs><radialGradient id="m-k" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#fffaf0"/><stop offset=".65" stop-color="#eddfc4"/><stop offset="1" stop-color="#b9a483"/></radialGradient><radialGradient id="m-t" cx=".35" cy=".25" r=".85"><stop offset="0" stop-color="#d0945a"/><stop offset=".6" stop-color="#a56a37"/><stop offset="1" stop-color="#6d401f"/></radialGradient></defs><ellipse class="m-shadow" cx="60" cy="127" rx="30" ry="5" fill="#000" opacity=".45"/>
+<g class="m-all">
+<ellipse cx="48" cy="118" rx="12" ry="8" fill="url(#m-k)"/><ellipse cx="72" cy="118" rx="12" ry="8" fill="url(#m-k)"/>
+<ellipse cx="60" cy="101" rx="21" ry="20" fill="url(#m-k)"/>
+<ellipse cx="37" cy="101" rx="8" ry="10" fill="url(#m-k)"/><ellipse cx="83" cy="101" rx="8" ry="10" fill="url(#m-k)"/>
+<ellipse cx="60" cy="63" rx="39" ry="35" fill="url(#m-k)"/>
+<g class="m-eyes" fill="#2a1a14"><ellipse cx="46" cy="65" rx="6" ry="7.5"/><ellipse cx="74" cy="65" rx="6" ry="7.5"/><g fill="#fff"><circle cx="48" cy="62" r="2.3"/><circle cx="76" cy="62" r="2.3"/><circle cx="44.5" cy="68" r="1.1"/><circle cx="72.5" cy="68" r="1.1"/></g></g>
+<g fill="#f28b95" opacity=".75"><ellipse cx="34" cy="76" rx="7" ry="4.2"/><ellipse cx="86" cy="76" rx="7" ry="4.2"/></g>
+<path d="M54 76q6 9 12 0z" fill="#3a201a"/><path d="M57 79q3 3 6 0q-3-2-6 0z" fill="#ef7d86"/>
+<g class="m-hat"><ellipse cx="60" cy="35" rx="44" ry="10" fill="url(#m-t)"/><path d="M37 33c0-33 46-33 46 0c-11 6-35 6-46 0z" fill="url(#m-t)"/><path d="M37.5 27c10 6 35 6 45 0l.5 7c-11 6-35 6-46 0z" fill="#f6f1e6"/></g>
+</g></svg><b>AxChess</b><span class="titik"><i></i><i></i><i></i></span></div>
 <header>
   <a href="#/" class="brand"><img src="assets/logo.svg" alt="" width="36" height="36"><span>AxChess</span></a>
   <span class="right"><button id="focus" type="button" aria-pressed="false" aria-label="Mode fokus" title="Mode fokus" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button id="music" type="button"></button><a href="#/profil" id="who"></a></span>
@@ -19,7 +30,7 @@
 <main id="view"></main>
 <footer><a href="privacy.html">Privasi</a> <a href="terms.html">Ketentuan</a></footer>
 <nav class="tabs" aria-label="Menu utama">
-  <a href="#/">Beranda</a><a href="#/main">Main</a><a href="#/bot">Bot</a><a href="#/puzzle">Puzzle</a><a href="#/setelan">Setelan</a>
+  <a href="#/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M6 10v10h12V10"/></svg><span>Beranda</span></a><a href="#/main"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM12 4v16M4 12h16"/></svg><span>Main</span></a><a href="#/bot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v4M5 7h14v12H5zM9 12h.01M15 12h.01M9 16h6"/></svg><span>Bot</span></a><a href="#/puzzle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4a2 2 0 014 0v2h5v5h-2a2 2 0 000 4h2v5H5v-5h2a2 2 0 000-4H5V6h5z"/></svg><span>Puzzle</span></a><a href="#/setelan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 4v6M8 14v6"/></svg><span>Setelan</span></a>
 </nav>
 <dialog id="promo"><p>Pion jadi apa?</p><form method="dialog"></form></dialog>
 <dialog id="over"><h2></h2><p></p><div class="row"><button type="button" id="over-again">Main lagi</button><button type="button" id="over-review">Analisis</button></div><form method="dialog"><button>Tutup</button></form></dialog>
