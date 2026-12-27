@@ -78,11 +78,16 @@ const authed = async (path, options = {}) => {
   return request(path, { ...options, token: s.access_token });
 };
 
-export const profiles = ids => authed(`/rest/v1/profiles?id=in.(${ids.map(encodeURIComponent).join(',')})&select=id,username,elo,title`);
+export const profiles = ids => authed(`/rest/v1/profiles?id=in.(${ids.map(encodeURIComponent).join(',')})&select=id,username,elo,title,display_name`);
 
 export async function rename(name) {
   const s = await session();
   await authed(`/rest/v1/profiles?id=eq.${s.user.id}`, { method: 'PATCH', body: { username: name } });
+}
+
+export async function setDisplayName(name) {
+  const s = await session();
+  await authed(`/rest/v1/profiles?id=eq.${s.user.id}`, { method: 'PATCH', body: { display_name: name || null } });
 }
 
 // Keputusan admin ada di server. Di sini hanya untuk menampilkan tombol.

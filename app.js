@@ -11,6 +11,7 @@ import { puzzles, daySet, today, PER } from './puzzles.js';
 import { online as onlineScreen } from './online.js';
 import { turnamen as turnamenScreen } from './tournaments.js';
 import { adminRoom } from './adminroom.js';
+import { teman, punyaAkun, daftarTeman } from './friends.js';
 import { handleRedirect, stored, request } from './auth.js';
 import { account } from './account.js';
 import { opts, setBot, refreshAdmin } from './admin.js';
@@ -129,6 +130,7 @@ function home() {
       <a class="tile" href="#/main">${piece({ color: 'w', type: 'k' })}<b>Main berdua</b><small>Satu HP</small></a>
     </div>
     ${card('#/turnamen', 'q', 'Turnamen', 'Gratis ikut, hadiah dari admin')}
+    <a class="card" href="#/teman">${piece({ color: 'w', type: 'k' })}<span><b>Teman</b><small id="teman-info">Cari dan tantang temanmu</small></span></a>
     <dl class="strip"><div><dt>Menang</dt><dd>${profile.menang}</dd></div><div><dt>Kalah</dt><dd>${profile.kalah}</dd></div><div><dt>Remis</dt><dd>${profile.remis}</dd></div></dl>
     <a class="card" href="#/misi" id="misi"></a>
     ${card('#/analisis', 'b', 'Analisis', 'Ulas game terakhir, gratis')}
@@ -143,6 +145,13 @@ function home() {
     const el = $('#notice');
     if (el && a?.message) { el.textContent = a.message; el.hidden = false; }
   }).catch(() => { /* tanpa internet: tanpa pengumuman */ });
+  if (punyaAkun()) daftarTeman().then(rows => {
+    const el = $('#teman-info');
+    const ajak = rows.filter(r => r.tantangan).length, minta = rows.filter(r => r.hubungan === 'masuk').length;
+    if (!el || !(ajak || minta)) return;
+    el.textContent = [ajak && `${ajak} tantangan menunggu`, minta && `${minta} permintaan teman`].filter(Boolean).join(', ');
+    el.closest('.card').classList.add('baru');
+  }).catch(() => { /* tanpa internet */ });
   const m = summary();
   $('#misi').innerHTML = `<span><b>Misi harian ${m.missions.filter(x => x.count === x.goal).length}/3</b><small>Level ${m.level}, ${m.xp} XP, streak ${m.streak} hari</small></span>`;
   const game = new Chess();
@@ -641,7 +650,7 @@ function setelan() {
 const tools = { $, settings, load, save, applySettings, mission: type => mission(type) };
 function online() { cleanup = onlineScreen(tools, location.hash.split('/')[2]); }
 
-const routes = { '': home, main: local, bot: botList, lawan: versus, pembukaan: book, puzzle: () => { cleanup = puzzles(tools); }, latihan: () => { cleanup = puzzles(tools); }, belajar: learn, analisis: review, misi, profil, setelan, online, turnamen: () => { cleanup = turnamenScreen(tools, location.hash.split('/')[2]); }, admin: () => { cleanup = adminRoom(tools); }, editor: () => { cleanup = editor(tools); } };
+const routes = { '': home, main: local, bot: botList, lawan: versus, pembukaan: book, puzzle: () => { cleanup = puzzles(tools); }, latihan: () => { cleanup = puzzles(tools); }, belajar: learn, analisis: review, misi, profil, setelan, online, teman: () => { cleanup = teman(tools); }, turnamen: () => { cleanup = turnamenScreen(tools, location.hash.split('/')[2]); }, admin: () => { cleanup = adminRoom(tools); }, editor: () => { cleanup = editor(tools); } };
 
 // Iseng: hanya tampilan, papan kembali normal pada langkah berikutnya.
 addEventListener('keydown', e => {

@@ -225,3 +225,13 @@ body.focus{padding:0 8px 8px!important}
 body.focus #focus{margin-left:auto}
 #focus{display:inline-grid;place-items:center;width:44px;padding:0}#focus[hidden]{display:none}#focus[aria-pressed=true]{border-color:var(--light);color:var(--light)}
 header .right{min-width:0}#who{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:34vw}
+
+/* Teman */
+.search-form{display:flex;gap:8px;margin:12px 0}
+.search-form input,#dname{flex:1;min-width:0;font:inherit;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:8px 12px}
+.friends{list-style:none;padding:0;margin:8px 0}
+.friends li{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.who-friend{min-width:0;flex:1 1 140px;overflow-wrap:anywhere}.who-friend small{display:block;color:var(--muted)}
+.friends li.on b::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#3fbf5f;margin-left:6px}
+.acts{display:flex;gap:6px}.acts .go{background:var(--light);color:#111;font-weight:700}
+.card.baru{border-color:var(--light)}.card.baru small{color:var(--light);font-weight:700}

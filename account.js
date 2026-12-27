@@ -1,5 +1,5 @@
 // Bagian akun di layar Profil dan pilihan masuk sebelum mabar.
-import { stored, session, guest, google, logout, profiles, rename } from './auth.js';
+import { stored, session, guest, google, logout, profiles, rename, setDisplayName } from './auth.js';
 
 export function loginChoice(el, done) {
   el.innerHTML = `<p class="muted">Masuk dulu. Tamu bisa main, tapi Elo hanya dihitung kalau dua-duanya pakai Google.</p>
@@ -29,13 +29,21 @@ export async function account(el) {
     const anon = s.user.is_anonymous;
     el.innerHTML = `<h2>Akun ${anon ? 'tamu' : 'Google'}</h2>
       <p id="acc"></p>
-      <label class="field">Nama online <input id="uname" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" autocomplete="username"></label>
-      <div class="row"><button type="button" id="rename">Ganti nama</button><button type="button" id="logout">Keluar</button>${anon ? '<button type="button" id="upgrade">Masuk dengan Google</button>' : ''}</div>
-      <p class="muted">Nama bisa diganti sekali sehari.${anon ? ' Akun tamu hilang kalau kamu keluar atau menghapus data browser.' : ''}</p>
+      ${anon ? '' : '<label class="field">Nama tampilan <input id="dname" maxlength="30" autocomplete="nickname"></label><div class="row"><button type="button" id="save-dname">Simpan nama tampilan</button></div>'}
+      <label class="field">Username <input id="uname" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" autocomplete="username"></label>
+      <div class="row"><button type="button" id="rename">Ganti username</button><button type="button" id="logout">Keluar</button>${anon ? '<button type="button" id="upgrade">Masuk dengan Google</button>' : ''}</div>
+      <p class="muted">Username bisa diganti sekali sehari.${anon ? ' Akun tamu hilang kalau kamu keluar atau menghapus data browser.' : ''}</p>
       <p class="status" role="status"></p>`;
     const $ = q => el.querySelector(q), say = text => { $('.status').textContent = text; };
     $('#acc').textContent = `${me.title ? `${me.title} ` : ''}${me.username} | Elo ${me.elo}`;
     $('#uname').value = me.username;
+    if (!anon) {
+      $('#dname').value = me.display_name || '';
+      $('#save-dname').onclick = async () => {
+        try { await setDisplayName($('#dname').value.trim()); say('Nama tampilan disimpan.'); }
+        catch (e) { say(e.message); }
+      };
+    }
     $('#rename').onclick = async () => {
       const name = $('#uname').value.trim();
       if (!/^[A-Za-z0-9_]{3,20}$/.test(name)) return say('Pakai 3 sampai 20 huruf, angka, atau garis bawah.');
