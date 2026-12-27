@@ -12,13 +12,15 @@ import { online as onlineScreen } from './online.js';
 import { handleRedirect, stored } from './auth.js';
 import { account } from './account.js';
 import { opts, setBot, refreshAdmin } from './admin.js';
+import { device, symbol, PERANGKAT } from './device.js';
+import { BIDAK, PAPAN, APLIKASI, setPieces } from './themes.js';
 import { LESSONS, bots } from './data.js';
 
 const $ = s => document.querySelector(s);
 const load = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
 const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* diblokir */ } };
 
-const settings = { theme: 'kayu', anim: 'medium', voice: 'kayu', premove: true, music: false, volume: 0.4, sound: true, dots: true, coords: true, hp: 'sedang', ...load('ax-settings', {}) };
+const settings = { theme: 'kayu', bidak: 'klasik', app: 'gelap', anim: 'medium', voice: 'kayu', premove: true, music: false, volume: 0.4, sound: true, dots: true, coords: true, hp: 'sedang', ...load('ax-settings', {}) };
 const profile = { name: 'Tamu', menang: 0, kalah: 0, remis: 0, ...load('ax-profile', {}) };
 for (const k of ['menang', 'kalah', 'remis']) profile[k] = Math.max(0, Math.trunc(Number(profile[k])) || 0);
 profile.name = String(profile.name).slice(0, 20);
@@ -27,7 +29,12 @@ let cleanup = () => {};
 function applySettings() {
   document.body.dataset.theme = settings.theme;
   document.body.dataset.hp = settings.hp;
-  $('#who').textContent = profile.name;
+  document.body.dataset.app = settings.app;
+  const d = device();
+  document.body.dataset.device = d.split('-')[0];
+  document.body.dataset.form = PERANGKAT[d][1];
+  $('#who').innerHTML = symbol(d);
+  $('#who').append(profile.name);
   $('#music').textContent = `Musik: ${settings.music ? 'hidup' : 'mati'}`;
   $('#music').setAttribute('aria-pressed', settings.music);
 }
@@ -95,6 +102,18 @@ function mission(type) {
 
 /* ---------- layar ---------- */
 
+// Pasang ke layar utama: caranya beda tiap perangkat.
+let installer;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; if ($('#install')) $('#install').hidden = false; });
+const terpasang = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+function installHtml() {
+  if (terpasang()) return '';
+  const d = device();
+  if (d === 'iphone' || d === 'ipad') return `<p class="muted install">${symbol(d)} Pasang di ${PERANGKAT[d][0]}: buka di Safari, ketuk Bagikan, lalu "Tambah ke Layar Utama".</p>`;
+  return `<button type="button" class="card" id="install" ${installer ? '' : 'hidden'}>${symbol(d)}<span><b>Pasang AxChess</b><small>Jadi aplikasi di ${PERANGKAT[d][0]}, bisa dibuka tanpa internet</small></span></button>`;
+}
+const bindInstall = () => { if ($('#install')) $('#install').onclick = async () => { installer?.prompt(); installer = null; $('#install').hidden = true; }; };
+
 function home() {
   const card = (href, type, title, text) => `<a class="card" href="${href}">${piece({ color: 'w', type })}<span><b>${title}</b><small>${text}</small></span></a>`;
   const daily = load('ax-daily', {}), done = daily.day === today() ? daily.done.length : 0;
@@ -111,7 +130,9 @@ function home() {
     ${card('#/pembukaan', 'r', 'Pembukaan', 'Semua gambit dan pembukaan')}
     ${card('#/editor', 'p', 'Editor papan', 'Susun posisi sendiri')}
     ${card('#/belajar', 'p', 'Belajar', 'Cara jalan tiap bidak')}
+    ${installHtml()}
     <p class="muted made">made by Axac</p>`;
+  bindInstall();
   $('#nama').textContent = profile.name;
   const m = summary();
   $('#misi').innerHTML = `<span><b>Misi harian ${m.missions.filter(x => x.count === x.goal).length}/3</b><small>Level ${m.level}, ${m.xp} XP, streak ${m.streak} hari</small></span>`;
@@ -216,7 +237,7 @@ function versus() {
   let thinking = false, alive = true, counted = false, resigned = false, playing = false, assisted = false, gaveUp = false;
   const minutes = opponent.minutes || 0, left = { w: minutes * 60, b: minutes * 60 };
   let flagged = '', last = 0, timer;
-  $('#view').innerHTML = `<h1 id="foe"></h1>${minutes ? '<div class="clocks big"><span id="c-foe"></span><span id="c-me"></span></div>' : ''}` + gameHtml('<button id="hint">Petunjuk</button><button id="undo">Mundur</button><button id="resign">Menyerah</button><button id="again">Ulang</button>');
+  $('#view').innerHTML = `<h1 id="foe"></h1><p class="players"><span>${symbol('bot')} Lawan: bot</span><span>${symbol(device())} Kamu: ${PERANGKAT[device()][0]}</span></p>${minutes ? '<div class="clocks big"><span id="c-foe"></span><span id="c-me"></span></div>' : ''}` + gameHtml('<button id="hint">Petunjuk</button><button id="undo">Mundur</button><button id="resign">Menyerah</button><button id="again">Ulang</button>');
   $('#foe').textContent = `${opponent.name}${opponent.elo ? ` (${opponent.elo})` : ''}`;
   const board = createBoard($('#board'), { game, settings, taken: true, premoveColor: () => settings.premove && !over() ? me : null, canMove: () => !thinking && !over() && game.turn() === me, onMove: (from, to, promotion) => { moveSound(game, game.move({ from, to, promotion }), settings); mission('move'); update(); reply(); } });
   function update(text) {
@@ -551,7 +572,11 @@ function setelan() {
   const select = (key, label, options) => `<label class="field">${label}<select data-key="${key}">${options.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>`;
   const check = (key, label) => `<label class="field">${label}<input type="checkbox" data-key="${key}"></label>`;
   $('#view').innerHTML = `<h1>Setelan</h1>
-    ${select('theme', 'Warna papan', [['kayu', 'Kayu'], ['hijau', 'Hijau'], ['biru', 'Biru'], ['abu', 'Abu'], ['marmer', 'Marmer'], ['neon', 'Neon']])}
+    <p class="muted device-line">${symbol(device())} Terdeteksi: ${PERANGKAT[device()][0]}</p>
+    <div class="preview set">${['wk', 'wq', 'wn', 'bn', 'bq', 'bk'].map((p, i) => `<span class="sq ${i % 2 ? 'dark' : ''}">${piece({ color: p[0], type: p[1] })}</span>`).join('')}</div>
+    ${select('bidak', 'Set bidak', BIDAK)}
+    ${select('theme', 'Warna papan', PAPAN)}
+    ${select('app', 'Warna aplikasi', APLIKASI)}
     ${select('anim', 'Animasi bidak', [['none', 'Tanpa'], ['slow', 'Lambat'], ['medium', 'Sedang'], ['fast', 'Cepat'], ['arcade', 'Arcade']])}
     ${select('voice', 'Tema suara', [['kayu', 'Kayu'], ['kaca', 'Kaca'], ['logam', 'Logam'], ['lucu', 'Lucu']])}
     ${select('hp', 'Mode HP', [['kentang', 'Kentang'], ['sedang', 'Sedang'], ['tinggi', 'Tinggi']])}
@@ -563,7 +588,7 @@ function setelan() {
     <p id="msg" class="muted" role="status">Lagu kamu disimpan di HP ini saja, diputar sebelum lagu bawaan.</p>
     <div id="songs"></div>
     <p class="muted">Bawaan: ${BAWAAN.map(s => s.name).join(', ')}</p>
-    <div class="preview">${['dark', '', 'dark', ''].map(c => `<span class="sq ${c}"></span>`).join('')}</div>`;
+`;
   const list = async () => {
     try {
       const all = await songs(), box = $('#songs');
@@ -595,7 +620,7 @@ function setelan() {
   document.querySelectorAll('[data-key]').forEach(el => {
     const key = el.dataset.key;
     if (el.type === 'checkbox') el.checked = settings[key]; else el.value = settings[key];
-    el.onchange = () => { settings[key] = el.type === 'checkbox' ? el.checked : el.value; save('ax-settings', settings); applySettings(); if (key === 'voice') play('capture', settings); };
+    el.onchange = () => { settings[key] = el.type === 'checkbox' ? el.checked : el.value; save('ax-settings', settings); applySettings(); if (key === 'voice') play('capture', settings); if (key === 'bidak') setPieces(settings.bidak); };
   });
 }
 
@@ -612,12 +637,33 @@ addEventListener('keydown', e => {
   if (key === 't') $('#board .sq:hover svg')?.animate([{ transform: 'none' }, { transform: 'translate(300px,-300px) rotate(720deg)', opacity: 0 }], { duration: 600, fill: 'forwards' });
 });
 
+// Di komputer: papan di kiri, kontrol di kanan.
+function layout() {
+  const view = $('#view'), board = view.querySelector(':scope > #board');
+  view.classList.remove('split');
+  if (!board || document.body.dataset.form !== 'desktop' || innerWidth < 900) return;
+  const stage = document.createElement('div'), side = document.createElement('div'), all = [...view.children];
+  stage.className = 'stage'; side.className = 'side';
+  for (const el of all) (el === board || el.classList.contains('taken') ? stage : side).append(el);
+  view.append(stage, side);
+  view.classList.add('split');
+}
+
+// Tombol panah keyboard untuk mundur dan maju.
+addEventListener('keydown', e => {
+  if (e.target.matches('input, select, textarea')) return;
+  const id = e.key === 'ArrowLeft' ? '#prev' : e.key === 'ArrowRight' ? '#next' : '';
+  const button = id && $(`#view ${id}`);
+  if (button && !button.disabled && !button.hidden) { e.preventDefault(); button.click(); }
+});
+
 function render() {
   $('#over').close();
   $('#promo').close();
   cleanup(); cleanup = () => {};
   const route = location.hash.split('/')[1] || '';
   (routes[route] || home)();
+  layout();
   document.querySelectorAll('.tabs a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === `#/${route === 'lawan' ? 'bot' : route}`));
   scrollTo(0, 0);
 }
@@ -626,6 +672,7 @@ addEventListener('hashchange', refreshAdmin);
 refreshAdmin();
 setVolume(settings.volume);
 applySettings();
+setPieces(settings.bidak);
 render();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 
