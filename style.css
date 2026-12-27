@@ -187,3 +187,14 @@ body[data-form=tablet] :is(header,main){max-width:620px}
   #view.split .board{max-width:min(100%,calc(100dvh - 140px));min-width:0}
   #view.split .moves{max-height:40dvh}
 }
+
+/* Turnamen dan room admin */
+.trophy{border-left-width:1px}.trophy.jalan{border-color:var(--light)}.trophy.selesai{opacity:.7}.trophy .prize{color:var(--light)}
+.prize-box{background:linear-gradient(135deg,#fbe9a6,#c99c2e);color:#241a00;border-radius:14px;padding:14px;text-align:center;margin:8px 0}.prize-box small{color:#4a3800;display:block}.prize-box b{font-size:22px}
+.standings{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.standings td,.standings th{padding:8px 4px;border-bottom:1px solid var(--line);text-align:left}
+.standings tbody tr:first-child{color:var(--light);font-weight:700}
+.notice{background:var(--panel);border:1px solid var(--light);border-radius:12px;padding:10px 14px;margin:8px 0;white-space:pre-line}
+.plain{list-style:none;padding:0}.plain li{border-bottom:1px solid var(--line);padding:8px 0}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.field input[type=datetime-local],.field input:not([type]){min-width:0;flex:1;max-width:230px;font:inherit;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:8px}
+.field input{color-scheme:dark}

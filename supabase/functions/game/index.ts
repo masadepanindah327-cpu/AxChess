@@ -2,7 +2,7 @@
 // verify_jwt dimatikan karena token diperiksa sendiri di bawah (auth.getUser).
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { Chess } from 'npm:chess.js@1.4.0';
-import { act, createGame, Ditolak, joinGame, eloDelta } from './logic.js';
+import { act, createGame, Ditolak, joinGame, eloDelta, cleanDevice, pickRoom } from './logic.js';
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 const cors = {
@@ -12,6 +12,65 @@ const cors = {
   'Access-Control-Max-Age': '86400', // hemat satu permintaan per langkah
 };
 const reply = (body: unknown, status = 200) => Response.json(body, { status, headers: cors });
+
+// Elo hanya dihitung kalau kedua pemain sempat melangkah dan keduanya akun terdaftar
+// (akun tamu gampang dibuat berkali-kali).
+async function rate(data: any) {
+  if (data.status !== 'finished' || data.ply < 2) return;
+  const registered = async (id: string) => (await db.auth.admin.getUserById(id)).data.user?.is_anonymous === false;
+  if (!await registered(data.white_id) || !await registered(data.black_id)) return;
+  const { data: players } = await db.from('profiles').select('id, elo').in('id', [data.white_id, data.black_id]);
+  const elo = (id: string) => players?.find(p => p.id === id)?.elo;
+  const w = elo(data.white_id), b = elo(data.black_id);
+  if (w == null || b == null) return;
+  // Ditambahkan di database, supaya dua game yang selesai bersamaan tidak saling menimpa.
+  const { error } = await db.rpc('tambah_elo', { putih: data.white_id, hitam: data.black_id, delta: eloDelta(w, b, data.result) });
+  if (error) console.error(error);
+}
+
+// Cari lawan turnamen. Dipanggil ulang tiap beberapa detik selama menunggu.
+async function pair(uid: string, input: any, now: Date) {
+  const tid = String(input.id);
+  const { data: t } = await db.from('tournaments').select('*').eq('id', tid).maybeSingle();
+  if (!t || now < new Date(t.starts_at) || now >= new Date(t.ends_at)) throw new Ditolak('Turnamen tidak sedang berjalan');
+  const { data: member } = await db.from('tournament_players').select('user_id').eq('tournament_id', tid).eq('user_id', uid).maybeSingle();
+  if (!member) throw new Ditolak('Ikut turnamennya dulu');
+  const { data: games, error } = await db.from('games').select('*').eq('tournament_id', tid).or(`white_id.eq.${uid},black_id.eq.${uid}`);
+  if (error) throw error;
+  const playing = games!.find(g => g.status === 'playing');
+  if (playing) {
+    // Game yang ditinggal sampai waktunya habis diselesaikan di sini, supaya pemain tidak tersangkut.
+    let patch: any = null;
+    try { patch = act(Chess, playing, uid, { action: 'claim' }, now); } catch { /* waktu belum habis */ }
+    if (!patch) return playing;
+    const { data } = await db.from('games').update(patch).eq('id', playing.id).eq('status', 'playing').eq('ply', playing.ply).select().maybeSingle();
+    if (data) await rate(data);
+  }
+  const played: Record<string, number> = {};
+  for (const g of games!) if (g.result) { const other = g.white_id === uid ? g.black_id : g.white_id; played[other] = (played[other] || 0) + 1; }
+  const mine = games!.find(g => g.status === 'waiting') || null;
+  const { data: rooms } = await db.from('games').select('*').eq('tournament_id', tid).eq('status', 'waiting');
+  const room = pickRoom(rooms || [], uid, played, mine, now.getTime());
+  if (room) {
+    if (mine) {
+      // Tutup ruang sendiri dulu. Kalau keburu diisi orang, pakai ruang itu.
+      const { data: closed } = await db.from('games').update({ status: 'finished' }).eq('id', mine.id).eq('status', 'waiting').select().maybeSingle();
+      if (!closed) return (await db.from('games').select('*').eq('id', mine.id).single()).data;
+    }
+    const { data: joined } = await db.from('games').update({ black_id: uid, status: 'playing', last_move_at: now.toISOString(), black_device: cleanDevice(input.device) })
+      .eq('id', room.id).eq('status', 'waiting').select().maybeSingle();
+    if (joined) return joined;
+    if (mine) return null; // direbut orang lain, coba lagi di panggilan berikutnya
+  }
+  if (mine) {
+    const { data } = await db.from('games').update({ last_move_at: now.toISOString() }).eq('id', mine.id).eq('status', 'waiting').select().maybeSingle();
+    return data;
+  }
+  const { data, error: createError } = await db.from('games')
+    .insert({ ...createGame(uid, { minutes: t.minutes, device: input.device }), tournament_id: tid, last_move_at: now.toISOString() }).select().single();
+  if (createError) throw createError;
+  return data;
+}
 
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
@@ -32,29 +91,18 @@ Deno.serve(async req => {
       if (error) throw error;
       return reply({ game: data, now });
     }
+    if (input.action === 'turnamen') return reply({ game: await pair(user.id, input, now), now });
     const { data: game, error: findError } = await db.from('games').select('*').eq('id', String(input.id)).maybeSingle();
     // 22P02: id bukan uuid, sama saja dengan ruang tidak ada.
     if (findError && findError.code !== '22P02') throw findError;
     if (!game) throw new Ditolak('Ruang tidak ditemukan');
-    const patch = input.action === 'join' ? joinGame(game, user.id, now) : act(Chess, game, user.id, input, now);
+    const patch = input.action === 'join' ? joinGame(game, user.id, now, input.device) : act(Chess, game, user.id, input, now);
     if (!patch) return reply({ game, now });
     // Kunci optimistis: hanya berlaku kalau baris belum diubah permintaan lain.
     const { data, error } = await db.from('games').update(patch).eq('id', game.id).eq('ply', game.ply).eq('status', game.status).select().maybeSingle();
     if (error) throw error;
     if (!data) throw new Ditolak('Posisi sudah berubah, coba lagi');
-    // Elo hanya dihitung kalau kedua pemain sempat melangkah dan keduanya akun terdaftar
-    // (akun tamu gampang dibuat berkali-kali).
-    const registered = async (id: string) => (await db.auth.admin.getUserById(id)).data.user?.is_anonymous === false;
-    if (data.status === 'finished' && data.ply >= 2 && await registered(data.white_id) && await registered(data.black_id)) {
-      const { data: players } = await db.from('profiles').select('id, elo').in('id', [data.white_id, data.black_id]);
-      const elo = (id: string) => players?.find(p => p.id === id)?.elo;
-      const w = elo(data.white_id), b = elo(data.black_id);
-      if (w != null && b != null) {
-        // Ditambahkan di database, supaya dua game yang selesai bersamaan tidak saling menimpa.
-        const { error: eloError } = await db.rpc('tambah_elo', { putih: data.white_id, hitam: data.black_id, delta: eloDelta(w, b, data.result) });
-        if (eloError) console.error(eloError);
-      }
-    }
+    await rate(data);
     return reply({ game: data, now });
   } catch (e) {
     if (e instanceof Ditolak) return reply({ error: e.message }, 409);

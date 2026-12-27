@@ -4,8 +4,9 @@ import { createBoard } from './board.js';
 import { moveSound, play, confetti } from './fx.js';
 import { request, session, stored, profiles } from './auth.js';
 import { loginChoice } from './account.js';
+import { device, symbol, PERANGKAT } from './device.js';
 
-const call = async body => request('/functions/v1/game', { token: (await session())?.access_token, body });
+export const call = async body => request('/functions/v1/game', { token: (await session())?.access_token, body: { ...body, device: device() } });
 
 export function online(tools, id) {
   if (stored()) return room(tools, id);
@@ -94,8 +95,17 @@ function room({ $, settings, mission }, id) {
       return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
     };
     const enemy = me === 'w' ? 'b' : 'w';
-    $('#own').textContent = `${names?.[me] || 'Kamu'} ${fmt(me)}`;
-    $('#opp').textContent = `${names?.[enemy] || 'Lawan'} ${fmt(enemy)}`;
+    // Simbol perangkat di depan nama. symbol() hanya mengenal daftar tetap, nama diisi sebagai teks.
+    const bar = (el, c, fallback) => {
+      const d = c === 'w' ? row.white_device : row.black_device, text = `${names?.[c] || fallback} ${fmt(c)}`;
+      const key = `${d}|${text}`;
+      if (el.dataset.key === key) return;
+      el.dataset.key = key;
+      el.innerHTML = PERANGKAT[d] ? symbol(d) : '';
+      el.append(text);
+    };
+    bar($('#own'), me, 'Kamu');
+    bar($('#opp'), enemy, 'Lawan');
   }
 
   // Jam di HP bisa lebih cepat dari server: ditolak itu wajar, jangan ulang terus-menerus.
@@ -129,7 +139,7 @@ function room({ $, settings, mission }, id) {
     try {
       // Hanya minta baris kalau memang sudah berubah.
       const changed = `&or=(ply.gt.${row.ply},status.neq.${row.status})`;
-      const rows = await request(`/rest/v1/games?id=eq.${encodeURIComponent(id)}&select=id,white_id,black_id,pgn,ply,status,result,white_ms,black_ms,last_move_at${changed}`, { token: (await session())?.access_token });
+      const rows = await request(`/rest/v1/games?id=eq.${encodeURIComponent(id)}&select=id,white_id,black_id,pgn,ply,status,result,white_ms,black_ms,last_move_at,white_device,black_device${changed}`, { token: (await session())?.access_token });
       if (rows[0] && !sending) apply(rows[0]);
       else if (fails > 3 && alive) apply(row);
       fails = 0;

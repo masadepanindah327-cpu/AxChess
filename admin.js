@@ -110,6 +110,7 @@ async function suggest(say) {
 function draw() {
   const panel = root.querySelector('#pill-panel');
   panel.innerHTML = `<div class="pill-head"><b>Alat admin</b><button type="button" id="pill-close">Tutup</button></div>
+    <a class="card" href="#/admin" id="to-room"><span><b>Buka room admin</b><small>Turnamen, pengumuman, tes fitur</small></span></a>
     <details open><summary>Mesin (lawan bot)</summary>${bot ? `
       <div class="row"><button type="button" id="peek" aria-pressed="${opts.peek}">Panah saran</button><button type="button" id="auto" aria-pressed="${opts.auto}">Main otomatis</button></div>
       ${choice('arrows', 'Jumlah panah', [[1, '1'], [2, '2'], [3, '3']], opts.arrows)}
@@ -137,6 +138,7 @@ function draw() {
   $('#face').onchange = e => { if (e.target.files[0]) pickFace(e.target.files[0], say); };
   $('#face-reset').onclick = () => { try { localStorage.removeItem('ax-pill-img'); } catch { /* diblokir */ } face(); };
   $('#pill-close').onclick = () => root.querySelector('#pill-button').click();
+  $('#to-room').onclick = () => root.querySelector('#pill-button').click();
   if (bot) {
     for (const key of ['peek', 'auto']) $(`#${key}`).onclick = e => { opts[key] = !opts[key]; e.currentTarget.setAttribute('aria-pressed', opts[key]); bot.changed(); };
     for (const key of ['arrows', 'ms']) $(`#${key}`).onchange = e => { opts[key] = Number(e.target.value); bot.changed(); };

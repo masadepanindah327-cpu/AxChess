@@ -2,16 +2,29 @@
 export const MENIT = [3, 5, 10];
 export class Ditolak extends Error {}
 
+// Jenis perangkat hanya hiasan (bisa dipalsukan klien), jadi cukup dibatasi daftarnya.
+const DEVICES = ['android', 'android-tab', 'iphone', 'ipad', 'mac', 'windows', 'linux', 'lain'];
+export const cleanDevice = d => DEVICES.includes(d) ? d : null;
+
+// Ruang tunggu turnamen yang pemiliknya masih ada, dan belum dua kali melawan dia.
+// mine = ruang tunggu sendiri: hanya boleh pindah ke ruang yang lebih lama, supaya dua orang tidak saling masuk.
+export function pickRoom(rooms, uid, played, mine, now) {
+  const older = r => !mine || r.created_at < mine.created_at || (r.created_at === mine.created_at && r.id < mine.id);
+  return rooms.filter(r => r.white_id !== uid && now - new Date(r.last_move_at) < 15000 && (played[r.white_id] || 0) < 2 && older(r))
+    .sort((a, b) => a.created_at < b.created_at ? -1 : 1)[0] || null;
+}
+
 export function createGame(uid, input) {
   if (!MENIT.includes(input.minutes)) throw new Ditolak('Pilihan jam tidak sah');
   const ms = input.minutes * 60000;
-  return { white_id: uid, status: 'waiting', white_ms: ms, black_ms: ms };
+  return { white_id: uid, status: 'waiting', white_ms: ms, black_ms: ms, white_device: cleanDevice(input.device) };
 }
 
-export function joinGame(game, uid, now) {
+export function joinGame(game, uid, now, device) {
   if (game.white_id === uid || game.black_id === uid) return null;
   if (game.status !== 'waiting') throw new Ditolak('Ruang sudah penuh');
-  return { black_id: uid, status: 'playing', last_move_at: now.toISOString() };
+  if (game.tournament_id) throw new Ditolak('Ruang turnamen hanya lewat menu Turnamen');
+  return { black_id: uid, status: 'playing', last_move_at: now.toISOString(), black_device: cleanDevice(device) };
 }
 
 // Mengembalikan perubahan untuk baris games. Klien tidak pernah menentukan jam, hasil, atau FEN.

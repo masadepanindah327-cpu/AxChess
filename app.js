@@ -9,7 +9,9 @@ import { BAWAAN, songs, addSong, removeSong, startMusic, stopMusic, setVolume, i
 import { chess960, explain, editor } from './extra.js';
 import { puzzles, daySet, today, PER } from './puzzles.js';
 import { online as onlineScreen } from './online.js';
-import { handleRedirect, stored } from './auth.js';
+import { turnamen as turnamenScreen } from './tournaments.js';
+import { adminRoom } from './adminroom.js';
+import { handleRedirect, stored, request } from './auth.js';
 import { account } from './account.js';
 import { opts, setBot, refreshAdmin } from './admin.js';
 import { device, symbol, PERANGKAT } from './device.js';
@@ -119,11 +121,13 @@ function home() {
   const daily = load('ax-daily', {}), done = daily.day === today() ? daily.done.length : 0;
   $('#view').innerHTML = `<h1>Halo, <span id="nama"></span></h1>
     <a class="daily" href="#/puzzle"><div id="mini"></div><span><b>Puzzle hari ini</b><small>${done} dari ${PER} selesai, set baru besok</small><span class="meter"><i style="width:${done / PER * 100}%"></i></span></span></a>
+    <p class="notice" id="notice" role="status" hidden></p>
     <div class="play-grid">
       <a class="tile main" href="#/bot">${piece({ color: 'w', type: 'n' })}<b>Lawan bot</b><small>500 lawan</small></a>
       <a class="tile" href="#/online">${piece({ color: 'w', type: 'q' })}<b>Mabar online</b><small>Lewat tautan</small></a>
       <a class="tile" href="#/main">${piece({ color: 'w', type: 'k' })}<b>Main berdua</b><small>Satu HP</small></a>
     </div>
+    ${card('#/turnamen', 'q', 'Turnamen', 'Gratis ikut, hadiah dari admin')}
     <dl class="strip"><div><dt>Menang</dt><dd>${profile.menang}</dd></div><div><dt>Kalah</dt><dd>${profile.kalah}</dd></div><div><dt>Remis</dt><dd>${profile.remis}</dd></div></dl>
     <a class="card" href="#/misi" id="misi"></a>
     ${card('#/analisis', 'b', 'Analisis', 'Ulas game terakhir, gratis')}
@@ -134,6 +138,10 @@ function home() {
     <p class="muted made">made by Axac</p>`;
   bindInstall();
   $('#nama').textContent = profile.name;
+  request('/rest/v1/announcements?select=message').then(([a]) => {
+    const el = $('#notice');
+    if (el && a?.message) { el.textContent = a.message; el.hidden = false; }
+  }).catch(() => { /* tanpa internet: tanpa pengumuman */ });
   const m = summary();
   $('#misi').innerHTML = `<span><b>Misi harian ${m.missions.filter(x => x.count === x.goal).length}/3</b><small>Level ${m.level}, ${m.xp} XP, streak ${m.streak} hari</small></span>`;
   const game = new Chess();
@@ -624,10 +632,10 @@ function setelan() {
   });
 }
 
-const tools = { $, settings, load, save, mission: type => mission(type) };
+const tools = { $, settings, load, save, applySettings, mission: type => mission(type) };
 function online() { cleanup = onlineScreen(tools, location.hash.split('/')[2]); }
 
-const routes = { '': home, main: local, bot: botList, lawan: versus, pembukaan: book, puzzle: () => { cleanup = puzzles(tools); }, latihan: () => { cleanup = puzzles(tools); }, belajar: learn, analisis: review, misi, profil, setelan, online, editor: () => { cleanup = editor(tools); } };
+const routes = { '': home, main: local, bot: botList, lawan: versus, pembukaan: book, puzzle: () => { cleanup = puzzles(tools); }, latihan: () => { cleanup = puzzles(tools); }, belajar: learn, analisis: review, misi, profil, setelan, online, turnamen: () => { cleanup = turnamenScreen(tools, location.hash.split('/')[2]); }, admin: () => { cleanup = adminRoom(tools); }, editor: () => { cleanup = editor(tools); } };
 
 // Iseng: hanya tampilan, papan kembali normal pada langkah berikutnya.
 addEventListener('keydown', e => {
