@@ -1,6 +1,6 @@
 // Main tanpa internet: ambil dari jaringan dulu, cache sebagai cadangan.
-const CACHE = 'axchess-v24';
-const FILES = ['./', 'index.html', 'style.css', 'app.js', 'board.js', 'engine.js', 'data.js', 'fx.js', 'music.js', 'missions.js', 'extra.js', 'online.js', 'auth.js', 'privacy.html', 'terms.html', 'account.js', 'admin.js', 'puzzles.js', 'device.js', 'themes.js', 'tournaments.js', 'friends.js', 'gelar.js', 'assets/maskot.svg', 'adminroom.js', 'review.js', 'openings.js', 'assets/openings.json', 'vendor/stockfish/stockfish-nnue-16-single.js', 'vendor/stockfish/stockfish-nnue-16-single.wasm', 'vendor/chess.js', 'assets/pieces.svg', 'assets/logo.svg', 'manifest.webmanifest'];
+const CACHE = 'axchess-v25';
+const FILES = ['./', 'index.html', 'style.css', 'app.js', 'board.js', 'engine.js', 'data.js', 'fx.js', 'music.js', 'missions.js', 'extra.js', 'online.js', 'auth.js', 'privacy.html', 'terms.html', 'account.js', 'admin.js', 'puzzles.js', 'device.js', 'themes.js', 'tournaments.js', 'friends.js', 'gelar.js', 'realtime.js', 'assets/maskot.svg', 'adminroom.js', 'review.js', 'openings.js', 'assets/openings.json', 'vendor/stockfish/stockfish-nnue-16-single.js', 'vendor/stockfish/stockfish-nnue-16-single.wasm', 'vendor/chess.js', 'assets/pieces.svg', 'assets/logo.svg', 'manifest.webmanifest'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))));
 // Buang cache versi lama supaya memori HP tidak penuh dan berkas lama tidak terpakai.
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))));

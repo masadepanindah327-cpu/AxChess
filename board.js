@@ -21,6 +21,28 @@ try {
 } catch { /* gagal diunduh: tetap pakai berkas luar */ }
 export const piece = p => `<svg viewBox="0 0 40 40" aria-hidden="true"><use href="${sprite}#${p.color}${p.type}"/></svg>`;
 
+// Petak tujuan premove: ikut bentuk gerak bidaknya. Halangan diabaikan, papan bisa berubah sebelum giliran.
+export function premoveTargets(game, from) {
+  const p = game.get(from);
+  if (!p) return [];
+  const f = 'abcdefgh'.indexOf(from[0]), r = from[1] - 1, dir = p.color === 'w' ? 1 : -1;
+  const castle = p.type === 'k' && from === (p.color === 'w' ? 'e1' : 'e8') ? game.getCastlingRights(p.color) : {};
+  const fits = (dx, dy) => {
+    const x = Math.abs(dx), y = Math.abs(dy);
+    switch (p.type) {
+      case 'n': return x * y === 2;
+      case 'b': return x === y;
+      case 'r': return !x || !y;
+      case 'q': return x === y || !x || !y;
+      case 'k': return Math.max(x, y) === 1 || (!y && x === 2 && !!castle[dx > 0 ? 'k' : 'q']);
+      default: return x === 0 ? dy === dir || (dy === 2 * dir && r === (p.color === 'w' ? 1 : 6)) : x === 1 && dy === dir;
+    }
+  };
+  const targets = [];
+  for (let tf = 0; tf < 8; tf++) for (let tr = 0; tr < 8; tr++) if ((tf !== f || tr !== r) && fits(tf - f, tr - r)) targets.push('abcdefgh'[tf] + (tr + 1));
+  return targets;
+}
+
 // Papan yang dipakai semua layar. onMove(from, to, promotion) dipanggil untuk langkah legal.
 // Papan di layar, dipakai alat admin. Papan mabar online sengaja tidak didaftarkan (engine: false).
 export let aktif = null;
@@ -48,7 +70,8 @@ export function createBoard(el, { game, canMove = () => true, onMove, settings, 
 
   function render() {
     const last = lastMove();
-    const targets = selected && settings.dots ? game.moves({ square: selected, verbose: true }).map(m => m.to) : [];
+    const waiting = !!selected && early(game.get(selected));
+    const targets = !selected || !settings.dots ? [] : waiting ? premoveTargets(game, selected) : game.moves({ square: selected, verbose: true }).map(m => m.to);
     const over = game.isGameOver(), mate = over && game.isCheckmate(), turn = game.turn(), checked = game.inCheck();
     if (squares[0].parentNode !== el) el.replaceChildren(...squares);
     for (let row = 0; row < 8; row++) for (let col = 0; col < 8; col++) {
@@ -59,7 +82,7 @@ export function createBoard(el, { game, canMove = () => true, onMove, settings, 
       if (selected === name) cls += ' sel';
       if (pre && (pre.from === name || pre.to === name)) cls += ' pre';
       if (p && p.type === 'k' && p.color === turn && checked) cls += mate ? ' check mated' : ' check';
-      if (targets.includes(name)) cls += p ? ' to cap' : ' to';
+      if (targets.includes(name)) cls += (p ? ' to cap' : ' to') + (waiting ? ' prem' : '');
       let html = p ? piece(p) : '';
       if (settings.coords) {
         if (row === 7) html += `<i class="file">${name[0]}</i>`;
@@ -126,13 +149,18 @@ export function createBoard(el, { game, canMove = () => true, onMove, settings, 
 
   function drawArrows() {
     el.querySelector('.arrows')?.remove();
-    const all = [...arrows, ...[hint || []].flat().map((h, i) => ({ ...h, color: ['#2e9e44', '#1f6fe0', '#e8920c'][i] }))];
+    const all = [...arrows, ...[hint || []].flat().map((h, i) => ({ ...h, color: ['#2e9e44', '#1f6fe0', '#e8920c'][i] })), ...(pre ? [{ ...pre, color: '#e8466e' }] : [])];
     if (!all.length) return;
     const shapes = all.map(({ from, to, color }) => {
       const [x1, y1] = center(from), [x2, y2] = center(to);
       if (from === to) return `<circle cx="${x1}" cy="${y1}" r="4.4" fill="none" stroke="${color}" stroke-width="1"/>`;
-      const a = Math.atan2(y2 - y1, x2 - x1), tip = (d, w) => `${x2 - Math.cos(a) * d - Math.sin(a) * w},${y2 - Math.sin(a) * d + Math.cos(a) * w}`;
-      return `<g class="arrow" fill="${color}"><line x1="${x1}" y1="${y1}" x2="${x2 - Math.cos(a) * 4}" y2="${y2 - Math.sin(a) * 4}" stroke="${color}" stroke-width="2.2"/><polygon points="${x2},${y2} ${tip(4.5, 3)} ${tip(4.5, -3)}"/></g>`;
+      // Langkah kuda digambar berbentuk L, kaki panjang dulu.
+      const dx = Math.abs(x2 - x1), dy = Math.abs(y2 - y1);
+      const corner = dx * dy === 200 ? (dx > dy ? [x2, y1] : [x1, y2]) : null;
+      const [sx, sy] = corner || [x1, y1];
+      const a = Math.atan2(y2 - sy, x2 - sx), tip = (d, w) => `${x2 - Math.cos(a) * d - Math.sin(a) * w},${y2 - Math.sin(a) * d + Math.cos(a) * w}`;
+      const path = `M${x1} ${y1} ${corner ? `L${sx} ${sy} ` : ''}L${x2 - Math.cos(a) * 4} ${y2 - Math.sin(a) * 4}`;
+      return `<g class="arrow" fill="${color}"><path d="${path}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round"/><polygon points="${x2},${y2} ${tip(4.5, 3)} ${tip(4.5, -3)}"/></g>`;
     }).join('');
     el.insertAdjacentHTML('beforeend', `<svg class="arrows" viewBox="0 0 80 80" aria-hidden="true">${shapes}</svg>`);
   }
@@ -224,7 +252,8 @@ export function createBoard(el, { game, canMove = () => true, onMove, settings, 
 
   async function choose(name) {
     if (selected && early(game.get(selected)) && selected !== name && !early(game.get(name))) {
-      pre = { from: selected, to: name }; selected = null; render(); return;
+      pre = premoveTargets(game, selected).includes(name) ? { from: selected, to: name } : null;
+      selected = null; render(); return;
     }
     if (selected && await tryMove(selected, name)) return;
     pre = null;
@@ -291,7 +320,7 @@ export function createBoard(el, { game, canMove = () => true, onMove, settings, 
       if (!ghost) { if (was) { selected = null; render(); } return; }
       ghost.remove();
       const to = ev.type === 'pointerup' && under(ev)?.dataset.sq;
-      if (to && to !== from && early(p)) { pre = { from, to }; selected = null; render(); return; }
+      if (to && to !== from && early(p)) { pre = premoveTargets(game, from).includes(to) ? { from, to } : null; selected = null; render(); return; }
       dropped = to;
       if (!to || !await tryMove(from, to)) { dropped = null; render(); }
     };
@@ -324,7 +353,8 @@ export function createBoard(el, { game, canMove = () => true, onMove, settings, 
     async runPremove() {
       const m = pre;
       pre = null;
-      if (m && !await tryMove(m.from, m.to, undefined, true)) render();
+      // Promosi lewat premove otomatis jadi menteri, supaya tidak berhenti bertanya.
+      if (m && !await tryMove(m.from, m.to, 'q', true)) render();
     },
     flip(value = !flipped) { flipped = value; render(); },
     hint(move) { hint = move; render(); },

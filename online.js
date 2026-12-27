@@ -7,6 +7,7 @@ import { loginChoice } from './account.js';
 import { device, symbol, PERANGKAT } from './device.js';
 import { salin } from './extra.js';
 import { lencana } from './gelar.js';
+import { listen } from './realtime.js';
 
 export const call = async body => request('/functions/v1/game', { token: (await session())?.access_token, body: { ...body, device: device() } });
 
@@ -21,7 +22,8 @@ export function online(tools, id) {
 function room({ $, settings, mission }, id) {
   let alive = true, poll, clock, names;
   let wakeOff = () => {};
-  const stop = () => { alive = false; clearTimeout(poll); clearInterval(clock); wakeOff(); };
+  let live;
+  const stop = () => { alive = false; clearTimeout(poll); clearInterval(clock); wakeOff(); live?.close(); };
   if (!id) {
     $('#view').innerHTML = `<h1>Mabar online</h1><p class="muted">Buat ruang lalu kasih kodenya ke teman, atau masukkan kode dari teman. Akun diatur di layar Profil.</p>
       <form id="by-code" class="code-form"><input id="code" maxlength="6" placeholder="KODE RUANG" aria-label="Kode ruang" autocomplete="off" autocapitalize="characters" spellcheck="false"><button>Gabung</button></form>
@@ -54,9 +56,10 @@ function room({ $, settings, mission }, id) {
   $('#view').innerHTML = `<div class="clocks"><span id="opp"></span><span id="own"></span></div><p class="status loading" role="status">Menyambung...</p>
     <p class="room-code" id="room-code" hidden><small>Kode ruang</small><b></b></p><div id="board"></div>
     <div class="row"><button id="copy">Salin tautan</button><button id="pgn">Salin PGN</button><button id="resign" disabled>Menyerah</button></div><ol class="moves"></ol>`;
-  const board = createBoard($('#board'), { game: chess, settings, engine: false, taken: true, canMove: () => row?.status === 'playing' && !sending && chess.turn() === me, async onMove(from, to, promotion) {
+  const board = createBoard($('#board'), { game: chess, settings, engine: false, taken: true, premoveColor: () => settings.premove && row?.status === 'playing' ? me : null, canMove: () => row?.status === 'playing' && !sending && chess.turn() === me, async onMove(from, to, promotion) {
     moveSound(chess, chess.move({ from, to, promotion }), settings);
     board.render();
+    $('.status').textContent = 'Giliran lawan';
     await send({ action: 'move', from, to, promotion });
   } });
 
@@ -93,6 +96,9 @@ function room({ $, settings, mission }, id) {
     }
     times();
     if (!names && game.white_id && game.black_id) loadNames(game);
+    // Langkah antre dijalankan begitu langkah lawan masuk.
+    if (changed && !sending && game.status === 'playing' && chess.turn() === me) board.runPremove();
+    else if (game.status === 'finished') board.reset();
   }
 
   async function loadNames(game) {
@@ -138,6 +144,7 @@ function room({ $, settings, mission }, id) {
     try {
       const { game, now } = await call({ id, ...body });
       apply(game, now);
+      live?.ping();
     } catch (e) {
       // Server menolak: kembali ke keadaan server.
       if (alive) { $('.status').textContent = e.message; if (row) { chess.reset(); if (row.pgn) chess.loadPgn(row.pgn); board.reset(); setTimeout(() => { if (alive) apply(row); }, 3000); } }
@@ -149,7 +156,7 @@ function room({ $, settings, mission }, id) {
     clearTimeout(poll);
     if (!alive || !row || row.status === 'finished') return;
     const wait = fails ? Math.min(30000, 2000 * 2 ** fails) : document.hidden ? 10000
-      : row.status === 'waiting' ? 2500 : chess.turn() === me ? 4000 : 1500;
+      : row.status === 'waiting' ? 2500 : chess.turn() === me ? 4000 : 1000;
     poll = setTimeout(refresh, wait * (.85 + Math.random() * .3)); // diacak supaya tidak serempak
   }
   async function refresh() {
@@ -177,6 +184,9 @@ function room({ $, settings, mission }, id) {
       apply(game, now);
       clock = setInterval(times, 500);
       schedule();
+      // Kabar langsung dari lawan. Isinya cuma "cek sekarang", data tetap diambil dari server.
+      live = listen(`game:${id}`, () => { if (row && row.status !== 'finished') refresh(); });
+      live.ping();
     } catch (e) {
       if (!alive) return;
       $('.status').classList.remove('loading');

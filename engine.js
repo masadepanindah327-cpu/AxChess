@@ -40,9 +40,9 @@ function search(fen, options, go) {
 export async function botMove(game, elo) {
   const legal = game.moves({ verbose: true });
   if (elo && elo < 1320 && Math.random() < (1320 - elo) / 2800) return legal[Math.floor(Math.random() * legal.length)];
-  if (!elo) return search(game.fen(), { UCI_LimitStrength: false, 'Skill Level': 20 }, 'go movetime 2000');
+  if (!elo) return search(game.fen(), { UCI_LimitStrength: false, 'Skill Level': 20 }, 'go movetime 800');
   if (elo < 1320) return search(game.fen(), { UCI_LimitStrength: false, 'Skill Level': 2 }, `go depth ${2 + Math.floor(elo / 300)}`);
-  return search(game.fen(), { 'Skill Level': 20, UCI_LimitStrength: true, UCI_Elo: Math.min(3190, elo + 300) }, 'go movetime 1000');
+  return search(game.fen(), { 'Skill Level': 20, UCI_LimitStrength: true, UCI_Elo: Math.min(3190, elo + 300) }, 'go movetime 400');
 }
 
 export const analyse = (fen, ms, count = 2) => search(fen, { UCI_LimitStrength: false, 'Skill Level': 20, MultiPV: count }, `go movetime ${ms}`);

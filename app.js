@@ -332,13 +332,15 @@ function versus() {
   async function reply() {
     if (game.isGameOver() || game.turn() === me) return;
     thinking = true; update();
+    const mulai = performance.now();
     try {
       let m = null;
       if (!custom && (!opponent.elo || opponent.elo >= 1200)) {
         try { const san = bookMove((await openings()).rows, game.history(), opponent.elo); m = san && game.moves({ verbose: true }).find(x => x.san === san); } catch { /* tanpa buku */ }
       }
       m ||= await botMove(game, opponent.elo);
-      await new Promise(r => setTimeout(r, 350));
+      // Bukan jeda tambahan: cukup supaya animasi langkahmu sempat terlihat.
+      await new Promise(r => setTimeout(r, Math.max(0, 150 - (performance.now() - mulai))));
       if (!alive || over()) return;
       moveSound(game, game.move({ from: m.from, to: m.to, promotion: m.promotion }), settings);
       thinking = false; update();

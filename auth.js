@@ -1,6 +1,6 @@
 // Akun: Google atau tamu, lewat Supabase Auth tanpa SDK.
 export const URL_ = 'https://nbtbrpxwspxpcbvohndu.supabase.co';
-const KEY = 'sb_publishable_upRKX5srW_vkuZVi-le_Nw__6bNas7m'; // kunci publik, aman ada di web
+export const KEY = 'sb_publishable_upRKX5srW_vkuZVi-le_Nw__6bNas7m'; // kunci publik, aman ada di web
 
 const PESAN = {
   anonymous_provider_disabled: 'Login tamu belum dinyalakan di Supabase.',

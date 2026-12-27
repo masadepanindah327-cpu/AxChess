@@ -30,6 +30,9 @@ h1{font-size:22px;margin:8px 0}
 .sq.check{box-shadow:inset 0 0 0 100px rgb(200 30 30/.65)}
 .sq.to::after{content:"";position:absolute;inset:36%;border-radius:50%;background:rgb(0 0 0/.4)}
 .sq.to.cap::after{inset:4%;background:none;border:4px solid rgb(0 0 0/.4)}
+.sq.to.prem::after{background:rgb(190 30 80/.7)}
+.sq.to.cap.prem::after{background:none;border-color:rgb(190 30 80/.7)}
+@media (hover:hover){.sq.to:hover{box-shadow:inset 0 0 0 100px rgb(255 255 255/.22)}}
 .ghost{position:fixed;left:0;top:0;pointer-events:none;z-index:9;will-change:transform}
 :focus-visible{outline:3px solid #4d9aff;outline-offset:-2px}
 .status{text-align:center;font-weight:600;margin:8px 0;min-height:24px}
@@ -98,7 +101,7 @@ h1{font-size:24px;letter-spacing:-.01em}
 button,.card,.tile{transition:transform .1s,background-color .15s,border-color .15s}
 button:active:not(:disabled):not(.sq):not(#pill-button),.card:active,.tile:active{transform:scale(.97)}
 .board:not(#mini){border-radius:6px;box-shadow:0 0 0 3px #3a2a1b,0 14px 34px rgb(0 0 0/.55)}
-.sq.dark{box-shadow:inset 0 0 14px rgb(0 0 0/.12)}
+.sq.dark:not(.last):not(.pre):not(.sel):not(.check){box-shadow:inset 0 0 14px rgb(0 0 0/.12)}
 .sq.sel{box-shadow:inset 0 0 0 100px rgb(40 120 60/.55),inset 0 0 0 3px #fff8}
 .sq.check{box-shadow:inset 0 0 18px 8px rgb(220 30 30/.95)}
 .sq.check svg{animation:getar .45s}
