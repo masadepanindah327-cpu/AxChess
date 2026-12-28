@@ -222,6 +222,15 @@ body[data-size=kecil] .board:not(#mini){max-width:min(420px,100%,calc(100dvh - 2
 body[data-size=besar] .board:not(#mini){max-width:min(100%,calc(100dvh - 150px))}
 body[data-form=desktop][data-size=besar] :is(header,main){max-width:1240px}
 body[data-size=kecil] #view.split .board{max-width:min(420px,100%)}
+#music{display:inline-grid;place-items:center;width:44px;padding:0;flex:none}
+.row.picks{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.row.picks .pick{min-width:0;padding:2px}.row.picks svg{width:100%;max-width:36px}
+/* Latihan koordinat */
+.koor{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;width:100%;max-width:min(420px,100%,calc(100dvh - 260px));margin:0 auto;border-radius:6px;overflow:hidden}
+.koor button{min-height:0;min-width:0;padding:0;border:0;border-radius:0}
+.koor .terang,.koor .terang:hover{background:var(--light)}.koor .gelap,.koor .gelap:hover{background:var(--dark)}
+.koor button.benar{background:#5fae4e}.koor button.keliru{background:#c8473e}
+.koor button:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+.card.akhir{width:100%;text-align:left;margin:8px 0}
 /* Mode fokus */
 body.focus :is(.tabs,footer,.brand,#music,#who,.players,.opening,#view h1){display:none}
 body.focus{padding:0 8px 8px!important}
@@ -457,3 +466,5 @@ details[open]>:not(summary){animation:kabar .3s ease-out}
 body[data-musim=natal] .topi-warna stop:nth-child(1){stop-color:#ff6b6b}body[data-musim=natal] .topi-warna stop:nth-child(2){stop-color:#c62f35}body[data-musim=natal] .topi-warna stop:nth-child(3){stop-color:#7d171d}
 body[data-musim=baru] .topi-warna stop:nth-child(1){stop-color:#fff0b0}body[data-musim=baru] .topi-warna stop:nth-child(2){stop-color:#e3b23c}body[data-musim=baru] .topi-warna stop:nth-child(3){stop-color:#8f6a14}
 #asisten .badut{width:74px}#asisten .balon{font-size:14px}
+/* HP sangat sempit: tiga tombol di atas, jadi cukup logo saja supaya nama tidak terpotong */
+@media (max-width:359px){header:has(#focus:not([hidden])) .brand span{display:none}}

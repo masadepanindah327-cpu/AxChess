@@ -24,6 +24,7 @@ import { simpanGame, riwayat, bacaTautan } from './arsip.js';
 import { peringkat } from './peringkat.js';
 import { hadiah } from './hadiah.js';
 import { asisten } from './asisten.js';
+import { koordinat, akhir } from './latihan.js';
 
 const $ = s => document.querySelector(s);
 const load = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
@@ -46,7 +47,10 @@ function applySettings() {
   $('#who').innerHTML = symbol(d);
   $('#who').append(profile.name);
   terapkanMusim(settings);
-  $('#music').textContent = `Musik: ${settings.music ? 'hidup' : 'mati'}`;
+  // Ikon saja: teks "Musik: mati" terlipat dua baris di HP kecil.
+  $('#music').innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 18V5l10-2v13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.8" fill="currentColor"/><circle cx="16.5" cy="16" r="2.8" fill="currentColor"/>${settings.music ? '' : '<path d="M3 3l18 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>'}</svg>`;
+  $('#music').setAttribute('aria-label', settings.music ? 'Matikan musik' : 'Nyalakan musik');
+  $('#music').title = settings.music ? 'Musik hidup' : 'Musik mati';
   $('#music').setAttribute('aria-pressed', settings.music);
 }
 
@@ -98,7 +102,7 @@ function toggleMusic(on) {
 }
 $('#music').onclick = () => toggleMusic(!settings.music);
 // Browser baru mengizinkan suara setelah layar disentuh.
-addEventListener('pointerdown', e => { if (settings.music && !isPlaying() && e.target.id !== 'music') startMusic(); });
+addEventListener('pointerdown', e => { if (settings.music && !isPlaying() && !e.target.closest?.('#music')) startMusic(); });
 
 // Catat misi dan beri tahu kalau selesai.
 const KOIN = { win: 10, game: 2, puzzle: 1 };
@@ -148,7 +152,7 @@ function home() {
     <a class="card" href="#/misi" id="misi"></a>
     <div class="duo">${card('#/hadiah', 'p', 'Pohon dan toko', `${dompet().koin} koin`)}${card('#/riwayat', 'b', 'Riwayat', 'Putar ulang game')}${card('#/peringkat', 'k', 'Peringkat', 'Elo tertinggi')}</div>
     <h2>Latihan</h2>
-    <div class="duo">${card('#/analisis', 'b', 'Analisis', 'Ulas game terakhir')}${card('#/pembukaan', 'r', 'Pembukaan', 'Semua gambit')}${card('#/editor', 'n', 'Editor papan', 'Susun posisi')}${card('#/belajar', 'p', 'Belajar', 'Cara jalan bidak')}</div>
+    <div class="duo">${card('#/analisis', 'b', 'Analisis', 'Ulas game terakhir')}${card('#/pembukaan', 'r', 'Pembukaan', 'Semua gambit')}${card('#/editor', 'n', 'Editor papan', 'Susun posisi')}${card('#/belajar', 'p', 'Belajar', 'Cara jalan bidak')}${card('#/akhir', 'q', 'Skakmat', 'Latihan akhir game')}${card('#/koordinat', 'n', 'Koordinat', 'Hafal nama petak')}</div>
     ${installHtml()}
     <p class="muted made">made by Axac</p>`;
   bindInstall();
@@ -277,7 +281,7 @@ function versus() {
   let flagged = '', last = 0, timer;
   $('#view').innerHTML = `<h1 id="foe"></h1><p class="players"><span>${symbol('bot')} Lawan: bot</span><span>${symbol(device())} Kamu: ${PERANGKAT[device()][0]}</span></p>${minutes ? '<div class="clocks big"><span id="c-foe"></span><span id="c-me"></span></div>' : ''}` + gameHtml('<button id="hint">Petunjuk</button><button id="undo">Mundur</button><button id="resign">Menyerah</button><button id="again">Ulang</button><button id="pgn">Salin PGN</button>');
   $('#foe').textContent = `${opponent.name}${opponent.elo ? ` (${opponent.elo})` : ''}`;
-  const board = createBoard($('#board'), { game, settings, taken: true, premoveColor: () => settings.premove && !over() ? me : null, canMove: () => !thinking && !over() && game.turn() === me, onMove: (from, to, promotion) => { moveSound(game, game.move({ from, to, promotion }), settings); mission('move'); update(); reply(); } });
+  const board = createBoard($('#board'), { game, settings, taken: !opponent.latihan, premoveColor: () => settings.premove && !over() ? me : null, canMove: () => !thinking && !over() && game.turn() === me, onMove: (from, to, promotion) => { moveSound(game, game.move({ from, to, promotion }), settings); mission('move'); update(); reply(); } });
   function update(text) {
     board.render();
     const done = over();
@@ -296,6 +300,8 @@ function versus() {
       counted = true;
       if (assisted) return; // dibantu alat admin: tidak masuk statistik
       const won = resigned ? false : flagged ? left[me] > 0 : game.isCheckmate() ? game.turn() !== me : null;
+      // Latihan skakmat tidak dihitung ke statistik, koin, atau riwayat.
+      if (opponent.latihan) return announce(resigned ? 'Kamu menyerah.' : result(game), won, () => render());
       profile[won === true ? 'menang' : won === false ? 'kalah' : 'remis']++;
       save('ax-profile', profile);
       if (!custom) simpanGame(game, opponent.name, won === true ? 'menang' : won === false ? 'kalah' : 'remis');
@@ -446,7 +452,7 @@ function book() {
 
 function learn() {
   const game = new Chess();
-  $('#view').innerHTML = `<h1>Belajar</h1><div class="row">${LESSONS.map(([t, name], i) => `<button data-i="${i}" aria-label="${name}" class="pick">${piece({ color: 'w', type: t })}</button>`).join('')}</div>
+  $('#view').innerHTML = `<h1>Belajar</h1><div class="row picks">${LESSONS.map(([t, name], i) => `<button data-i="${i}" aria-label="${name}" class="pick">${piece({ color: 'w', type: t })}</button>`).join('')}</div>
     <p class="status" role="status"></p><div id="board"></div><p id="text"></p>`;
   const board = createBoard($('#board'), { game, settings: { ...settings, dots: true }, canMove: () => true, onMove(from, to, promotion) {
     moveSound(game, game.move({ from, to, promotion }), settings);
@@ -680,7 +686,7 @@ function setelan() {
 const tools = { $, settings, load, save, applySettings, mission: type => mission(type) };
 function online() { cleanup = onlineScreen(tools, location.hash.split('/')[2]); }
 
-const routes = { '': home, main: local, bot: botList, lawan: versus, pembukaan: book, puzzle: () => { cleanup = puzzles(tools); }, latihan: () => { cleanup = puzzles(tools); }, belajar: learn, analisis: review, misi, profil, setelan, online, teman: () => { cleanup = teman(tools); }, turnamen: () => { cleanup = turnamenScreen(tools, location.hash.split('/')[2]); }, admin: () => { cleanup = adminRoom(tools); }, editor: () => { cleanup = editor(tools); }, riwayat: () => { cleanup = riwayat(tools); }, peringkat: () => { cleanup = peringkat(tools); }, hadiah: () => hadiah(tools), putar };
+const routes = { '': home, main: local, bot: botList, lawan: versus, pembukaan: book, puzzle: () => { cleanup = puzzles(tools); }, latihan: () => { cleanup = puzzles(tools); }, belajar: learn, analisis: review, misi, profil, setelan, online, teman: () => { cleanup = teman(tools); }, turnamen: () => { cleanup = turnamenScreen(tools, location.hash.split('/')[2]); }, admin: () => { cleanup = adminRoom(tools); }, editor: () => { cleanup = editor(tools); }, riwayat: () => { cleanup = riwayat(tools); }, peringkat: () => { cleanup = peringkat(tools); }, hadiah: () => hadiah(tools), putar, koordinat: () => { cleanup = koordinat(tools); }, akhir: () => akhir(tools) };
 
 // Game yang dibagikan lewat tautan: simpan sebagai game terakhir lalu buka Analisis.
 function putar() {

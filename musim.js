@@ -54,9 +54,9 @@ export function terapkanMusim(settings = setelan) {
     const layer = document.createElement('div');
     layer.className = 'salju';
     layer.setAttribute('aria-hidden', 'true');
-    for (let i = 0; i < (setelan.hp === 'tinggi' ? 40 : 18); i++) {
+    for (let i = 0; i < (setelan.hp === 'tinggi' ? 32 : 14); i++) {
       const s = document.createElement('i'), besar = 3 + Math.random() * 5;
-      s.style.cssText = `left:${Math.random() * 100}%;width:${besar}px;height:${besar}px;opacity:${.35 + Math.random() * .5};animation-duration:${7 + Math.random() * 9}s;animation-delay:-${Math.random() * 16}s`;
+      s.style.cssText = `left:${Math.random() * 100}%;width:${besar}px;height:${besar}px;opacity:${.25 + Math.random() * .4};animation-duration:${7 + Math.random() * 9}s;animation-delay:-${Math.random() * 16}s`;
       layer.append(s);
     }
     document.body.append(layer);
