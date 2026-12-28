@@ -25,6 +25,7 @@ import { peringkat } from './peringkat.js';
 import { hadiah } from './hadiah.js';
 import { asisten } from './asisten.js';
 import { koordinat, akhir } from './latihan.js';
+import { petualangan, menang, lawanBos, bintang, BOS } from './petualangan.js';
 
 const $ = s => document.querySelector(s);
 const load = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
@@ -55,13 +56,14 @@ function applySettings() {
 }
 
 // Tampilkan hasil sekali di akhir permainan. again = fungsi main lagi.
-function announce(text, won, again) {
+function announce(text, won, again, label = 'Main lagi') {
   const d = $('#over');
   d.dataset.result = won === true ? 'menang' : won === false ? 'kalah' : 'selesai';
   d.querySelector('h2').textContent = won === true ? 'Menang!' : won === false ? 'Kalah' : /Remis/.test(text) ? 'Remis' : 'Selesai';
   d.querySelector('p').textContent = text;
   $('#over-again').onclick = () => { d.close(); again?.(); };
   $('#over-review').onclick = () => { d.close(); location.hash = '#/analisis'; };
+  $('#over-again').textContent = label;
   $('#over-again').hidden = !again;
   play(won === false ? 'lose' : won === true || !/Remis/.test(text) ? 'win' : 'draw', settings);
   if (won === true) confetti(settings);
@@ -146,6 +148,7 @@ function home() {
       <a class="tile" href="#/online">${piece({ color: 'w', type: 'q' })}<b>Mabar online</b><small>Pakai kode ruang</small></a>
       <a class="tile" href="#/main">${piece({ color: 'w', type: 'k' })}<b>Main berdua</b><small>Satu HP</small></a>
     </div>
+    <a class="card jelajah" href="#/petualangan"><i class="ico">${piece({ color: 'w', type: 'n' })}</i><span><b>Petualangan</b><small>${bintang().filter(Boolean).length} dari ${BOS.length} bos kalah, ${bintang().reduce((x, y) => x + y, 0)} bintang</small></span></a>
     <h2>Bareng teman</h2>
     <div class="duo">${card('#/turnamen', 'q', 'Turnamen', 'Hadiah dari admin')}${card('#/teman', 'k', 'Teman', 'Cari dan tantang', 'teman-info')}</div>
     <dl class="strip"><div><dt>Menang</dt><dd>${profile.menang}</dd></div><div><dt>Kalah</dt><dd>${profile.kalah}</dd></div><div><dt>Remis</dt><dd>${profile.remis}</dd></div></dl>
@@ -276,12 +279,22 @@ function versus() {
   const custom = sessionStorage.getItem('ax-fen');
   if (custom) game.load(custom);
   start.forEach(san => game.move(san));
-  let thinking = false, alive = true, counted = false, resigned = false, playing = false, assisted = false, gaveUp = false;
+  let thinking = false, alive = true, counted = false, resigned = false, playing = false, assisted = false, gaveUp = false, petunjuk = false, mundur = false;
   const minutes = opponent.minutes || 0, left = { w: minutes * 60, b: minutes * 60 };
   let flagged = '', last = 0, timer;
   $('#view').innerHTML = `<h1 id="foe"></h1><p class="players"><span>${symbol('bot')} Lawan: bot</span><span>${symbol(device())} Kamu: ${PERANGKAT[device()][0]}</span></p>${minutes ? '<div class="clocks big"><span id="c-foe"></span><span id="c-me"></span></div>' : ''}` + gameHtml('<button id="hint">Petunjuk</button><button id="undo">Mundur</button><button id="resign">Menyerah</button><button id="again">Ulang</button><button id="pgn">Salin PGN</button>');
+  $('#view .row').insertAdjacentHTML('afterend', '<div id="asisten"></div>');
+  const guru = asisten($('#asisten'));
+  guru.react('halo', 'Ayo, tunjukkan langkahmu!');
+  // Komentar maskot hanya untuk makan bidak dan skak, bukan penilaian langkah.
+  const pilih = list => list[Math.floor(Math.random() * list.length)];
+  function komentar(move, punyaku) {
+    if (game.isGameOver()) return;
+    if (game.inCheck()) guru.react(punyaku ? 'great' : 'miss', punyaku ? 'Skak! Raja lawan kepanasan.' : 'Kamu diskak! Amankan rajamu.');
+    else if (move.captured) guru.react(punyaku ? 'benar' : 'mistake', pilih(punyaku ? ['Dapat!', 'Sikat!', 'Satu bidak masuk kantong.'] : ['Bidakmu diambil!', 'Aduh, kena.', 'Balas, jangan diam.']));
+  }
   $('#foe').textContent = `${opponent.name}${opponent.elo ? ` (${opponent.elo})` : ''}`;
-  const board = createBoard($('#board'), { game, settings, taken: !opponent.latihan, premoveColor: () => settings.premove && !over() ? me : null, canMove: () => !thinking && !over() && game.turn() === me, onMove: (from, to, promotion) => { moveSound(game, game.move({ from, to, promotion }), settings); mission('move'); update(); reply(); } });
+  const board = createBoard($('#board'), { game, settings, taken: !opponent.latihan, premoveColor: () => settings.premove && !over() ? me : null, canMove: () => !thinking && !over() && game.turn() === me, onMove: (from, to, promotion) => { const move = game.move({ from, to, promotion }); moveSound(game, move, settings); komentar(move, true); mission('move'); update(); reply(); } });
   function update(text) {
     board.render();
     const done = over();
@@ -306,7 +319,13 @@ function versus() {
       save('ax-profile', profile);
       if (!custom) simpanGame(game, opponent.name, won === true ? 'menang' : won === false ? 'kalah' : 'remis');
       mission('game'); if (won) mission('win');
-      announce(flagged || (resigned ? 'Kamu menyerah.' : result(game)), won, () => render());
+      const akhirnya = flagged || (resigned ? 'Kamu menyerah.' : result(game));
+      guru.react(won ? 'brilliant' : 'salah', won ? 'Kamu menang! Keren!' : won === false ? 'Tidak apa-apa, coba lagi.' : 'Remis. Seru juga.');
+      if (won && opponent.level !== undefined) {
+        const { dapat, koin } = menang(opponent.level, { petunjuk, mundur }), lanjut = opponent.level + 1 < BOS.length;
+        return announce(`${akhirnya} ${'★'.repeat(dapat)}${koin ? ` +${koin} koin` : ''}`, won, () => { if (lanjut) { lawanBos(opponent.level + 1); render(); } else location.hash = '#/petualangan'; }, lanjut ? 'Bos berikutnya' : 'Lihat peta');
+      }
+      announce(akhirnya, won, () => render());
     }
 
   }
@@ -370,7 +389,9 @@ function versus() {
       // Bukan jeda tambahan: cukup supaya animasi langkahmu sempat terlihat.
       await new Promise(r => setTimeout(r, Math.max(0, 150 - (performance.now() - mulai))));
       if (!alive || over()) return;
-      moveSound(game, game.move({ from: m.from, to: m.to, promotion: m.promotion }), settings);
+      const move = game.move({ from: m.from, to: m.to, promotion: m.promotion });
+      moveSound(game, move, settings);
+      komentar(move, false);
       thinking = false; update();
       board.runPremove();
     } catch {
@@ -379,11 +400,12 @@ function versus() {
     }
   }
   $('#hint').onclick = async () => {
+    petunjuk = true;
     thinking = true; update('Mencari petunjuk...');
     try { const m = await analyse(game.fen(), 500); if (alive) { thinking = false; update(); board.hint(m); } }
     catch { thinking = false; if (alive) update('Petunjuk gagal dimuat.'); }
   };
-  $('#undo').onclick = () => { game.undo(); game.undo(); board.reset(); update(); };
+  $('#undo').onclick = () => { mundur = true; game.undo(); game.undo(); board.reset(); update(); };
   $('#resign').onclick = () => { if (confirm('Yakin menyerah?')) { resigned = true; thinking = false; update(); } };
   $('#again').onclick = () => render();
   $('#pgn').onclick = e => salin(game.pgn(), e.target);
@@ -546,6 +568,7 @@ function review() {
   bind();
   $('#view > .row').before($('#asisten')); // di bawah papan, supaya komentarnya kelihatan saat menekan Maju
   const guru = asisten($('#asisten'));
+  guru.react('halo', 'Ayo, tunjukkan langkahmu!');
   const board = createBoard($('#board'), { game, settings, taken: true, canMove: () => !!quiz, onMove(from, to, promotion) {
     const m = game.move({ from, to, promotion });
     moveSound(game, m, settings);
@@ -686,7 +709,7 @@ function setelan() {
 const tools = { $, settings, load, save, applySettings, mission: type => mission(type) };
 function online() { cleanup = onlineScreen(tools, location.hash.split('/')[2]); }
 
-const routes = { '': home, main: local, bot: botList, lawan: versus, pembukaan: book, puzzle: () => { cleanup = puzzles(tools); }, latihan: () => { cleanup = puzzles(tools); }, belajar: learn, analisis: review, misi, profil, setelan, online, teman: () => { cleanup = teman(tools); }, turnamen: () => { cleanup = turnamenScreen(tools, location.hash.split('/')[2]); }, admin: () => { cleanup = adminRoom(tools); }, editor: () => { cleanup = editor(tools); }, riwayat: () => { cleanup = riwayat(tools); }, peringkat: () => { cleanup = peringkat(tools); }, hadiah: () => hadiah(tools), putar, koordinat: () => { cleanup = koordinat(tools); }, akhir: () => akhir(tools) };
+const routes = { '': home, main: local, bot: botList, lawan: versus, pembukaan: book, puzzle: () => { cleanup = puzzles(tools); }, latihan: () => { cleanup = puzzles(tools); }, belajar: learn, analisis: review, misi, profil, setelan, online, teman: () => { cleanup = teman(tools); }, turnamen: () => { cleanup = turnamenScreen(tools, location.hash.split('/')[2]); }, admin: () => { cleanup = adminRoom(tools); }, editor: () => { cleanup = editor(tools); }, riwayat: () => { cleanup = riwayat(tools); }, peringkat: () => { cleanup = peringkat(tools); }, hadiah: () => hadiah(tools), putar, koordinat: () => { cleanup = koordinat(tools); }, akhir: () => akhir(tools), petualangan: () => { cleanup = petualangan(tools); } };
 
 // Game yang dibagikan lewat tautan: simpan sebagai game terakhir lalu buka Analisis.
 function putar() {

@@ -224,6 +224,21 @@ body[data-form=desktop][data-size=besar] :is(header,main){max-width:1240px}
 body[data-size=kecil] #view.split .board{max-width:min(420px,100%)}
 #music{display:inline-grid;place-items:center;width:44px;padding:0;flex:none}
 .row.picks{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.row.picks .pick{min-width:0;padding:2px}.row.picks svg{width:100%;max-width:36px}
+/* Petualangan */
+.card.jelajah{margin:10px 0;border-color:var(--light)}
+.peta{list-style:none;margin:8px 0;padding:0}
+.peta li{display:flex;position:relative;padding:8px 0}.peta li:nth-child(even){justify-content:flex-end}
+.peta li+li::before{content:"";position:absolute;left:50%;top:-10px;height:20px;border-left:3px dashed var(--line)}
+.pos{display:flex;align-items:center;gap:10px;width:88%;text-align:left;border-radius:14px}
+.pos .ico{flex:none;width:44px;height:44px}.pos .ico svg{width:100%;height:100%}
+.pos>span:nth-of-type(1){flex:1;min-width:0;display:flex;flex-direction:column}.pos small{font-size:12px}
+.bintang{color:#ffd34d;font-size:16px;letter-spacing:1px}.bintang em{font-style:normal;color:#666}
+.pos.kini{border:2px solid var(--light);animation:denyut 1.6s ease-in-out infinite}
+.peta li{animation:masuk-peta .4s backwards}.peta li:nth-child(2){animation-delay:.05s}.peta li:nth-child(3){animation-delay:.1s}.peta li:nth-child(4){animation-delay:.15s}.peta li:nth-child(n+5){animation-delay:.2s}
+@keyframes denyut{50%{box-shadow:0 0 0 6px rgb(255 211 77/.18)}}
+@keyframes masuk-peta{from{opacity:0;transform:translateY(14px)}}
+body[data-hp=kentang] :is(.pos.kini,.peta li){animation:none}
+@media (prefers-reduced-motion:reduce){.pos.kini,.peta li{animation:none}}
 /* Latihan koordinat */
 .koor{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;width:100%;max-width:min(420px,100%,calc(100dvh - 260px));margin:0 auto;border-radius:6px;overflow:hidden}
 .koor button{min-height:0;min-width:0;padding:0;border:0;border-radius:0}
