@@ -6,9 +6,14 @@ import { piece } from './board.js';
 import { PERANGKAT, device } from './device.js';
 import { BIDAK, setPieces } from './themes.js';
 import { GELAR, lencana } from './gelar.js';
+import { terapkanMusim, muatMusimServer, kembangApi } from './musim.js';
+import { tambahKoin, dompet } from './koin.js';
+
+const ANGKA = { akun_google: 'Akun Google', akun_tamu: 'Akun tamu', game_total: 'Total game', game_24jam: 'Game 24 jam', sedang_main: 'Sedang main', ruang_tunggu: 'Ruang menunggu', diblokir: 'Diblokir', laporan: 'Laporan' };
+const MUSIM = [['auto', 'Ikut tanggal'], ['natal', 'Natal'], ['baru', 'Tahun Baru'], ['mati', 'Tanpa tema']];
 
 const UJI = ['move', 'capture', 'check', 'castle', 'promote', 'start', 'win', 'lose', 'draw', 'tick', 'correct', 'wrong', 'streak', 'illegal'];
-const BARU = ['Lencana gelar, maskot loading, tampilan baru', 'Teman: cari, tambah, dan tantang', 'Mabar pakai kode ruang', 'Seret bidak di komputer diperbaiki, ketik langkah, ukuran papan', 'Konfirmasi langkah, mode fokus, getar, salin PGN', 'Turnamen buatan admin dengan hadiah', 'Set bidak, warna papan, dan warna aplikasi baru', 'Tampilan khusus per perangkat', '5.000 puzzle Lichess per hari'];
+const BARU = ['Tema Natal dan Tahun Baru', 'Tanding ulang, reaksi, riwayat game, tautan putar ulang', 'Peringkat, grafik Elo, pohon streak, toko, nonton turnamen', 'Lencana gelar, maskot loading, tampilan baru', 'Teman: cari, tambah, dan tantang', 'Mabar pakai kode ruang', 'Seret bidak di komputer diperbaiki, ketik langkah, ukuran papan', 'Konfirmasi langkah, mode fokus, getar, salin PGN', 'Turnamen buatan admin dengan hadiah', 'Set bidak, warna papan, dan warna aplikasi baru', 'Tampilan khusus per perangkat', '5.000 puzzle Lichess per hari'];
 const local = value => { const d = new Date(value - value.getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); };
 
 export function adminRoom({ $, settings, applySettings }) {
@@ -22,6 +27,12 @@ export function adminRoom({ $, settings, applySettings }) {
 
   function build() {
     $('#view').innerHTML = `<h1>Room admin</h1><p class="status" role="status"></p>
+      <details open><summary>Statistik server</summary><dl class="stats" id="angka"></dl><div class="row"><button id="hitung">Segarkan</button></div></details>
+      <details><summary>Tema musiman</summary>
+        <label class="field">Untuk semua orang <select id="musim-semua">${MUSIM.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>
+        <label class="field">Coba di HP ini saja <select id="musim-uji"><option value="">Ikut server</option>${MUSIM.slice(1).map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>
+        <div class="row"><button id="api">Kembang api</button></div></details>
+      <details><summary>Koin (perangkat ini)</summary><p id="koin-admin"></p><div class="row"><button id="koin-tambah">Tambah 500 koin</button></div></details>
       <details open><summary>Buat turnamen</summary>
         <label class="field">Nama <input id="t-name" maxlength="60" placeholder="Piala AxChess"></label>
         <label class="field">Hadiah <input id="t-prize" maxlength="200" placeholder="Gelar AxFM"></label>
@@ -80,6 +91,25 @@ export function adminRoom({ $, settings, applySettings }) {
     $('#fake').onchange = e => { try { e.target.value ? localStorage.setItem('ax-uji-device', e.target.value) : localStorage.removeItem('ax-uji-device'); } catch { /* diblokir */ } applySettings(); };
     $('#wipe').onclick = async () => { for (const key of await caches.keys()) await caches.delete(key); location.reload(); };
     tournaments().catch(e => say(e.message));
+    const statistik = async () => {
+      const angka = await adminRpc('admin_statistik', {});
+      if (!alive) return;
+      $('#angka').replaceChildren(...Object.entries(ANGKA).map(([k, t]) => {
+        const box = document.createElement('div');
+        box.append(Object.assign(document.createElement('dt'), { textContent: t }), Object.assign(document.createElement('dd'), { textContent: angka[k] }));
+        return box;
+      }));
+    };
+    $('#hitung').onclick = () => statistik().catch(e => say(e.message));
+    statistik().catch(e => say(e.message));
+    $('#musim-semua').value = (() => { try { return localStorage.getItem('ax-musim-server') || 'auto'; } catch { return 'auto'; } })();
+    $('#musim-semua').onchange = e => run('admin_musim', { nama: e.target.value }, muatMusimServer);
+    try { $('#musim-uji').value = localStorage.getItem('ax-uji-musim') || ''; } catch { /* diblokir */ }
+    $('#musim-uji').onchange = e => { try { e.target.value ? localStorage.setItem('ax-uji-musim', e.target.value) : localStorage.removeItem('ax-uji-musim'); } catch { /* diblokir */ } terapkanMusim(); };
+    $('#api').onclick = () => { for (let i = 0; i < 4; i++) setTimeout(kembangApi, i * 250); };
+    const saldo = () => { $('#koin-admin').textContent = `Saldo ${dompet().koin} koin`; };
+    $('#koin-tambah').onclick = () => { tambahKoin(500); saldo(); };
+    saldo();
   }
   return () => { alive = false; };
 }

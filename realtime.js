@@ -2,14 +2,15 @@
 import { URL_, KEY } from './auth.js';
 
 export function listen(name, onPing) {
-  let ws, beat, retry, ref = 0, joined = false, pending = false, closed = false, last = 0, fails = 0;
+  const antre = [];
+  let ws, beat, retry, ref = 0, joined = false, closed = false, last = 0, fails = 0;
   const topic = `realtime:${name}`;
   const send = (event, payload, to = topic) => {
     if (ws?.readyState === 1) ws.send(JSON.stringify({ topic: to, event, payload, ref: String(++ref) }));
   };
-  const ping = () => {
-    if (joined) send('broadcast', { type: 'broadcast', event: 'ping', payload: {} });
-    else pending = true;
+  const ping = (data = {}) => {
+    if (joined) send('broadcast', { type: 'broadcast', event: 'ping', payload: data });
+    else if (antre.length < 5) antre.push(data);
   };
   function connect() {
     ws = new WebSocket(`${URL_.replace(/^http/, 'ws')}/realtime/v1/websocket?apikey=${KEY}&vsn=1.0.0`);
@@ -23,10 +24,14 @@ export function listen(name, onPing) {
       if (m.topic !== topic) return;
       if (m.event === 'phx_reply' && m.payload?.status === 'ok' && !joined) {
         joined = true; fails = 0;
-        if (pending) { pending = false; ping(); }
+        antre.splice(0).forEach(ping);
       }
       // Dibatasi supaya kiriman beruntun dari orang iseng tidak membanjiri server.
-      if (m.event === 'broadcast' && Date.now() - last > 250) { last = Date.now(); onPing(); }
+      if (m.event !== 'broadcast') return;
+      const data = m.payload?.payload || {};
+      // Kabar "cek server" dibatasi; pesan lain disaring lagi oleh penerima.
+      if (data.emote === undefined && data.rematch === undefined) { if (Date.now() - last < 250) return; last = Date.now(); }
+      onPing(data);
     };
     ws.onclose = () => {
       clearInterval(beat);

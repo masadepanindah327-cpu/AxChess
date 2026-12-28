@@ -4,6 +4,8 @@ import { loginChoice } from './account.js';
 import { call } from './online.js';
 import { play } from './fx.js';
 import { lencana } from './gelar.js';
+import { createBoard } from './board.js';
+import { Chess } from './vendor/chess.js';
 
 const rpc = async (fn, args) => request(`/rest/v1/rpc/${fn}`, { token: (await session())?.access_token, body: args });
 export const list = async () => request('/rest/v1/tournaments?select=*&order=starts_at.desc&limit=20', { token: (await session())?.access_token });
@@ -43,6 +45,7 @@ export function turnamen({ $, settings }, id) {
       <p class="muted" id="when"></p><p class="status" role="status"></p>
       <div class="row"><button id="ikut">Ikut turnamen</button><button id="cari" hidden>Cari lawan</button></div>
       <div id="login"></div><h2>Klasemen</h2><table class="standings"><thead><tr><th>#</th><th>Pemain</th><th>Poin</th><th>Menang</th><th>Main</th></tr></thead><tbody></tbody></table>
+      <h2>Tonton</h2><p class="muted" id="tv-kosong">Belum ada game untuk ditonton.</p><div id="tv-list"></div><div id="tv" hidden><p id="tv-nama"></p><div id="tv-board"></div></div>
       <p class="muted">Gratis. Menang 1 poin, remis 0,5. Maksimal 2 game dengan lawan yang sama. Harus login Google. Hadiah diserahkan admin.</p>`;
     $('#tname').textContent = t.name;
     $('#prize').textContent = t.prize;
@@ -65,6 +68,35 @@ export function turnamen({ $, settings }, id) {
         return tr;
       }));
     };
+    // Menonton: papan baca saja, disegarkan tiap 4 detik.
+    const chess = new Chess();
+    let watch = null, board = null, sibuk = false;
+    const tonton = async () => {
+      if (sibuk) return;
+      sibuk = true;
+      try {
+        const rows = await rpc('turnamen_tonton', { tid: t.id });
+        if (!alive) return;
+        $('#tv-kosong').hidden = rows.length > 0;
+        $('#tv-list').replaceChildren(...rows.map(g => {
+          const b = document.createElement('button');
+          b.type = 'button'; b.className = 'bot';
+          b.textContent = `${g.putih} lawan ${g.hitam}`;
+          b.append(Object.assign(document.createElement('small'), { textContent: g.status === 'playing' ? 'Langsung' : g.result }));
+          b.setAttribute('aria-pressed', g.id === watch);
+          b.onclick = () => { watch = g.id; tonton(); };
+          return b;
+        }));
+        const game = rows.find(g => g.id === watch);
+        $('#tv').hidden = !game;
+        if (!game) return;
+        $('#tv-nama').textContent = `Hitam: ${game.hitam} | Putih: ${game.putih}${game.status === 'finished' ? ` | ${game.result}` : ''}`;
+        if (game.pgn !== chess.pgn()) chess.loadPgn(game.pgn);
+        board ||= createBoard($('#tv-board'), { game: chess, settings, engine: false, canMove: () => false, onMove() {} });
+        board.render();
+      } finally { sibuk = false; }
+    };
+    let detik = 0;
     function cancel(text) {
       searching = false;
       clearTimeout(seek);
@@ -104,7 +136,12 @@ export function turnamen({ $, settings }, id) {
     }
     clock();
     timer = setInterval(clock, 1000);
-    refresh = setInterval(() => { if (!document.hidden) standings().catch(() => {}); }, 20000);
+    refresh = setInterval(() => {
+      if (document.hidden) return;
+      tonton().catch(() => {});
+      if (++detik % 5 === 0) standings().catch(() => {});
+    }, 4000);
+    tonton().catch(() => {});
     await standings();
   }
   (id ? detail() : overview()).catch(gagal);

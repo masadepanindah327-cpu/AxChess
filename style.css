@@ -283,3 +283,40 @@ body[data-device=android] .tabs a[aria-current] svg{background:#ffffff1f;border-
 .loading{text-align:center}
 @keyframes loncat{50%{transform:translateY(-12px)}}
 #over[data-result=menang]::before{content:"";display:block;height:96px;background:url(assets/maskot.svg) center/contain no-repeat;animation:loncat .7s ease-in-out 4}
+
+/* Musim: Natal dan Tahun Baru */
+body[data-musim=natal]{background:radial-gradient(120% 60% at 50% 0,#3a1416,var(--bg) 70%) fixed}
+body[data-musim=baru]{background:radial-gradient(120% 60% at 50% 0,#141c3d,var(--bg) 70%) fixed}
+body[data-musim=natal] header{border-bottom:3px solid #c62f35}
+body[data-musim=baru] header{border-bottom:3px solid #e3b23c}
+body[data-musim=natal] .tile.main{background:linear-gradient(135deg,#f6e7c8,#d8f0cf)}
+body[data-musim=baru] .tile.main{background:linear-gradient(135deg,#fff0b0,#e3b23c)}
+body[data-musim=natal] #m-t stop:nth-child(1){stop-color:#ff6b6b}body[data-musim=natal] #m-t stop:nth-child(2){stop-color:#c62f35}body[data-musim=natal] #m-t stop:nth-child(3){stop-color:#7d171d}
+body[data-musim=baru] #m-t stop:nth-child(1){stop-color:#fff0b0}body[data-musim=baru] #m-t stop:nth-child(2){stop-color:#e3b23c}body[data-musim=baru] #m-t stop:nth-child(3){stop-color:#8f6a14}
+.musim-salam{margin:10px 0;padding:12px 14px;border-radius:12px;border:2px solid #e3b23c;background:var(--panel)}
+body[data-musim=natal] .musim-salam{border-color:#c62f35}
+.musim-salam b,.musim-salam small{display:block}.musim-salam small{color:var(--muted)}
+.salju{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:6}
+.salju i{position:absolute;top:-10px;border-radius:50%;background:#fff;animation:turun linear infinite}
+@keyframes turun{to{transform:translate(24px,105vh)}}
+.api{position:fixed;width:6px;height:6px;border-radius:50%;pointer-events:none;z-index:6}
+/* Toko, pohon, riwayat, reaksi */
+body[data-theme=galaksi]{--light:#b9b4e8;--dark:#2c2660}
+body[data-theme=sakura]{--light:#fdeef2;--dark:#d9849b}
+body[data-theme=lava]{--light:#ffd2a8;--dark:#8c2a16}
+body[data-theme=laut-dalam]{--light:#a9dbe0;--dark:#10495c}
+body[data-theme=pelangi]{--light:#fff3b0;--dark:#5a7fd6}
+.contoh{width:40px;height:40px;border-radius:8px;flex:none;background:conic-gradient(var(--a) 25%,var(--b) 0 50%,var(--a) 0 75%,var(--b) 0)}
+.contoh[data-papan=galaksi]{--a:#b9b4e8;--b:#2c2660}.contoh[data-papan=sakura]{--a:#fdeef2;--b:#d9849b}.contoh[data-papan=lava]{--a:#ffd2a8;--b:#8c2a16}.contoh[data-papan=laut-dalam]{--a:#a9dbe0;--b:#10495c}.contoh[data-papan=pelangi]{--a:#fff3b0;--b:#5a7fd6}
+.mission.barang{display:flex;align-items:center;gap:12px}.barang span:nth-child(2){flex:1}
+.koin{font-size:22px;font-weight:800;color:#ffd34d}
+.kebun{display:flex;justify-content:center;align-items:flex-end;gap:4px}
+.pohon{width:min(60vw,220px);height:auto;transform-origin:50% 100%}
+.tumbuh .pohon{animation:tumbuh .7s ease-out}
+@keyframes tumbuh{40%{transform:scale(1.12)}}
+.arsip.menang{border-left-color:#6cbc62}.arsip.kalah{border-left-color:#ff8a80}
+.arsip.menang b{color:#9fe08f}.arsip.kalah b{color:#ff8a80}
+.emotes{flex-wrap:wrap}.emotes button{flex:1 1 auto}
+.emote-pop{position:fixed;left:50%;top:76px;transform:translateX(-50%);z-index:20;margin:0;padding:10px 18px;border-radius:999px;background:#fff;color:#141414;font-weight:700;white-space:nowrap}
+.grafik{width:100%;height:auto;color:var(--light)}
+@media (prefers-reduced-motion:reduce){.salju,.api{display:none}}

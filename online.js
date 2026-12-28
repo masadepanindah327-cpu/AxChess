@@ -9,6 +9,9 @@ import { salin } from './extra.js';
 import { lencana } from './gelar.js';
 import { listen } from './realtime.js';
 
+export const EMOTE = ['👋 Halo', '👍 Bagus', '😮 Wah', '😅 Aduh', '🤝 GG'];
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
 export const call = async body => request('/functions/v1/game', { token: (await session())?.access_token, body: { ...body, device: device() } });
 
 export function online(tools, id) {
@@ -55,7 +58,10 @@ function room({ $, settings, mission }, id) {
   let row, me, uid, skew = 0, sending = false, shown = false, started = false, fails = 0, lastClaim = 0;
   $('#view').innerHTML = `<div class="clocks"><span id="opp"></span><span id="own"></span></div><p class="status loading" role="status">Menyambung...</p>
     <p class="room-code" id="room-code" hidden><small>Kode ruang</small><b></b></p><div id="board"></div>
-    <div class="row"><button id="copy">Salin tautan</button><button id="pgn">Salin PGN</button><button id="resign" disabled>Menyerah</button></div><ol class="moves"></ol>`;
+    <div class="row"><button id="copy">Salin tautan</button><button id="pgn">Salin PGN</button><button id="resign" disabled>Menyerah</button></div>
+    <div class="row emotes" id="emotes" role="group" aria-label="Kirim reaksi" hidden>${EMOTE.map((e, i) => `<button type="button" data-emote="${i}">${e}</button>`).join('')}</div>
+    <p class="emote-pop" id="emote-pop" role="status" hidden></p>
+    <div class="row" id="again-row" hidden><button type="button" id="rematch">Tanding ulang</button><button type="button" id="accept" hidden>Terima tanding ulang</button></div><ol class="moves"></ol>`;
   const board = createBoard($('#board'), { game: chess, settings, engine: false, taken: true, premoveColor: () => settings.premove && row?.status === 'playing' ? me : null, canMove: () => row?.status === 'playing' && !sending && chess.turn() === me, async onMove(from, to, promotion) {
     moveSound(chess, chess.move({ from, to, promotion }), settings);
     board.render();
@@ -84,6 +90,8 @@ function room({ $, settings, mission }, id) {
     board.flip(me === 'b');
     $('.moves').innerHTML = chess.history().map(m => `<li>${m}</li>`).join('');
     $('#resign').disabled = game.status !== 'playing';
+    $('#emotes').hidden = game.status === 'waiting';
+    $('#again-row').hidden = game.status !== 'finished' || !!game.tournament_id;
     const won = game.result === (me === 'w' ? '1-0' : '0-1');
     $('.status').textContent = game.status === 'waiting' ? 'Menunggu lawan. Kasih kode ini ke teman, atau kirim tautannya.'
       : game.status === 'finished' ? (game.result === '1/2-1/2' ? 'Remis.' : won ? 'Kamu menang!' : 'Kamu kalah.')
@@ -99,6 +107,25 @@ function room({ $, settings, mission }, id) {
     // Langkah antre dijalankan begitu langkah lawan masuk.
     if (changed && !sending && game.status === 'playing' && chess.turn() === me) board.runPremove();
     else if (game.status === 'finished') board.reset();
+  }
+
+  let popTimer, lastEmote = 0;
+  function pop(text) {
+    $('#emote-pop').textContent = text;
+    $('#emote-pop').hidden = false;
+    clearTimeout(popTimer);
+    popTimer = setTimeout(() => { if (alive) $('#emote-pop').hidden = true; }, 3000);
+  }
+  // Pesan dari lawan tidak dipercaya: hanya nomor reaksi dan id ruang yang bentuknya benar.
+  function kabar(data) {
+    if (!row) return;
+    if (data.emote !== undefined) {
+      if (settings.emote && EMOTE[data.emote] && Date.now() - lastEmote > 1200) { lastEmote = Date.now(); pop(`Lawan: ${EMOTE[data.emote]}`); }
+    } else if (data.rematch !== undefined) {
+      if (row.status !== 'finished' || !UUID.test(data.rematch)) return;
+      $('#accept').hidden = false;
+      $('#accept').onclick = () => { location.hash = `#/online/${data.rematch}`; };
+    } else if (row.status !== 'finished') refresh();
   }
 
   async function loadNames(game) {
@@ -164,7 +191,7 @@ function room({ $, settings, mission }, id) {
     try {
       // Hanya minta baris kalau memang sudah berubah.
       const changed = `&or=(ply.gt.${row.ply},status.neq.${row.status})`;
-      const rows = await request(`/rest/v1/games?id=eq.${encodeURIComponent(id)}&select=id,white_id,black_id,pgn,ply,status,result,white_ms,black_ms,last_move_at,white_device,black_device${changed}`, { token: (await session())?.access_token });
+      const rows = await request(`/rest/v1/games?id=eq.${encodeURIComponent(id)}&select=id,white_id,black_id,pgn,ply,status,result,white_ms,black_ms,last_move_at,white_device,black_device,minutes,tournament_id${changed}`, { token: (await session())?.access_token });
       if (rows[0] && !sending) apply(rows[0]);
       else if (fails > 3 && alive) apply(row);
       fails = 0;
@@ -185,7 +212,7 @@ function room({ $, settings, mission }, id) {
       clock = setInterval(times, 500);
       schedule();
       // Kabar langsung dari lawan. Isinya cuma "cek sekarang", data tetap diambil dari server.
-      live = listen(`game:${id}`, () => { if (row && row.status !== 'finished') refresh(); });
+      live = listen(`game:${id}`, kabar);
       live.ping();
     } catch (e) {
       if (!alive) return;
@@ -196,6 +223,22 @@ function room({ $, settings, mission }, id) {
     }
   }
   join();
+  document.querySelectorAll('[data-emote]').forEach(b => { b.onclick = () => {
+    const i = Number(b.dataset.emote);
+    live?.ping({ emote: i });
+    pop(`Kamu: ${EMOTE[i]}`);
+    document.querySelectorAll('[data-emote]').forEach(x => { x.disabled = true; });
+    setTimeout(() => document.querySelectorAll('[data-emote]').forEach(x => { x.disabled = false; }), 2000);
+  }; });
+  $('#rematch').onclick = async () => {
+    $('#rematch').disabled = true;
+    try {
+      const { game } = await call({ action: 'create', minutes: [3, 5, 10].includes(row.minutes) ? row.minutes : 5 });
+      if (!alive) return;
+      live?.ping({ rematch: game.id });
+      location.hash = `#/online/${game.id}`;
+    } catch (e) { if (alive) { $('.status').textContent = e.message; $('#rematch').disabled = false; } }
+  };
   $('#pgn').onclick = e => salin(chess.pgn(), e.target);
   $('#resign').onclick = () => { if (confirm('Yakin menyerah?')) send({ action: 'resign' }); };
   $('#copy').onclick = async e => {
