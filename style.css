@@ -398,3 +398,62 @@ header{animation:turun-kepala .45s ease-out backwards}
 .emote-pop:not([hidden]){animation:emote .5s cubic-bezier(.3,1.8,.5,1)}
 @keyframes emote{from{opacity:0;scale:.3}}
 details[open]>:not(summary){animation:kabar .3s ease-out}
+
+/* Maskot asisten: kenyal (gepeng-melar) dengan tumpuan di kaki */
+.asisten{display:flex;align-items:center;gap:10px;margin:8px 0}
+.badut{flex:none;width:92px;padding:0;border:0;background:none!important;min-height:0;cursor:pointer}
+.badut svg{display:block;width:100%;height:auto;overflow:visible}
+.balon{position:relative;margin:0;padding:10px 14px;border-radius:16px;background:#fff;color:#1b1b1b;font-weight:600}
+.balon::before{content:"";position:absolute;left:-7px;top:50%;margin-top:-7px;border:7px solid transparent;border-left:0;border-right-color:#fff}
+.balon.pop{animation:titik-muncul .4s cubic-bezier(.3,1.8,.5,1);transform-origin:left center}
+.badut .mata,.badut .mulut,.badut .h-air,.badut .h-tanya,.badut .h-zzz,.badut .h-bintang{display:none}
+.badut[data-mood=senang] :is(.m-girang,.w-lebar),.badut[data-mood=hebat] :is(.m-girang,.w-lebar,.h-bintang),.badut[data-mood=halo] :is(.m-buka,.w-lebar),.badut[data-mood=bangga] :is(.m-tutup,.w-senyum,.h-bintang),.badut[data-mood=putar] :is(.m-girang,.w-o),.badut[data-mood=gepeng] :is(.m-pusing,.w-datar),.badut[data-mood=kaget] :is(.m-bulat,.w-o),.badut[data-mood=panik] :is(.m-pusing,.w-o,.h-air),.badut[data-mood=sedih] :is(.m-buka,.w-sedih,.h-air),.badut[data-mood=bingung] :is(.m-buka,.w-datar,.h-tanya),.badut[data-mood=mikir] :is(.m-buka,.w-datar,.h-tanya),.badut[data-mood=tidur] :is(.m-tutup,.w-o,.h-zzz){display:inline}
+.a-badan{transform-origin:60px 126px;animation:as-napas 2.4s ease-in-out infinite}
+.a-kepala{transform-origin:60px 96px}.h-topi{transform-origin:60px 35px}
+.a-kiri{transform-origin:41px 94px}.a-kanan{transform-origin:79px 94px}
+.a-bayang{transform-origin:60px 127px}
+.badut .mata{transform-origin:60px 65px;animation:kedip 3.4s infinite}
+.badut:active .a-badan{animation:none;transform:scale(1.18,.78)}
+.badut[data-mood=senang] .a-badan{animation:as-boing .8s ease-out,as-napas 2.4s .8s ease-in-out infinite}
+.badut[data-mood=hebat] .a-badan{animation:as-loncat .75s cubic-bezier(.3,.6,.4,1) 3,as-napas 2.4s 2.25s ease-in-out infinite}
+.badut[data-mood=hebat] .h-topi{animation:as-topi .75s 3}
+.badut[data-mood=hebat] :is(.a-kiri,.a-kanan),.badut[data-mood=senang] :is(.a-kiri,.a-kanan){animation:as-tepuk .3s ease-in-out 6 alternate}
+.badut[data-mood=halo] .a-kanan{animation:as-dadah .35s ease-in-out 6 alternate}
+.badut[data-mood=halo] .a-badan{animation:as-boing .8s ease-out,as-napas 2.4s .8s ease-in-out infinite}
+.badut[data-mood=kaget] .a-badan{animation:as-kaget .7s cubic-bezier(.3,1.8,.5,1),as-napas 2.4s .7s ease-in-out infinite}
+.badut[data-mood=kaget] .h-topi{animation:as-topi .7s}
+.badut[data-mood=panik] .a-badan{animation:as-getar .12s linear 14,as-napas 1s 1.7s ease-in-out infinite}
+.badut[data-mood=panik] :is(.a-kiri,.a-kanan){animation:as-tepuk .12s linear 14 alternate}
+.badut[data-mood=sedih] .a-badan{animation:as-lemas .9s ease-out forwards}
+.badut[data-mood=bingung] .a-kepala,.badut[data-mood=mikir] .a-kepala{animation:as-miring 1.6s ease-in-out infinite}
+.badut[data-mood=mikir] .a-kanan{transform:translate(-12px,-13px)}
+.badut[data-mood=bangga] .a-badan{animation:as-busung 1.6s ease-in-out infinite}
+.badut[data-mood=tidur] .a-badan{animation:as-ngorok 3.2s ease-in-out infinite}
+.badut[data-mood=tidur] .mata{animation:none}
+.badut[data-mood=putar] .a-badan{transform-origin:60px 80px;animation:as-putar .9s cubic-bezier(.4,1.5,.5,1)}
+.badut[data-mood=gepeng] .a-badan{animation:as-gepeng 1.3s cubic-bezier(.3,1.6,.5,1),as-napas 2.4s 1.3s ease-in-out infinite}
+.badut .h-tanya{animation:as-tanya 1s ease-in-out infinite}
+.badut .h-zzz text{animation:as-zzz 2.4s linear infinite}.badut .h-zzz text+text{animation-delay:1.2s}
+.badut .h-bintang{transform-origin:60px 64px;animation:as-bintang .9s ease-in-out infinite}
+.badut .h-air{animation:as-air 1.1s ease-in infinite}
+@keyframes as-napas{50%{transform:scale(1.035,.965)}}
+@keyframes as-boing{20%{transform:scale(1.22,.76)}40%{transform:scale(.84,1.2) translateY(-8px)}60%{transform:scale(1.1,.9)}80%{transform:scale(.96,1.04)}}
+@keyframes as-loncat{15%{transform:scale(1.2,.78)}45%{transform:translateY(-26px) scale(.88,1.15)}70%{transform:scale(1.18,.82)}85%{transform:translateY(-4px) scale(.97,1.03)}}
+@keyframes as-topi{45%{transform:translateY(-14px) rotate(-14deg)}75%{transform:translateY(3px) rotate(5deg)}}
+@keyframes as-tepuk{to{transform:rotate(38deg) translateY(-7px)}}
+@keyframes as-dadah{from{transform:translate(6px,-20px) rotate(-10deg)}to{transform:translate(10px,-24px) rotate(30deg)}}
+@keyframes as-kaget{30%{transform:scale(.76,1.3) translateY(-10px)}60%{transform:scale(1.14,.88)}}
+@keyframes as-getar{25%{transform:translateX(-4px) rotate(-3deg)}75%{transform:translateX(4px) rotate(3deg)}}
+@keyframes as-lemas{40%{transform:scale(.94,1.05)}to{transform:scale(1.13,.84)}}
+@keyframes as-miring{25%{transform:rotate(-11deg)}75%{transform:rotate(11deg)}}
+@keyframes as-busung{50%{transform:scale(1.09,1.03)}}
+@keyframes as-ngorok{50%{transform:scale(1.11,.88)}}
+@keyframes as-putar{20%{transform:scale(1.15,.8)}to{transform:rotate(360deg)}}
+@keyframes as-gepeng{15%{transform:scale(1.5,.45)}45%{transform:scale(.7,1.35) translateY(-12px)}65%{transform:scale(1.18,.84)}82%{transform:scale(.93,1.07)}}
+@keyframes as-tanya{50%{transform:translateY(-6px)}}
+@keyframes as-zzz{from{opacity:0;transform:translate(-4px,8px)}30%{opacity:1}to{opacity:0;transform:translate(8px,-14px)}}
+@keyframes as-bintang{50%{transform:scale(1.14);opacity:.4}}
+@keyframes as-air{from{opacity:0;transform:translateY(-3px)}30%{opacity:1}to{opacity:0;transform:translateY(14px)}}
+body[data-musim=natal] .topi-warna stop:nth-child(1){stop-color:#ff6b6b}body[data-musim=natal] .topi-warna stop:nth-child(2){stop-color:#c62f35}body[data-musim=natal] .topi-warna stop:nth-child(3){stop-color:#7d171d}
+body[data-musim=baru] .topi-warna stop:nth-child(1){stop-color:#fff0b0}body[data-musim=baru] .topi-warna stop:nth-child(2){stop-color:#e3b23c}body[data-musim=baru] .topi-warna stop:nth-child(3){stop-color:#8f6a14}
+#asisten .badut{width:74px}#asisten .balon{font-size:14px}

@@ -2,6 +2,7 @@
 import { Chess } from './vendor/chess.js';
 import { createBoard } from './board.js';
 import { moveSound, play, confetti } from './fx.js';
+import { asisten } from './asisten.js';
 
 export const PER = 5000, SETS = 30;
 export const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
@@ -30,7 +31,7 @@ export function puzzles({ $, settings, load, save, mission }) {
     <div class="modes" role="group" aria-label="Mode puzzle"><button data-mode="harian">Harian</button><button data-mode="rating">Berating</button><button data-mode="rush">Rush</button><button data-mode="nyawa">3 Nyawa</button></div>
     <div class="pz-info"><b id="pz-title"></b><span id="pz-side"></span></div>
     <div class="meter" id="meter" hidden><i></i></div>
-    <p class="status" role="status">Memuat 5.000 puzzle hari ini...</p><div id="board"></div>
+    <p class="status" role="status">Memuat 5.000 puzzle hari ini...</p><div id="board"></div><div id="asisten"></div>
     <div class="row"><button id="hint">Petunjuk</button><button id="solve">Solusi</button><button id="prev">Sebelumnya</button><button id="next">Berikutnya</button></div>
     <label class="field" id="f-tema">Tema <select id="tema">${TEMA.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>
     <label class="field" id="f-no">Lompat ke nomor <input id="no" type="number" min="1" max="${PER}" inputmode="numeric"></label>`;
@@ -47,6 +48,7 @@ export function puzzles({ $, settings, load, save, mission }) {
     } else wrong(m);
   } });
 
+  const guru = asisten($('#asisten'));
   function answer() {
     if (!alive) return;
     moveSound(game, game.move(uci(line[at++])), settings);
@@ -104,6 +106,7 @@ export function puzzles({ $, settings, load, save, mission }) {
   function solved() {
     busy = true;
     combo = failed ? 0 : combo + 1;
+    guru.react(combo >= 3 ? 'brilliant' : 'benar', combo >= 3 ? `${combo} beruntun! Panas nih.` : undefined);
     play(combo >= 3 ? 'streak' : 'correct', settings);
     mission('puzzle');
     $('#board').classList.remove('good'); void $('#board').offsetWidth; $('#board').classList.add('good');
@@ -123,6 +126,7 @@ export function puzzles({ $, settings, load, save, mission }) {
     busy = true;
     combo = 0;
     play('wrong', settings);
+    guru.react('salah');
     $('#board').classList.remove('bad'); void $('#board').offsetWidth; $('#board').classList.add('bad');
     $('.status').textContent = `${m.san} belum tepat.`;
     if (mode === 'rating' && !failed) { rating = hasil(rating, current[2], 0); save('ax-rating', rating); }

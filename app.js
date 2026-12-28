@@ -18,11 +18,12 @@ import { opts, setBot, refreshAdmin } from './admin.js';
 import { device, symbol, PERANGKAT } from './device.js';
 import { BIDAK, PAPAN, APLIKASI, setPieces } from './themes.js';
 import { LESSONS, bots } from './data.js';
-import { musim, maskot, terapkanMusim, muatMusimServer, hitungMundur, SALAM } from './musim.js';
+import { musim, terapkanMusim, muatMusimServer, hitungMundur, SALAM } from './musim.js';
 import { tambahKoin, dompet, kado, TOKO } from './koin.js';
 import { simpanGame, riwayat, bacaTautan } from './arsip.js';
 import { peringkat } from './peringkat.js';
 import { hadiah } from './hadiah.js';
+import { asisten } from './asisten.js';
 
 const $ = s => document.querySelector(s);
 const load = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
@@ -132,7 +133,7 @@ const bindInstall = () => { if ($('#install')) $('#install').onclick = async () 
 function home() {
   const card = (href, type, title, text, id = '') => `<a class="card" href="${href}"><i class="ico">${piece({ color: 'w', type })}</i><span><b>${title}</b><small ${id && `id="${id}"`}>${text}</small></span></a>`;
   const daily = load('ax-daily', {}), done = daily.day === today() ? daily.done.length : 0;
-  $('#view').innerHTML = `<div class="hello"><img src="${maskot()}" alt="" width="64" height="72"><div><h1>Halo, <span id="nama"></span></h1><p>Mau main apa hari ini?</p></div></div>
+  $('#view').innerHTML = `<div class="hello"><div id="teman-main"></div><div><h1>Halo, <span id="nama"></span></h1><p>Mau main apa hari ini?</p></div></div>
     ${musim() ? `<p class="musim-salam"><b>${SALAM[musim()]}</b><small id="mundur">${musim() === 'baru' ? hitungMundur() : 'Salju turun di AxChess sampai 30 Desember.'}</small></p>` : ''}
     <a class="daily" href="#/puzzle"><div id="mini"></div><span><b>Puzzle hari ini</b><small>${done} dari ${PER} selesai, set baru besok</small><span class="meter"><i style="width:${done / PER * 100}%"></i></span></span></a>
     <p class="notice" id="notice" role="status" hidden></p>
@@ -151,6 +152,7 @@ function home() {
     ${installHtml()}
     <p class="muted made">made by Axac</p>`;
   bindInstall();
+  asisten($('#teman-main'), { diam: true });
   $('#nama').textContent = profile.name;
   const bonus = kado(musim());
   if (bonus) toast(`Kado ${musim() === 'natal' ? 'Natal' : 'Tahun Baru'}: +${bonus} koin`);
@@ -529,16 +531,21 @@ function review() {
       $('#retry').textContent = `Ulangi ${mistakes.length} kesalahan`;
       button.textContent = 'Ulas semua langkah';
       mission('review');
+      const salah = mistakes.length;
+      guru.react(salah ? 'mistake' : 'brilliant', salah ? `Selesai. Ada ${salah} langkah yang perlu kita ulang.` : 'Selesai. Tidak ada kesalahan besar, keren!');
     } catch { if (alive) button.textContent = 'Gagal. Tekan untuk ulang.'; }
     if (alive) button.disabled = false;
   }
-  $('#view').innerHTML = `<h1>Analisis</h1><div class="eval" aria-hidden="true"><div id="bar"></div><span id="num"></span></div>` + gameHtml('<button id="first">Awal</button><button id="prev">Mundur</button><button id="next">Maju</button><button id="end">Akhir</button>') + '<div class="row"><button id="all">Ulas semua langkah</button><button id="retry" hidden>Ulangi kesalahan</button></div><p id="why" role="status"></p><div id="summary"></div>' + importer;
+  $('#view').innerHTML = `<h1>Analisis</h1><div id="asisten"></div><div class="eval" aria-hidden="true"><div id="bar"></div><span id="num"></span></div>` + gameHtml('<button id="first">Awal</button><button id="prev">Mundur</button><button id="next">Maju</button><button id="end">Akhir</button>') + '<div class="row"><button id="all">Ulas semua langkah</button><button id="retry" hidden>Ulangi kesalahan</button></div><p id="why" role="status"></p><div id="summary"></div>' + importer;
   bind();
+  $('#view > .row').before($('#asisten')); // di bawah papan, supaya komentarnya kelihatan saat menekan Maju
+  const guru = asisten($('#asisten'));
   const board = createBoard($('#board'), { game, settings, taken: true, canMove: () => !!quiz, onMove(from, to, promotion) {
     const m = game.move({ from, to, promotion });
     moveSound(game, m, settings);
     board.render();
     const right = game.isCheckmate() || (from === quiz.best.from && to === quiz.best.to);
+    guru.react(right ? 'benar' : 'salah');
     $('.status').textContent = right ? `Benar, ${m.san} langkah terbaik.` : `${m.san} belum yang terbaik. Coba lagi.`;
     if (right) { quiz = null; return; }
     setTimeout(() => { if (alive && quiz) { game.undo(); board.reset(); } }, 700);
@@ -564,8 +571,9 @@ function review() {
     $('#prev').disabled = $('#first').disabled = !n;
     $('#next').disabled = $('#end').disabled = n === moves.length;
     $('.moves').innerHTML = moveList(full.history());
-    if (game.isGameOver()) { $('.status').textContent = `Langkah ${n}: ${result(game)}`; $('#num').textContent = ''; return; }
+    if (game.isGameOver()) { $('.status').textContent = `Langkah ${n}: ${result(game)}`; $('#num').textContent = ''; guru.react('bangga', 'Ini posisi akhirnya.'); return; }
     $('.status').textContent = `Langkah ${n}: menghitung...`;
+    guru.react('mikir');
     $('#why').textContent = '';
     try {
       const r = await evaluate(game.fen());
@@ -577,6 +585,7 @@ function review() {
       const text = type === 'mate' ? `${value > 0 ? 'Putih' : 'Hitam'} mat dalam ${Math.abs(value)}` : `nilai ${value > 0 ? '+' : ''}${(value / 100).toFixed(1)}`;
       $('.status').textContent = `Langkah ${n}${mark ? ` (${LENCANA[mark][1]})` : ''}: ${text}. Saran: ${r.from}-${r.to}`;
       $('#why').textContent = graded?.why || '';
+      guru.react(mark || 'halo', mark ? undefined : 'Tekan Maju, aku komentari tiap langkah.');
       $('#num').textContent = type === 'mate' ? `M${Math.abs(value)}` : (value / 100).toFixed(1);
       $('#bar').style.width = `${type === 'mate' ? (value > 0 ? 100 : 0) : Math.max(5, Math.min(95, 50 + value / 20))}%`;
       board.hint(r);
