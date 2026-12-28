@@ -51,6 +51,9 @@ export function createBoard(el, { game, canMove = () => true, onMove, settings, 
   let selected = null, flipped = false, hint = null, pre = null, badge = null, arrows = [], seen = game._history.length, from2 = null;
   let dropped = null, asking = null, typing = null;
   el.classList.add('board');
+  // Bidak berjatuhan sekali saat papan dibuka, bukan tiap langkah.
+  el.classList.add('baru-dibuka');
+  setTimeout(() => el.classList.remove('baru-dibuka'), 800);
 
   // 64 petak dibuat sekali. Tiap gambar ulang hanya menyentuh yang berubah, supaya ringan di HP lemah.
   const squares = Array.from({ length: 64 }, () => {

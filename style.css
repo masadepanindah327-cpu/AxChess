@@ -320,3 +320,81 @@ body[data-theme=pelangi]{--light:#fff3b0;--dark:#5a7fd6}
 .emote-pop{position:fixed;left:50%;top:76px;transform:translateX(-50%);z-index:20;margin:0;padding:10px 18px;border-radius:999px;background:#fff;color:#141414;font-weight:700;white-space:nowrap}
 .grafik{width:100%;height:auto;color:var(--light)}
 @media (prefers-reduced-motion:reduce){.salju,.api{display:none}}
+
+/* Animasi. Mati otomatis di Mode HP kentang dan "kurangi gerakan" (aturan di atas). */
+/* Masuk layar: kartu muncul bergiliran */
+#view .play-grid>*,#view .duo>*,#view .mission,#view .card,#list .bot,#tv-list .bot{animation:naik .42s cubic-bezier(.2,.8,.3,1.2) backwards}
+#view :is(.play-grid,.duo,#list,#toko,#arsip)>:nth-child(2),#view .standings tr:nth-child(2){animation-delay:.05s}
+#view :is(.play-grid,.duo,#list,#toko,#arsip)>:nth-child(3),#view .standings tr:nth-child(3){animation-delay:.1s}
+#view :is(.play-grid,.duo,#list,#toko,#arsip)>:nth-child(4),#view .standings tr:nth-child(4){animation-delay:.15s}
+#view :is(.duo,#list,#toko,#arsip)>:nth-child(5),#view .standings tr:nth-child(5){animation-delay:.2s}
+#view :is(.duo,#list,#toko,#arsip)>:nth-child(n+6),#view .standings tr:nth-child(n+6){animation-delay:.25s}
+#view .standings tbody tr{animation:geser .35s ease-out backwards}
+#view h1{animation:geser .4s cubic-bezier(.2,.8,.3,1.3) backwards}
+@keyframes naik{from{opacity:0;transform:translateY(18px) scale(.95)}}
+@keyframes geser{from{opacity:0;transform:translateX(-22px)}}
+header{animation:turun-kepala .45s ease-out backwards}
+.tabs{animation:naik-tab .45s ease-out backwards}
+@keyframes turun-kepala{from{transform:translateY(-100%)}}
+@keyframes naik-tab{from{translate:0 100%}}
+.brand img{transition:transform .5s cubic-bezier(.3,1.6,.5,1)}.brand:hover img,.brand:active img{transform:rotate(360deg)}
+
+/* Sentuhan */
+.card,.tile,.bot,button:not(.sq):not(#pill-button){transition:transform .16s cubic-bezier(.3,1.6,.5,1),background-color .2s,border-color .2s,box-shadow .2s}
+@media (hover:hover){.card:hover,.tile:hover,.bot:hover{transform:translateY(-3px);box-shadow:0 10px 22px rgb(0 0 0/.4)}.tile:hover svg,.card:hover .ico svg{animation:goyang .6s ease-in-out}}
+.tile:active svg,.card:active .ico svg{animation:goyang .5s ease-in-out}
+@keyframes goyang{25%{transform:rotate(-11deg) scale(1.08)}60%{transform:rotate(8deg) scale(1.08)}}
+
+/* Hiasan yang bergerak pelan */
+.tile.main{position:relative;overflow:hidden}
+.tile.main::after{content:"";position:absolute;top:-20%;bottom:-20%;width:28%;left:-45%;background:linear-gradient(90deg,transparent,rgb(255 255 255/.55),transparent);transform:skewX(-18deg);animation:kilau 4.5s ease-in-out infinite;pointer-events:none}
+@keyframes kilau{0%,60%{left:-45%}100%{left:140%}}
+.tile.main>svg{animation:melayang 3s ease-in-out infinite}
+.hello img,.kebun img{animation:melayang 2.8s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes melayang{50%{transform:translateY(-6px) rotate(3deg)}}
+.pohon{animation:ayun 4s ease-in-out infinite}
+@keyframes ayun{50%{transform:rotate(2deg)}}
+.tumbuh .pohon{animation:tumbuh .7s ease-out}
+.musim-salam{animation:napas-garis 2.4s ease-in-out infinite}
+@keyframes napas-garis{50%{box-shadow:0 0 18px rgb(227 178 60/.55)}}
+.koin{animation:koin 2.2s ease-in-out infinite;transform-origin:left center}
+@keyframes koin{50%{transform:scale(1.07)}}
+#view .card.baru{animation:napas-garis 1.6s ease-in-out infinite}
+.tabs a[aria-current] svg{animation:loncat-tab .45s cubic-bezier(.3,1.7,.5,1)}
+@keyframes loncat-tab{40%{transform:translateY(-7px) scale(1.2)}}
+.meter i{background-image:linear-gradient(90deg,transparent,rgb(255 255 255/.5),transparent);background-size:60px 100%;background-repeat:no-repeat;animation:alir 2s linear infinite}
+@keyframes alir{from{background-position:-60px 0}to{background-position:calc(100% + 60px) 0}}
+
+/* Papan */
+.board.baru-dibuka:not(#mini) .sq svg{animation:jatuh .45s cubic-bezier(.3,1.5,.5,1) backwards}
+.board.baru-dibuka:not(#mini) .sq:nth-child(8n+2) svg{animation-delay:.03s}.board.baru-dibuka:not(#mini) .sq:nth-child(8n+3) svg{animation-delay:.06s}
+.board.baru-dibuka:not(#mini) .sq:nth-child(8n+4) svg{animation-delay:.09s}.board.baru-dibuka:not(#mini) .sq:nth-child(8n+5) svg{animation-delay:.12s}
+.board.baru-dibuka:not(#mini) .sq:nth-child(8n+6) svg{animation-delay:.15s}.board.baru-dibuka:not(#mini) .sq:nth-child(8n+7) svg{animation-delay:.18s}
+.board.baru-dibuka:not(#mini) .sq:nth-child(8n) svg{animation-delay:.21s}
+@keyframes jatuh{from{opacity:0;transform:translateY(-60%) scale(.7)}}
+.board .sq.sel>svg{animation:angkat .9s ease-in-out infinite}
+@keyframes angkat{50%{transform:translateY(-7%) scale(1.07)}}
+.sq.to::after{animation:titik-muncul .25s cubic-bezier(.3,1.8,.5,1) backwards}
+@keyframes titik-muncul{from{transform:scale(0)}}
+.sq.pre{animation:kedip-antre 1s ease-in-out infinite}
+@keyframes kedip-antre{50%{filter:brightness(1.18)}}
+.arrows path{stroke-dasharray:140;animation:gambar .35s ease-out backwards}.arrows polygon{animation:titik-muncul .3s .2s backwards;transform-box:fill-box;transform-origin:center}
+@keyframes gambar{from{stroke-dashoffset:140}}
+.badge{animation:titik-muncul .4s cubic-bezier(.3,2,.5,1) backwards}
+
+/* Teks, dialog, dan pemberitahuan */
+.status:not(:empty){animation:kabar .3s ease-out}
+@keyframes kabar{from{opacity:.2;transform:translateY(5px)}}
+.moves li:last-child{animation:geser .3s ease-out}
+.clocks span.turn{animation:giliran 1.4s ease-in-out infinite}
+@keyframes giliran{50%{box-shadow:0 0 14px var(--light)}}
+#promo[open]{animation:muncul .3s cubic-bezier(.2,1.5,.4,1)}
+#promo[open] button{animation:naik .35s backwards}#promo[open] button:nth-child(2){animation-delay:.05s}#promo[open] button:nth-child(3){animation-delay:.1s}#promo[open] button:nth-child(4){animation-delay:.15s}
+#over[open] h2{animation:judul .6s cubic-bezier(.2,1.8,.4,1) .15s backwards}
+@keyframes judul{from{opacity:0;transform:scale(2.2) rotate(-8deg)}}
+.toast{animation:toast .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes toast{from{opacity:0;transform:translateY(60px)}}
+.confirm{animation:naik .25s ease-out}
+.emote-pop:not([hidden]){animation:emote .5s cubic-bezier(.3,1.8,.5,1)}
+@keyframes emote{from{opacity:0;scale:.3}}
+details[open]>:not(summary){animation:kabar .3s ease-out}
