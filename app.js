@@ -2,7 +2,8 @@ import { Chess } from './vendor/chess.js';
 import { createBoard, piece } from './board.js';
 import { botMove, analyse } from './engine.js';
 import { openings, openingName, bookMove } from './openings.js';
-import { play, moveSound, confetti } from './fx.js';
+import { play, moveSound, confetti, suasana, siapkanSuara, SUASANA_SUARA } from './fx.js';
+import { unduhan } from './offline.js';
 import { LENCANA, classify, accuracy, points } from './review.js';
 import { track, summary } from './missions.js';
 import { BAWAAN, songs, addSong, removeSong, startMusic, stopMusic, setVolume, isPlaying } from './music.js';
@@ -31,7 +32,7 @@ const $ = s => document.querySelector(s);
 const load = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
 const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* diblokir */ } };
 
-const settings = { theme: 'kayu', bidak: 'klasik', app: 'gelap', anim: 'medium', voice: 'kayu', premove: true, music: false, volume: 0.4, sound: true, dots: true, coords: true, confirm: false, vibrate: true, size: 'normal', hp: 'sedang', musim: true, emote: true, ...load('ax-settings', {}) };
+const settings = { theme: 'kayu', bidak: 'klasik', app: 'gelap', anim: 'medium', voice: 'kayu', premove: true, music: false, volume: 0.4, sound: true, sfx: 0.9, tap: true, ambien: '', ambienVol: 0.5, dots: true, coords: true, confirm: false, vibrate: true, size: 'normal', hp: 'sedang', musim: true, emote: true, ...load('ax-settings', {}) };
 const profile = { name: 'Tamu', menang: 0, kalah: 0, remis: 0, ...load('ax-profile', {}) };
 for (const k of ['menang', 'kalah', 'remis']) profile[k] = Math.max(0, Math.trunc(Number(profile[k])) || 0);
 profile.name = String(profile.name).slice(0, 20);
@@ -104,6 +105,17 @@ function toggleMusic(on) {
 }
 $('#music').onclick = () => toggleMusic(!settings.music);
 // Browser baru mengizinkan suara setelah layar disentuh.
+// Suara suasana dan rekaman efek baru boleh jalan setelah sentuhan pertama.
+let disentuh = false;
+addEventListener('pointerdown', () => {
+  if (disentuh) return;
+  disentuh = true;
+  siapkanSuara(settings);
+  suasana(settings.ambien, settings.ambienVol);
+}, true);
+addEventListener('click', e => {
+  if (settings.tap && e.target.closest?.('button, a, select, input[type=checkbox]') && !e.target.closest('.sq, .koor, #board')) play('tap', settings);
+}, true);
 addEventListener('pointerdown', e => { if (settings.music && !isPlaying() && !e.target.closest?.('#music')) startMusic(); });
 
 // Catat misi dan beri tahu kalau selesai.
@@ -657,13 +669,19 @@ function setelan() {
     ${select('theme', 'Warna papan', [...PAPAN, ...TOKO.filter(([v]) => dompet().punya.includes(v)).map(([v, t]) => [v, t.replace('Papan ', '')])])}
     ${select('app', 'Warna aplikasi', APLIKASI)}
     ${select('anim', 'Animasi bidak', [['none', 'Tanpa'], ['slow', 'Lambat'], ['medium', 'Sedang'], ['fast', 'Cepat'], ['arcade', 'Arcade']])}
-    ${select('voice', 'Tema suara', [['kayu', 'Kayu'], ['kaca', 'Kaca'], ['logam', 'Logam'], ['lucu', 'Lucu']])}
+    ${select('voice', 'Tema suara', [['kayu', 'ASMR kayu'], ['kaca', 'Kaca'], ['logam', 'Logam'], ['lucu', 'Lucu']])}
     ${select('hp', 'Mode HP', [['kentang', 'Kentang'], ['sedang', 'Sedang'], ['tinggi', 'Tinggi']])}
     ${select('size', 'Ukuran papan', [['kecil', 'Kecil'], ['normal', 'Normal'], ['besar', 'Besar']])}
     ${check('confirm', 'Konfirmasi langkah (anti salah pencet)')}
     ${check('vibrate', 'Getar tiap langkah (HP Android)')}
     ${check('sound', 'Suara')}${check('premove', 'Langkah antre (premove)')}${check('dots', 'Titik langkah legal')}${check('coords', 'Huruf dan angka papan')}${check('musim', 'Tema Natal dan Tahun Baru')}${check('emote', 'Reaksi lawan di mabar')}
     <p class="muted">Di komputer: klik kanan dan seret untuk panah (Shift hijau, Ctrl merah, Alt biru). Ketik langkah di kotak samping papan. Panah kiri/kanan atau roda mouse untuk mundur dan maju. Esc atau klik kanan saat menyeret untuk batal. Tekan F untuk menggebrak papan, T untuk melempar bidak di bawah kursor.</p>
+    <h2>Suara</h2>
+    <label class="field">Volume efek <input type="range" id="sfx" min="0" max="1" step="0.05"></label>
+    ${check('tap', 'Bunyi saat menekan tombol')}
+    ${select('ambien', 'Suara suasana', SUASANA_SUARA)}
+    <label class="field">Volume suasana <input type="range" id="ambien-vol" min="0" max="1" step="0.05"></label>
+    <div id="unduhan"></div>
     <h2>Musik</h2>
     <label class="field">Volume musik <input type="range" id="vol" min="0" max="1" step="0.05"></label>
     <label class="field">Tambah MP3 <input type="file" id="mp3" accept="audio/*" multiple></label>
@@ -686,6 +704,11 @@ function setelan() {
       }));
     } catch { $('#msg').textContent = 'Browser ini memblokir penyimpanan, lagu tidak bisa disimpan.'; }
   };
+  $('#sfx').value = settings.sfx;
+  $('#sfx').onchange = e => { settings.sfx = Number(e.target.value); save('ax-settings', settings); play('move', settings); };
+  $('#ambien-vol').value = settings.ambienVol;
+  $('#ambien-vol').oninput = e => { settings.ambienVol = Number(e.target.value); save('ax-settings', settings); suasana(settings.ambien, settings.ambienVol); };
+  unduhan($('#unduhan'));
   $('#vol').value = settings.volume;
   $('#vol').oninput = e => { settings.volume = Number(e.target.value); setVolume(settings.volume); save('ax-settings', settings); };
   $('#mp3').onchange = async e => {
@@ -702,7 +725,7 @@ function setelan() {
   document.querySelectorAll('[data-key]').forEach(el => {
     const key = el.dataset.key;
     if (el.type === 'checkbox') el.checked = settings[key]; else el.value = settings[key];
-    el.onchange = () => { settings[key] = el.type === 'checkbox' ? el.checked : el.value; save('ax-settings', settings); applySettings(); if (key === 'voice') play('capture', settings); if (key === 'bidak') setPieces(settings.bidak); };
+    el.onchange = () => { settings[key] = el.type === 'checkbox' ? el.checked : el.value; save('ax-settings', settings); applySettings(); if (key === 'voice') play('capture', settings); if (key === 'ambien') suasana(settings.ambien, settings.ambienVol); if (key === 'bidak') setPieces(settings.bidak); };
   });
 }
 

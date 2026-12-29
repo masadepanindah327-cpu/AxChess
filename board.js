@@ -1,4 +1,4 @@
-import { calm } from './fx.js';
+import { calm, play } from './fx.js';
 
 const LAMA = { none: 0, slow: 450, medium: 250, fast: 120, arcade: 380 };
 const WARNA = e => e.shiftKey ? '#2e9e44' : e.ctrlKey ? '#d33a2c' : e.altKey ? '#1f6fe0' : '#e8920c';
@@ -281,6 +281,7 @@ export function createBoard(el, { game, canMove = () => true, onMove, settings, 
     const was = selected === from, size = sq.getBoundingClientRect().width;
     selected = from;
     render();
+    if (!was) play('select', settings);
     let ghost, over;
     const light = sq2 => { over?.classList.remove('over'); over = sq2; over?.classList.add('over'); };
     const under = ev => { const s = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.sq'); return s && el.contains(s) ? s : null; };

@@ -483,3 +483,5 @@ body[data-musim=baru] .topi-warna stop:nth-child(1){stop-color:#fff0b0}body[data
 #asisten .badut{width:74px}#asisten .balon{font-size:14px}
 /* HP sangat sempit: tiga tombol di atas, jadi cukup logo saja supaya nama tidak terpotong */
 @media (max-width:359px){header:has(#focus:not([hidden])) .brand span{display:none}}
+#unduhan{margin:10px 0}#unduhan progress{width:100%}#unduhan button{width:100%}
+#sfx,#ambien-vol{flex:1;max-width:200px}

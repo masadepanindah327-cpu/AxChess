@@ -1,5 +1,62 @@
-// Suara dan efek. Semua dibuat di browser, tanpa berkas tambahan.
+// Suara dan efek. Rekaman di assets/suara dibuat sendiri (tools/buat_suara.py);
+// tema selain ASMR dan cadangan saat rekaman belum termuat dibuat langsung di browser.
 let ctx, noise;
+const VARIASI = { move: 4, capture: 3 };
+export const EFEK = ['move1', 'move2', 'move3', 'move4', 'capture1', 'capture2', 'capture3', 'castle', 'check', 'promote', 'start', 'win', 'lose', 'draw', 'select', 'tap', 'tick', 'correct', 'streak', 'wrong', 'illegal'];
+export const SUASANA_SUARA = [['', 'Mati'], ['hujan', 'Hujan'], ['perapian', 'Perapian'], ['malam', 'Malam berjangkrik'], ['ombak', 'Ombak pantai']];
+const rekaman = new Map(); // nama -> Promise, lalu AudioBuffer
+let ambien = { nama: '', node: null, gain: null };
+
+function audio() {
+  ctx ||= new AudioContext();
+  if (ctx.state === 'suspended' && !document.hidden) ctx.resume();
+  return ctx;
+}
+function muat(nama) {
+  if (!rekaman.has(nama)) rekaman.set(nama, fetch(`assets/suara/${nama}.mp3`)
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+    .then(data => audio().decodeAudioData(data))
+    .then(buffer => { rekaman.set(nama, buffer); return buffer; })
+    .catch(() => { rekaman.delete(nama); return null; }));
+  return Promise.resolve(rekaman.get(nama));
+}
+// Dipanggil setelah sentuhan pertama supaya langkah pertama sudah berbunyi rekaman.
+export const siapkanSuara = settings => { if (settings.sound) EFEK.forEach(muat); };
+
+function putar(nama, keras) {
+  const buffer = rekaman.get(nama);
+  if (!(buffer instanceof AudioBuffer)) { muat(nama); return false; }
+  const s = ctx.createBufferSource(), g = ctx.createGain();
+  s.buffer = buffer;
+  s.playbackRate.value = .97 + Math.random() * .06; // tiap ketukan sedikit beda
+  g.gain.value = keras;
+  s.connect(g).connect(ctx.destination);
+  s.start();
+  return true;
+}
+
+// Suara suasana yang berulang tanpa putus. Hanya satu yang disimpan di memori.
+export async function suasana(nama, volume) {
+  if (nama === ambien.nama) { if (ambien.gain) ambien.gain.gain.value = volume; return; }
+  ambien.node?.stop();
+  if (ambien.nama) rekaman.delete(ambien.nama);
+  ambien = { nama, node: null, gain: null, volume };
+  const ini = ambien;
+  if (!nama) return;
+  const buffer = await muat(nama);
+  if (ambien !== ini || !buffer) { if (ambien === ini) ambien.nama = ''; return; }
+  const node = ctx.createBufferSource(), gain = ctx.createGain();
+  node.buffer = buffer;
+  node.loop = true;
+  // Lewati jeda kosong bawaan MP3 di awal dan akhir.
+  node.loopStart = .06; node.loopEnd = buffer.duration - .06;
+  gain.gain.setValueAtTime(0, ctx.currentTime);
+  gain.gain.linearRampToValueAtTime(ini.volume, ctx.currentTime + 1.5);
+  node.connect(gain).connect(ctx.destination);
+  node.start();
+  ambien.node = node; ambien.gain = gain;
+}
+globalThis.document?.addEventListener('visibilitychange', () => { if (ctx) document.hidden ? ctx.suspend() : ctx.resume(); });
 const TEMA = { kayu: ['triangle', 1, 900], kaca: ['sine', 2.6, 3200], logam: ['square', 1.7, 2200], lucu: ['sawtooth', 2.2, 1500] };
 // Nada: [frekuensi, mulai, lama, frekuensi akhir]. Ketuk: [mulai, keras].
 const BUNYI = {
@@ -19,9 +76,13 @@ const BUNYI = {
   illegal: { nada: [[110, 0, .1, 90]] },
 };
 export function play(name, settings) {
-  if (!settings.sound || !BUNYI[name]) return;
-  ctx ||= new AudioContext();
-  if (ctx.state === 'suspended') ctx.resume();
+  if (!settings.sound) return;
+  audio();
+  const keras = settings.sfx ?? .9;
+  // Bunyi pegang bidak dan tombol selalu rekaman; yang lain ikut tema suara.
+  if (name === 'select' || name === 'tap') { putar(name, keras); return; }
+  if (!BUNYI[name]) return;
+  if ((settings.voice || 'kayu') === 'kayu' && putar(VARIASI[name] ? name + (1 + Math.random() * VARIASI[name] | 0) : name, keras)) return;
   const [type, pitch, tone] = TEMA[settings.voice] || TEMA.kayu;
   const { nada = [], ketuk = [] } = BUNYI[name];
   for (const [f, at, len, end] of nada) {
