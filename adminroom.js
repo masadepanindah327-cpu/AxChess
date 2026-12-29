@@ -2,7 +2,8 @@
 import { isAdmin, adminRpc } from './auth.js';
 import { list, tahap } from './tournaments.js';
 import { play, confetti } from './fx.js';
-import { piece } from './board.js';
+import { piece, createBoard } from './board.js';
+import { Chess } from './vendor/chess.js';
 import { PERANGKAT, device } from './device.js';
 import { BIDAK, setPieces } from './themes.js';
 import { GELAR, lencana } from './gelar.js';
@@ -13,8 +14,17 @@ const ANGKA = { akun_google: 'Akun Google', akun_tamu: 'Akun tamu', game_total: 
 const MUSIM = [['auto', 'Ikut tanggal'], ['natal', 'Natal'], ['baru', 'Tahun Baru'], ['mati', 'Tanpa tema']];
 
 const UJI = ['move', 'capture', 'check', 'castle', 'promote', 'start', 'win', 'lose', 'draw', 'tick', 'correct', 'wrong', 'streak', 'illegal'];
-const BARU = ['Tema Natal dan Tahun Baru', 'Tanding ulang, reaksi, riwayat game, tautan putar ulang', 'Peringkat, grafik Elo, pohon streak, toko, nonton turnamen', 'Lencana gelar, maskot loading, tampilan baru', 'Teman: cari, tambah, dan tantang', 'Mabar pakai kode ruang', 'Seret bidak di komputer diperbaiki, ketik langkah, ukuran papan', 'Konfirmasi langkah, mode fokus, getar, salin PGN', 'Turnamen buatan admin dengan hadiah', 'Set bidak, warna papan, dan warna aplikasi baru', 'Tampilan khusus per perangkat', '5.000 puzzle Lichess per hari'];
+const BARU = ['Room admin baru: laporan, pemain, game berjalan, grafik', 'Petualangan, latihan skakmat dan koordinat', 'Suara ASMR, pemutar melayang, paket offline', 'Tema Natal dan Tahun Baru', 'Tanding ulang, reaksi, riwayat game, tautan putar ulang', 'Peringkat, grafik Elo, pohon streak, toko, nonton turnamen', 'Lencana gelar, maskot loading, tampilan baru', 'Teman: cari, tambah, dan tantang', 'Mabar pakai kode ruang', 'Seret bidak di komputer diperbaiki, ketik langkah, ukuran papan', 'Konfirmasi langkah, mode fokus, getar, salin PGN', 'Turnamen buatan admin dengan hadiah', 'Set bidak, warna papan, dan warna aplikasi baru', 'Tampilan khusus per perangkat', '5.000 puzzle Lichess per hari'];
 const local = value => { const d = new Date(value - value.getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); };
+
+const TAB = [['ringkasan', 'Ringkasan'], ['pemain', 'Pemain'], ['game', 'Game'], ['turnamen', 'Turnamen'], ['lainnya', 'Lainnya']];
+const lalu = iso => {
+  const menit = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000));
+  return menit < 60 ? `${menit} menit lalu` : menit < 1440 ? `${Math.round(menit / 60)} jam lalu` : `${Math.round(menit / 1440)} hari lalu`;
+};
+// Nama dan alasan berasal dari pemain: selalu dipasang sebagai teks, bukan HTML.
+const buat = (tag, teks, kelas) => Object.assign(document.createElement(tag), { textContent: teks, className: kelas || '' });
+const tombol = (teks, aksi, kelas) => Object.assign(buat('button', teks, kelas), { type: 'button', onclick: aksi });
 
 export function adminRoom({ $, settings, applySettings }) {
   let alive = true;
@@ -26,13 +36,28 @@ export function adminRoom({ $, settings, applySettings }) {
   });
 
   function build() {
-    $('#view').innerHTML = `<h1>Room admin</h1><p class="status" role="status"></p>
-      <details open><summary>Statistik server</summary><dl class="stats" id="angka"></dl><div class="row"><button id="hitung">Segarkan</button></div></details>
-      <details><summary>Tema musiman</summary>
+    $('#view').innerHTML = `<h1>Room admin</h1>
+      <div class="adm-tab" role="tablist">${TAB.map(([v, t]) => `<button type="button" role="tab" data-tab="${v}">${t}<b hidden></b></button>`).join('')}</div>
+      <p class="status" role="status"></p>
+      <section data-isi="ringkasan"><dl class="stats" id="angka"></dl>
+        <h2>14 hari terakhir</h2><div id="grafik"></div>
+        <div class="row"><button id="hitung">Segarkan</button></div></section>
+      <section data-isi="pemain" hidden>
+        <h2>Laporan</h2><ul class="adm-list" id="laporan"></ul>
+        <h2>Pemain</h2>
+        <form class="search-form" id="cari-form"><input id="cari" maxlength="20" placeholder="Cari nama" aria-label="Cari nama" autocomplete="off"><button>Cari</button></form>
+        <label class="field">Urutkan <select id="urut"><option value="baru">Terbaru daftar</option><option value="elo">Elo tertinggi</option><option value="blokir">Diblokir dulu</option></select></label>
+        <ul class="adm-list" id="pemain"></ul></section>
+      <section data-isi="game" hidden><h2>Sedang dimainkan</h2><ul class="adm-list" id="jalan"></ul>
+        <div class="row"><button id="jalan-segar">Segarkan</button><button id="bersih">Bersihkan ruang basi</button></div></section>
+      <section data-isi="lainnya" hidden>
+      <details open><summary>Tema musiman</summary>
         <label class="field">Untuk semua orang <select id="musim-semua">${MUSIM.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>
         <label class="field">Coba di HP ini saja <select id="musim-uji"><option value="">Ikut server</option>${MUSIM.slice(1).map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>
         <div class="row"><button id="api">Kembang api</button></div></details>
       <details><summary>Koin (perangkat ini)</summary><p id="koin-admin"></p><div class="row"><button id="koin-tambah">Tambah 500 koin</button></div></details>
+      </section>
+      <section data-isi="turnamen" hidden>
       <details open><summary>Buat turnamen</summary>
         <label class="field">Nama <input id="t-name" maxlength="60" placeholder="Piala AxChess"></label>
         <label class="field">Hadiah <input id="t-prize" maxlength="200" placeholder="Gelar AxFM"></label>
@@ -44,6 +69,8 @@ export function adminRoom({ $, settings, applySettings }) {
       <details><summary>Pengumuman di beranda</summary>
         <textarea id="notice" maxlength="300" rows="3" aria-label="Isi pengumuman"></textarea>
         <div class="row"><button id="announce">Tayangkan</button><button id="unannounce">Hapus pengumuman</button></div></details>
+      </section>
+      <section data-isi="lainnya" hidden>
       <details><summary>Tes suara dan efek</summary>
         <div class="grid">${UJI.map(n => `<button data-sound="${n}">${n}</button>`).join('')}</div>
         <div class="row"><button id="party">Konfeti</button><button id="dialog">Dialog menang</button></div></details>
@@ -54,7 +81,7 @@ export function adminRoom({ $, settings, applySettings }) {
         <label class="field">Menyamar sebagai <select id="fake"><option value="">Asli</option>${Object.entries(PERANGKAT).map(([v, [t]]) => `<option value="${v}">${t}</option>`).join('')}</select></label>
         <p class="muted">Sekarang: ${PERANGKAT[device()][0]}. Hanya berlaku di HP ini.</p></details>
       <details><summary>Update terbaru</summary><ul>${BARU.map(x => `<li>${x}</li>`).join('')}</ul>
-        <div class="row"><button id="wipe">Bersihkan cache dan muat ulang</button></div></details>`;
+        <div class="row"><button id="wipe">Bersihkan cache dan muat ulang</button></div></details></section>`;
     const say = text => { $('.status').textContent = text; window.scrollTo(0, 0); };
     const run = async (fn, args, done) => {
       try { await adminRpc(fn, args); say('Selesai.'); done?.(); }
@@ -100,8 +127,111 @@ export function adminRoom({ $, settings, applySettings }) {
         return box;
       }));
     };
-    $('#hitung').onclick = () => statistik().catch(e => say(e.message));
-    statistik().catch(e => say(e.message));
+    const gagal = e => { if (alive) say(e.message); };
+    const tanda = (tab, n) => { const b = $(`[data-tab="${tab}"] b`); if (!b) return; b.textContent = n; b.hidden = !n; };
+    const isiDaftar = (el, baris, kosong) => el.replaceChildren(...(baris.length ? baris : [buat('li', kosong, 'muted')]));
+
+    const grafik = async () => {
+      const hari = await adminRpc('admin_grafik', {});
+      if (!alive || !Array.isArray(hari)) return;
+      const puncak = Math.max(1, ...hari.flatMap(h => [h.game, h.akun]));
+      $('#grafik').replaceChildren(...[['game', 'Game'], ['akun', 'Akun baru']].map(([kunci, judul]) => {
+        const kotak = document.createElement('div');
+        kotak.className = 'grafik';
+        const batang = document.createElement('div');
+        batang.append(...hari.map(h => {
+          const i = document.createElement('i');
+          i.style.height = `${Math.max(2, h[kunci] / puncak * 100)}%`;
+          i.title = `${h.hari}: ${h[kunci]}`;
+          return i;
+        }));
+        kotak.append(buat('small', `${judul}: ${hari.reduce((t, h) => t + h[kunci], 0)}, hari ini ${hari.at(-1)?.[kunci] ?? 0}`), batang);
+        return kotak;
+      }));
+    };
+
+    const aksi = async (fn, args, sesudah) => {
+      try { await adminRpc(fn, args); say('Selesai.'); await sesudah?.(); }
+      catch (e) { gagal(e); }
+    };
+    const laporan = async () => {
+      const rows = await adminRpc('admin_laporan', {});
+      if (!alive || !Array.isArray(rows)) return;
+      tanda('pemain', rows.length);
+      isiDaftar($('#laporan'), rows.map(r => {
+        const li = document.createElement('li'), baris = buat('div', '', 'row');
+        li.append(buat('b', `${r.terlapor}${r.blocked ? ' (diblokir)' : ''}`), buat('small', `Dilaporkan ${r.pelapor}, ${lalu(r.dibuat)}`), buat('p', r.alasan));
+        baris.append(
+          tombol(r.blocked ? 'Buka blokir' : 'Blokir', () => { if (r.blocked || confirm(`Blokir ${r.terlapor} dari mabar?`)) aksi('admin_blokir', { nama: r.terlapor, blokir: !r.blocked }, () => Promise.all([laporan(), pemain()])); }),
+          tombol('Abaikan laporan', () => aksi('admin_laporan_tutup', { nomor: r.id }, laporan)));
+        li.append(baris);
+        return li;
+      }), 'Tidak ada laporan.');
+    };
+
+    const pemain = async () => {
+      const rows = await adminRpc('admin_pemain', { urut: $('#urut').value, q: $('#cari').value.trim() });
+      if (!alive || !Array.isArray(rows)) return;
+      isiDaftar($('#pemain'), rows.map(p => {
+        const li = document.createElement('li'), d = document.createElement('details'), s = document.createElement('summary');
+        s.append(buat('b', p.username), buat('small', [`Elo ${p.elo}`, p.tamu && 'tamu', p.blocked && 'diblokir', p.laporan && `${p.laporan} laporan`].filter(Boolean).join(' · ')));
+        if (p.title) s.insertAdjacentHTML('afterbegin', lencana(p.title));
+        const elo = Object.assign(document.createElement('input'), { type: 'number', min: 0, max: 4000, value: p.elo });
+        const gelar = document.createElement('select');
+        gelar.append(...['', 'AxFM', 'AxIM', 'AxGM', 'FM', 'IM', 'GM'].map(t => new Option(t || 'Tanpa gelar', t)));
+        gelar.value = p.title || '';
+        const nama = Object.assign(document.createElement('input'), { type: 'text', maxLength: 20, placeholder: 'Nama baru' });
+        const label = (teks, el) => { const l = buat('label', teks, 'field'); l.append(el); return l; };
+        const baris = buat('div', '', 'row');
+        baris.append(
+          tombol('Simpan Elo dan gelar', () => aksi('admin_atur', { nama: p.username, elo_baru: elo.value === '' ? null : Number(elo.value), gelar: gelar.value }, pemain)),
+          tombol('Ganti nama', () => { if (nama.value.trim()) aksi('admin_ganti_nama', { nama: p.username, baru: nama.value.trim() }, pemain); }),
+          tombol(p.blocked ? 'Buka blokir' : 'Blokir', () => { if (p.blocked || confirm(`Blokir ${p.username} dari mabar?`)) aksi('admin_blokir', { nama: p.username, blokir: !p.blocked }, pemain); }));
+        d.append(s, buat('small', `Daftar ${lalu(p.dibuat)}, ${p.main} game selesai`), label('Elo', elo), label('Gelar', gelar), label('Nama', nama), buat('small', 'FM, IM, GM hanya untuk gelar yang terbukti di FIDE.', 'muted'), baris);
+        li.append(d);
+        return li;
+      }), 'Tidak ada pemain.');
+    };
+
+    const jalan = async () => {
+      const rows = await adminRpc('admin_game_jalan', {});
+      if (!alive || !Array.isArray(rows)) return;
+      isiDaftar($('#jalan'), rows.map(g => {
+        const li = document.createElement('li'), baris = buat('div', '', 'row'), papan = document.createElement('div');
+        li.append(buat('b', `${g.putih || '?'} lawan ${g.hitam || '?'}`), buat('small', `${g.ply} langkah, ${g.terakhir ? lalu(g.terakhir) : 'belum jalan'}${g.turnamen ? ', turnamen' : ''}`), papan);
+        baris.append(
+          tombol('Lihat papan', () => {
+            if (papan.firstChild) return papan.replaceChildren();
+            const game = new Chess();
+            try { game.loadPgn(g.pgn); } catch { /* kosong */ }
+            createBoard(papan, { game, settings: { ...settings, coords: false }, canMove: () => false, onMove() {} }).render();
+          }),
+          tombol('Hentikan (remis)', () => { if (confirm(`Hentikan game ${g.putih} lawan ${g.hitam}? Hasilnya remis, Elo tidak berubah, dan tidak bisa dibatalkan.`)) aksi('admin_game_hentikan', { gid: g.id }, jalan); }));
+        li.append(baris);
+        return li;
+      }), 'Tidak ada game yang berjalan.');
+    };
+
+    const buka = tab => {
+      document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
+      document.querySelectorAll('[data-isi]').forEach(x => { x.hidden = x.dataset.isi !== tab; });
+      if (tab === 'game') jalan().catch(gagal);
+      if (tab === 'pemain') { laporan().catch(gagal); pemain().catch(gagal); }
+    };
+    document.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => { $('.status').textContent = ''; buka(b.dataset.tab); }; });
+    $('#cari-form').onsubmit = e => { e.preventDefault(); pemain().catch(gagal); };
+    $('#urut').onchange = () => pemain().catch(gagal);
+    $('#jalan-segar').onclick = () => jalan().catch(gagal);
+    $('#bersih').onclick = async () => {
+      if (!confirm('Hapus ruang yang sudah menunggu lawan lebih dari 1 jam?')) return;
+      try { say(`${await adminRpc('admin_bersihkan', {})} ruang basi dihapus.`); } catch (e) { gagal(e); }
+    };
+    $('#hitung').onclick = () => { statistik().catch(gagal); grafik().catch(gagal); };
+    statistik().catch(gagal);
+    grafik().catch(gagal);
+    laporan().catch(gagal);
+    const minta = location.hash.split('/')[2];
+    buka(TAB.some(([v]) => v === minta) ? minta : 'ringkasan');
     $('#musim-semua').value = (() => { try { return localStorage.getItem('ax-musim-server') || 'auto'; } catch { return 'auto'; } })();
     $('#musim-semua').onchange = e => run('admin_musim', { nama: e.target.value }, muatMusimServer);
     try { $('#musim-uji').value = localStorage.getItem('ax-uji-musim') || ''; } catch { /* diblokir */ }

@@ -531,3 +531,24 @@ h2:empty::before,dialog h2::before{display:none}
 .board:not(#mini){margin-block:8px}
 .tabs{box-shadow:0 -8px 24px #0006}
 dialog::backdrop{background:#000a}
+
+/* Room admin */
+.adm-tab{display:flex;gap:2px;overflow-x:auto;margin:8px 0;padding:4px;border-radius:14px;background:#0006}
+.adm-tab button{flex:1 1 auto;min-width:0;display:flex;align-items:center;justify-content:center;gap:2px;padding:6px 4px;border:0;background:transparent;border-radius:10px;font-size:13px}
+.adm-tab button[aria-selected=true]{background:var(--light);color:#141414;font-weight:700}
+.adm-tab b{min-width:18px;padding:0 5px;border-radius:9px;background:#c62828;color:#fff;font-size:11px;line-height:18px}
+.adm-tab b[hidden]{display:none}
+@media (max-width:359px){.adm-tab button{font-size:11px;padding:6px 2px}}
+.adm-list{list-style:none;margin:8px 0;padding:0}
+.adm-list>li{margin:8px 0;padding:10px 12px;border:1px solid #ffffff1f;border-radius:14px;background:var(--panel);overflow-wrap:anywhere}
+.adm-list>li.muted{background:none;text-align:center}
+.adm-list li>b,.adm-list li>small{display:block}
+.adm-list p{margin:6px 0}
+.adm-list details{margin:0}.adm-list summary b{margin-right:8px}
+.adm-list .board{max-width:240px;min-width:0;margin-top:14px;pointer-events:none}
+.adm-list .field input,.adm-list .field select{min-width:0;max-width:60%}
+.grafik{margin:8px 0}.grafik>div{display:flex;align-items:flex-end;gap:3px;height:70px;padding:6px;border:1px solid #ffffff1f;border-radius:12px;background:var(--panel)}
+.grafik i{flex:1;border-radius:3px 3px 0 0;background:var(--light)}
+.pintas a{flex:1;display:flex;align-items:center;justify-content:center;min-height:44px;border:1px solid var(--line);border-radius:10px;font-size:13px}
+#pill-button{overflow:visible}
+#pill-button[data-laporan]::after{content:attr(data-laporan);position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:#c62828;color:#fff;font-size:12px;line-height:20px}

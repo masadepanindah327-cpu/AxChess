@@ -58,7 +58,7 @@ function room({ $, settings, mission }, id) {
   let row, me, uid, skew = 0, sending = false, shown = false, started = false, fails = 0, lastClaim = 0;
   $('#view').innerHTML = `<div class="clocks"><span id="opp"></span><span id="own"></span></div><p class="status loading" role="status">Menyambung...</p>
     <p class="room-code" id="room-code" hidden><small>Kode ruang</small><b></b></p><div id="board"></div>
-    <div class="row"><button id="copy">Salin tautan</button><button id="pgn">Salin PGN</button><button id="resign" disabled>Menyerah</button></div>
+    <div class="row"><button id="copy">Salin tautan</button><button id="pgn">Salin PGN</button><button id="resign" disabled>Menyerah</button><button type="button" id="lapor" hidden>Lapor</button></div>
     <div class="row emotes" id="emotes" role="group" aria-label="Kirim reaksi" hidden>${EMOTE.map((e, i) => `<button type="button" data-emote="${i}">${e}</button>`).join('')}</div>
     <p class="emote-pop" id="emote-pop" role="status" hidden></p>
     <div class="row" id="again-row" hidden><button type="button" id="rematch">Tanding ulang</button><button type="button" id="accept" hidden>Terima tanding ulang</button></div><ol class="moves"></ol>`;
@@ -90,6 +90,8 @@ function room({ $, settings, mission }, id) {
     board.flip(me === 'b');
     $('.moves').innerHTML = chess.history().map(m => `<li>${m}</li>`).join('');
     $('#resign').disabled = game.status !== 'playing';
+    // Lapor hanya untuk akun Google (server juga menolak tamu).
+    $('#lapor').hidden = !(game.white_id && game.black_id) || !stored() || !!stored().user.is_anonymous || ![game.white_id, game.black_id].includes(stored().user.id);
     $('#emotes').hidden = game.status === 'waiting';
     $('#again-row').hidden = game.status !== 'finished' || !!game.tournament_id;
     const won = game.result === (me === 'w' ? '1-0' : '0-1');
@@ -241,6 +243,17 @@ function room({ $, settings, mission }, id) {
   };
   $('#pgn').onclick = e => salin(chess.pgn(), e.target);
   $('#resign').onclick = () => { if (confirm('Yakin menyerah?')) send({ action: 'resign' }); };
+  $('#lapor').onclick = async () => {
+    const alasan = prompt('Kenapa lawan ini dilaporkan? (3 sampai 300 huruf)')?.trim();
+    if (!alasan) return;
+    if (alasan.length < 3) { $('.status').textContent = 'Alasan terlalu pendek.'; return; }
+    const saya = stored().user.id, lawan = row.white_id === saya ? row.black_id : row.white_id;
+    try {
+      await request('/rest/v1/reports', { token: (await session())?.access_token, body: { reported_id: lawan, reason: alasan.slice(0, 300) } });
+      $('.status').textContent = 'Laporan terkirim ke admin.';
+      $('#lapor').disabled = true;
+    } catch (e) { $('.status').textContent = e.status === 409 ? 'Pemain ini sudah kamu laporkan.' : e.message; }
+  };
   $('#copy').onclick = async e => {
     try {
       if (navigator.share) { await navigator.share({ title: 'AxChess', text: 'Ayo lawan gw di AxChess', url: location.href }); return; } await navigator.clipboard.writeText(location.href); e.target.textContent = 'Tersalin'; }

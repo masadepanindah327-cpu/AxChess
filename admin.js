@@ -83,9 +83,19 @@ function build() {
   button.onclick = () => { if (!moved) toggle(panel.hidden); moved = false; };
   root.onkeydown = e => { if (e.key === 'Escape') { toggle(false); button.focus(); } };
   addEventListener('resize', () => { pos = place(...pos); });
-  addEventListener('hashchange', () => { if (root && !panel.hidden) draw(); });
+  addEventListener('hashchange', () => { if (root && !panel.hidden) draw(); if (root) hitungLaporan(); });
   face();
   draw();
+  hitungLaporan();
+}
+
+// Angka kecil di tombol admin kalau ada laporan yang belum diurus.
+async function hitungLaporan() {
+  try {
+    const { laporan } = await adminRpc('admin_statistik', {});
+    const button = root?.querySelector('#pill-button');
+    if (button) laporan ? button.dataset.laporan = laporan : delete button.dataset.laporan;
+  } catch { /* tanpa internet */ }
 }
 
 const choice = (id, label, list, value) => `<label class="field">${label} <select id="${id}">${list.map(([v, t]) => `<option value="${v}"${v === value ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
@@ -111,7 +121,8 @@ async function suggest(say) {
 function draw() {
   const panel = root.querySelector('#pill-panel');
   panel.innerHTML = `<div class="pill-head"><b>Alat admin</b><button type="button" id="pill-close">Tutup</button></div>
-    <a class="card" href="#/admin" id="to-room"><span><b>Buka room admin</b><small>Turnamen, pengumuman, tes fitur</small></span></a>
+    <a class="card" href="#/admin" id="to-room"><span><b>Buka room admin</b><small>Laporan, pemain, game, turnamen</small></span></a>
+    <div class="row pintas"><a href="#/admin/pemain">Laporan</a><a href="#/admin/game">Game jalan</a><a href="#/admin/turnamen">Turnamen</a></div>
     <details open><summary>Mesin (lawan bot)</summary>${bot ? `
       <div class="row"><button type="button" id="peek" aria-pressed="${opts.peek}">Panah saran</button><button type="button" id="auto" aria-pressed="${opts.auto}">Main otomatis</button></div>
       ${choice('arrows', 'Jumlah panah', [[1, '1'], [2, '2'], [3, '3']], opts.arrows)}
@@ -140,6 +151,7 @@ function draw() {
   $('#face-reset').onclick = () => { try { localStorage.removeItem('ax-pill-img'); } catch { /* diblokir */ } face(); };
   $('#pill-close').onclick = () => root.querySelector('#pill-button').click();
   $('#to-room').onclick = () => root.querySelector('#pill-button').click();
+  panel.querySelectorAll('.pintas a').forEach(x => { x.onclick = () => root.querySelector('#pill-button').click(); });
   if (bot) {
     for (const key of ['peek', 'auto']) $(`#${key}`).onclick = e => { opts[key] = !opts[key]; e.currentTarget.setAttribute('aria-pressed', opts[key]); bot.changed(); };
     for (const key of ['arrows', 'ms']) $(`#${key}`).onchange = e => { opts[key] = Number(e.target.value); bot.changed(); };
