@@ -485,3 +485,49 @@ body[data-musim=baru] .topi-warna stop:nth-child(1){stop-color:#fff0b0}body[data
 @media (max-width:359px){header:has(#focus:not([hidden])) .brand span{display:none}}
 #unduhan{margin:10px 0}#unduhan progress{width:100%}#unduhan button{width:100%}
 #sfx,#ambien-vol{flex:1;max-width:200px}
+
+/* Pemutar melayang */
+#pemutar{position:fixed;right:12px;bottom:74px;z-index:7;display:flex;align-items:center;gap:8px;padding:5px;border-radius:999px;background:linear-gradient(180deg,#2e2e2e,#1c1c1c);border:1px solid #ffffff26;box-shadow:0 10px 30px #0009;touch-action:none;max-width:calc(100vw - 8px)}
+#pemutar[hidden]{display:none}
+#pemutar button{display:grid;place-items:center;flex:none;width:44px;height:44px;min-height:0;padding:0;border:0;border-radius:50%;background:transparent}
+#pemutar button:hover{background:#ffffff1a}
+#pemutar svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#pemutar .piring{width:48px;height:48px;overflow:hidden;border:3px solid #111;background:radial-gradient(circle,var(--light) 0 18%,#111 19% 30%,#333 31% 33%,#111 34% 100%);box-shadow:0 0 0 2px var(--light);cursor:grab}
+#pemutar .piring:hover{background:radial-gradient(circle,var(--light) 0 18%,#111 19% 30%,#333 31% 33%,#111 34% 100%)}
+#pemutar .piring img{width:100%;height:100%;object-fit:cover;pointer-events:none}
+#pemutar.putar .piring>*{animation:piring 6s linear infinite}
+@keyframes piring{to{transform:rotate(360deg)}}
+#pemutar:not(.buka) :is(.isi,[data-aksi=tutup]){display:none}
+#pemutar .isi{display:flex;flex-direction:column;min-width:0;width:140px}
+#pemutar .isi b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;text-align:center}
+#pemutar .isi span{display:flex;justify-content:center}
+#pemutar.buka{border-radius:22px;animation:mekar .3s cubic-bezier(.3,1.5,.5,1)}
+@keyframes mekar{from{scale:.7;opacity:.4}}
+body[data-hp=kentang] #pemutar,body[data-hp=kentang] #pemutar *{animation:none!important}
+@media (prefers-reduced-motion:reduce){#pemutar,#pemutar *{animation:none!important}}
+
+/* Daftar dan ubah lagu */
+.song{align-items:center}.song .edit,.song .del{flex:none;width:44px;padding:0}
+#view>dialog{animation:none}
+.sampul{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:10px;overflow:hidden;background:#ffffff14;color:var(--light);font-size:20px}
+.sampul img{width:100%;height:100%;object-fit:cover}
+#lagu-edit{width:min(340px,calc(100vw - 32px))}
+#lagu-edit form{flex-direction:column}
+#lagu-edit label{display:flex;flex-direction:column;gap:4px;min-width:0}
+#lagu-edit input{max-width:100%}
+#lagu-gambar{align-self:center;width:128px;height:128px;border-radius:16px;object-fit:cover}
+#lagu-gambar[hidden]{display:none}
+#lagu-salah:empty{display:none}
+
+/* Tampilan 4.0: tombol berkedalaman, judul bertanda, bingkai kayu */
+input{accent-color:var(--light)}
+.row button:not(.sq),.field select,.song button,#unduhan button{border-radius:12px;background-image:linear-gradient(180deg,#ffffff14,#ffffff00 60%);box-shadow:0 2px 0 #0007,inset 0 1px 0 #ffffff14}
+.row button:not(.sq):active:not(:disabled){box-shadow:inset 0 2px 4px #0007;translate:0 1px}
+h2{display:flex;align-items:center;gap:8px}
+h2::before{content:"";width:4px;height:1em;border-radius:2px;background:var(--light)}
+h2:empty::before,dialog h2::before{display:none}
+.card,.tile:not(.main),.daily,.strip div,.mission,.stats div{box-shadow:0 6px 18px #0005,inset 0 1px 0 #ffffff12}
+.board:not(#mini){box-shadow:0 0 0 2px #6b4a2a,0 0 0 6px #33241a,0 0 0 7px #7a5836,0 18px 40px #000a;border-radius:4px}
+.board:not(#mini){margin-block:8px}
+.tabs{box-shadow:0 -8px 24px #0006}
+dialog::backdrop{background:#000a}

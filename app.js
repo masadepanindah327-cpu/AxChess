@@ -4,9 +4,10 @@ import { botMove, analyse } from './engine.js';
 import { openings, openingName, bookMove } from './openings.js';
 import { play, moveSound, confetti, suasana, siapkanSuara, SUASANA_SUARA } from './fx.js';
 import { unduhan } from './offline.js';
+import { pemutar } from './pemutar.js';
 import { LENCANA, classify, accuracy, points } from './review.js';
 import { track, summary } from './missions.js';
-import { BAWAAN, songs, addSong, removeSong, startMusic, stopMusic, setVolume, isPlaying } from './music.js';
+import { BAWAAN, songs, addSong, updateSong, removeSong, startMusic, stopMusic, setVolume, isPlaying } from './music.js';
 import { chess960, explain, editor, salin } from './extra.js';
 import { puzzles, daySet, today, PER } from './puzzles.js';
 import { online as onlineScreen } from './online.js';
@@ -32,7 +33,7 @@ const $ = s => document.querySelector(s);
 const load = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
 const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* diblokir */ } };
 
-const settings = { theme: 'kayu', bidak: 'klasik', app: 'gelap', anim: 'medium', voice: 'kayu', premove: true, music: false, volume: 0.4, sound: true, sfx: 0.9, tap: true, ambien: '', ambienVol: 0.5, dots: true, coords: true, confirm: false, vibrate: true, size: 'normal', hp: 'sedang', musim: true, emote: true, ...load('ax-settings', {}) };
+const settings = { theme: 'kayu', bidak: 'klasik', app: 'gelap', anim: 'medium', voice: 'kayu', premove: true, music: false, volume: 0.4, sound: true, sfx: 0.9, tap: true, ambien: '', ambienVol: 0.5, pemutar: true, dots: true, coords: true, confirm: false, vibrate: true, size: 'normal', hp: 'sedang', musim: true, emote: true, ...load('ax-settings', {}) };
 const profile = { name: 'Tamu', menang: 0, kalah: 0, remis: 0, ...load('ax-profile', {}) };
 for (const k of ['menang', 'kalah', 'remis']) profile[k] = Math.max(0, Math.trunc(Number(profile[k])) || 0);
 profile.name = String(profile.name).slice(0, 20);
@@ -53,6 +54,7 @@ function applySettings() {
   $('#music').innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 18V5l10-2v13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.8" fill="currentColor"/><circle cx="16.5" cy="16" r="2.8" fill="currentColor"/>${settings.music ? '' : '<path d="M3 3l18 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>'}</svg>`;
   $('#music').setAttribute('aria-label', settings.music ? 'Matikan musik' : 'Nyalakan musik');
   $('#music').title = settings.music ? 'Musik hidup' : 'Musik mati';
+  pemutar(settings.music, settings.pemutar);
   $('#music').setAttribute('aria-pressed', settings.music);
 }
 
@@ -132,6 +134,14 @@ function toast(text) {
   t.textContent = text;
   document.body.append(t);
   setTimeout(() => t.remove(), 3000);
+}
+
+async function persegi(file) {
+  const bitmap = await createImageBitmap(file), sisi = Math.min(bitmap.width, bitmap.height), kanvas = document.createElement('canvas');
+  kanvas.width = kanvas.height = 256;
+  kanvas.getContext('2d').drawImage(bitmap, (bitmap.width - sisi) / 2, (bitmap.height - sisi) / 2, sisi, sisi, 0, 0, 256, 256);
+  bitmap.close();
+  return new Promise((ok, gagal) => kanvas.toBlob(b => (b ? ok(b) : gagal(new Error('kanvas'))), 'image/jpeg', .85));
 }
 
 /* ---------- layar ---------- */
@@ -686,24 +696,64 @@ function setelan() {
     <label class="field">Volume musik <input type="range" id="vol" min="0" max="1" step="0.05"></label>
     <label class="field">Tambah MP3 <input type="file" id="mp3" accept="audio/*" multiple></label>
     <p id="msg" class="muted" role="status">Lagu kamu disimpan di HP ini saja, diputar sebelum lagu bawaan.</p>
+    ${check('pemutar', 'Pemutar melayang')}
     <div id="songs"></div>
+    <dialog id="lagu-edit" aria-label="Ubah lagu"><form method="dialog">
+      <img id="lagu-gambar" alt="Gambar lagu" hidden>
+      <label>Nama lagu<input type="text" id="lagu-nama" maxlength="60"></label>
+      <label>Gambar<input type="file" id="lagu-file" accept="image/*"></label>
+      <p id="lagu-salah" class="muted" role="status"></p>
+      <div class="row"><button type="button" id="lagu-batal">Batal</button><button value="simpan">Simpan</button></div>
+    </form></dialog>
     <p class="muted">Bawaan: ${BAWAAN.map(s => s.name).join(', ')}</p>
 `;
+  let gambarUrl = [];
+  const bebas = () => { gambarUrl.forEach(URL.revokeObjectURL); gambarUrl = []; };
+  const alamat = blob => { const u = URL.createObjectURL(blob); gambarUrl.push(u); return u; };
   const list = async () => {
     try {
       const all = await songs(), box = $('#songs');
       if (!box) return;
+      bebas();
       box.replaceChildren(...all.map((song, i) => {
         const row = document.createElement('div');
         row.className = 'song';
-        row.innerHTML = '<button class="play"></button><button class="del">Hapus</button>';
-        row.firstChild.textContent = song.name;
-        row.firstChild.onclick = () => { settings.music = true; save('ax-settings', settings); applySettings(); startMusic(i); };
-        row.lastChild.onclick = async () => { await removeSong(song.id); if (settings.music) startMusic(0); list(); };
+        row.innerHTML = '<span class="sampul" aria-hidden="true">♪</span><button class="play"></button><button class="edit" aria-label="Ubah nama dan gambar" title="Ubah">✎</button><button class="del" aria-label="Hapus lagu" title="Hapus">✕</button>';
+        if (song.cover) { const img = new Image(); img.alt = ''; img.src = alamat(song.cover); row.firstChild.replaceChildren(img); }
+        const [putar, ubah, hapus] = row.querySelectorAll('button');
+        putar.textContent = song.name;
+        putar.onclick = () => { settings.music = true; save('ax-settings', settings); applySettings(); startMusic(i); };
+        ubah.onclick = () => edit(song);
+        hapus.onclick = async () => { await removeSong(song.id); if (settings.music) startMusic(0); list(); };
         return row;
       }));
     } catch { $('#msg').textContent = 'Browser ini memblokir penyimpanan, lagu tidak bisa disimpan.'; }
   };
+  // Ganti nama dan gambar lagu. Gambar dipotong persegi dan dikecilkan supaya hemat memori.
+  function edit(song) {
+    const d = $('#lagu-edit'), img = $('#lagu-gambar');
+    let cover = song.cover || null;
+    const tampil = () => { img.hidden = !cover; if (cover) img.src = alamat(cover); };
+    $('#lagu-nama').value = song.name;
+    $('#lagu-file').value = '';
+    $('#lagu-salah').textContent = '';
+    d.returnValue = '';
+    $('#lagu-batal').onclick = () => d.close();
+    tampil();
+    $('#lagu-file').onchange = async e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try { cover = await persegi(file); $('#lagu-salah').textContent = ''; tampil(); }
+      catch { $('#lagu-salah').textContent = 'Gambar tidak bisa dibaca. Coba JPG atau PNG.'; }
+    };
+    d.onclose = async () => {
+      if (d.returnValue !== 'simpan') return;
+      try { await updateSong(song.id, { name: $('#lagu-nama')?.value.trim().slice(0, 60) || song.name, cover }); }
+      catch { $('#msg').textContent = 'Gagal menyimpan. Penyimpanan HP mungkin penuh.'; }
+      list();
+    };
+    d.showModal();
+  }
   $('#sfx').value = settings.sfx;
   $('#sfx').onchange = e => { settings.sfx = Number(e.target.value); save('ax-settings', settings); play('move', settings); };
   $('#ambien-vol').value = settings.ambienVol;
@@ -715,6 +765,8 @@ function setelan() {
     const files = [...e.target.files], good = files.filter(f => f.type.startsWith('audio/') && f.size <= 20e6);
     try {
       for (const f of good) await addSong(f);
+      const baruSatu = good.length === 1 && (await songs()).at(-1);
+      if (baruSatu) edit(baruSatu);
       $('#msg').textContent = `${good.length} lagu ditambahkan${good.length < files.length ? ', sisanya bukan audio atau lebih dari 20 MB' : ''}.`;
       if (good.length && settings.music) startMusic();
     } catch { $('#msg').textContent = 'Gagal menyimpan. Penyimpanan HP mungkin penuh.'; }

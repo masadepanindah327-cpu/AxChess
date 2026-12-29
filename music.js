@@ -1,6 +1,7 @@
 // Musik latar: lagu MP3 milik pemakai, lalu lagu bawaan.
 // Lagu disimpan di IndexedDB perangkat ini saja, tidak pernah dikirim ke mana pun.
-let db, player, url, playing = false, volume = 0.4, index = 0, run = 0;
+let db, player, url, playing = false, volume = 0.4, index = 0, run = 0, kini = null;
+const kabari = () => globalThis.document?.dispatchEvent(new Event('ax-lagu'));
 
 function store(mode, work) {
   db ||= new Promise((ok, fail) => {
@@ -22,6 +23,18 @@ export async function songs() {
 }
 export const addSong = file => store('readwrite', s => s.add({ name: file.name.replace(/\.[^.]+$/, ''), blob: file }));
 export const removeSong = id => store('readwrite', s => s.delete(id));
+export async function updateSong(id, patch) {
+  const lama = await store('readonly', s => s.get(id));
+  if (!lama) return;
+  await store('readwrite', s => s.put({ ...lama, ...patch }, id));
+  if (kini?.id === id) { Object.assign(kini, patch); kabari(); }
+}
+export const info = () => kini && { id: kini.id, name: kini.name, cover: kini.cover || null, jeda: !!player?.paused };
+export function jeda() {
+  if (!player) return;
+  if (player.paused) player.play().catch(() => {}); else player.pause();
+}
+export const pindah = arah => startMusic(index + arah);
 
 // Lagu bawaan CC0, lihat CREDITS.md.
 export const BAWAAN = [['Piano tenang', 'piano-tenang'], ['Dreamiano', 'dreamiano'], ['Santai', 'santai']]
@@ -32,7 +45,8 @@ export function stopMusic() {
   playing = false;
   player?.pause();
   if (url) URL.revokeObjectURL(url);
-  url = player = null;
+  url = player = kini = null;
+  kabari();
 }
 
 export async function startMusic(start = index) {
@@ -49,7 +63,10 @@ export async function startMusic(start = index) {
   player = new Audio(url || song.src);
   player.volume = volume;
   player.onended = () => startMusic(index + 1);
+  kini = { ...song };
+  player.onplay = player.onpause = kabari;
   player.play().catch(() => {});
+  kabari();
   return song.name;
 }
 
