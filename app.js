@@ -5,6 +5,7 @@ import { openings, openingName, bookMove } from './openings.js';
 import { play, moveSound, confetti, suasana, siapkanSuara, SUASANA_SUARA } from './fx.js';
 import { unduhan } from './offline.js';
 import { pemutar } from './pemutar.js';
+import { daftarMode, mainMode, MODE } from './mode.js';
 import { LENCANA, classify, accuracy, points } from './review.js';
 import { track, summary } from './missions.js';
 import { BAWAAN, songs, addSong, updateSong, removeSong, startMusic, stopMusic, setVolume, isPlaying } from './music.js';
@@ -170,6 +171,7 @@ function home() {
       <a class="tile" href="#/online">${piece({ color: 'w', type: 'q' })}<b>Mabar online</b><small>Pakai kode ruang</small></a>
       <a class="tile" href="#/main">${piece({ color: 'w', type: 'k' })}<b>Main berdua</b><small>Satu HP</small></a>
     </div>
+    <a class="card seru" href="#/mode"><i class="ico">${piece({ color: 'w', type: 'q' })}</i><span><b>Mode seru</b><small>Tiga Skak, Raja Bukit, Papan Gelap, Pasukan Acak</small></span></a>
     <a class="card jelajah" href="#/petualangan"><i class="ico">${piece({ color: 'w', type: 'n' })}</i><span><b>Petualangan</b><small>${bintang().filter(Boolean).length} dari ${BOS.length} bos kalah, ${bintang().reduce((x, y) => x + y, 0)} bintang</small></span></a>
     <h2>Bareng teman</h2>
     <div class="duo">${card('#/turnamen', 'q', 'Turnamen', 'Hadiah dari admin')}${card('#/teman', 'k', 'Teman', 'Cari dan tantang', 'teman-info')}</div>
@@ -784,7 +786,12 @@ function setelan() {
 const tools = { $, settings, load, save, applySettings, mission: type => mission(type) };
 function online() { cleanup = onlineScreen(tools, location.hash.split('/')[2]); }
 
-const routes = { '': home, main: local, bot: botList, lawan: versus, pembukaan: book, puzzle: () => { cleanup = puzzles(tools); }, latihan: () => { cleanup = puzzles(tools); }, belajar: learn, analisis: review, misi, profil, setelan, online, teman: () => { cleanup = teman(tools); }, turnamen: () => { cleanup = turnamenScreen(tools, location.hash.split('/')[2]); }, admin: () => { cleanup = adminRoom(tools); }, editor: () => { cleanup = editor(tools); }, riwayat: () => { cleanup = riwayat(tools); }, peringkat: () => { cleanup = peringkat(tools); }, hadiah: () => hadiah(tools), putar, koordinat: () => { cleanup = koordinat(tools); }, akhir: () => akhir(tools), petualangan: () => { cleanup = petualangan(tools); } };
+const routes = { '': home, main: local, bot: botList, lawan: versus, pembukaan: book, puzzle: () => { cleanup = puzzles(tools); }, latihan: () => { cleanup = puzzles(tools); }, belajar: learn, analisis: review, misi, profil, setelan, online, teman: () => { cleanup = teman(tools); }, turnamen: () => { cleanup = turnamenScreen(tools, location.hash.split('/')[2]); }, admin: () => { cleanup = adminRoom(tools); }, editor: () => { cleanup = editor(tools); }, riwayat: () => { cleanup = riwayat(tools); }, peringkat: () => { cleanup = peringkat(tools); }, hadiah: () => hadiah(tools), putar, koordinat: () => { cleanup = koordinat(tools); }, akhir: () => akhir(tools), petualangan: () => { cleanup = petualangan(tools); }, mode };
+function mode() {
+  const id = location.hash.split('/')[2];
+  if (!Object.hasOwn(MODE, id || '')) return daftarMode(tools);
+  cleanup = mainMode({ ...tools, announce, ulang: () => render() }, id);
+}
 
 // Game yang dibagikan lewat tautan: simpan sebagai game terakhir lalu buka Analisis.
 function putar() {
@@ -825,7 +832,7 @@ addEventListener('keydown', e => {
 // Layar tetap menyala selama di layar permainan.
 let awake;
 async function stayAwake() {
-  const playing = ['lawan', 'online', 'main', 'puzzle'].includes(location.hash.split('/')[1]);
+  const playing = ['lawan', 'online', 'main', 'puzzle', 'mode'].includes(location.hash.split('/')[1]);
   try {
     if (playing && !document.hidden) { if (!awake || awake.released) awake = await navigator.wakeLock?.request('screen'); }
     else { await awake?.release(); awake = null; }

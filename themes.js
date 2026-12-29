@@ -1,6 +1,6 @@
 // Set bidak, warna papan, dan warna aplikasi.
 export const BIDAK = [
-  ['klasik', 'Klasik'], ['merida', 'Merida'], ['chessnut', 'Chessnut'], ['fantasy', 'Fantasi'], ['spatial', 'Antariksa'], ['celtic', 'Kelt'],
+  ['klasik', 'Klasik'], ['topi', 'Pasukan Topi'], ['neon', 'Neon'], ['permen', 'Permen'], ['piksel', 'Piksel'], ['merida', 'Merida'], ['chessnut', 'Chessnut'], ['fantasy', 'Fantasi'], ['spatial', 'Antariksa'], ['celtic', 'Kelt'],
   ['rhosgfx', 'Kartun hangat'], ['kiwen-suwi', 'Kartun lucu'], ['totoy', 'Kartun garis'], ['papercut', 'Kertas'], ['firi', 'Kerajaan'], ['shapes', 'Bentuk'],
 ];
 export const PAPAN = [['kayu', 'Kayu'], ['hijau', 'Hijau'], ['biru', 'Biru'], ['abu', 'Abu'], ['marmer', 'Marmer'], ['neon', 'Neon'], ['es', 'Es'], ['permen', 'Permen'], ['hutan', 'Hutan'], ['pasir', 'Pasir'], ['ungu', 'Ungu'], ['merah', 'Merah bata'], ['malam', 'Malam'], ['emas', 'Emas']];

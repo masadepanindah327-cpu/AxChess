@@ -47,7 +47,7 @@ export function premoveTargets(game, from) {
 // Papan di layar, dipakai alat admin. Papan mabar online sengaja tidak didaftarkan (engine: false).
 export let aktif = null;
 
-export function createBoard(el, { game, canMove = () => true, onMove, settings, premoveColor = () => null, engine = true, taken = false }) {
+export function createBoard(el, { game, canMove = () => true, onMove, settings, premoveColor = () => null, engine = true, taken = false, kabut }) {
   let selected = null, flipped = false, hint = null, pre = null, badge = null, arrows = [], seen = game._history.length, from2 = null;
   let dropped = null, asking = null, typing = null;
   el.classList.add('board');
@@ -77,6 +77,7 @@ export function createBoard(el, { game, canMove = () => true, onMove, settings, 
     const targets = !selected || !settings.dots ? [] : waiting ? premoveTargets(game, selected) : game.moves({ square: selected, verbose: true }).map(m => m.to);
     const over = game.isGameOver(), mate = over && game.isCheckmate(), turn = game.turn(), checked = game.inCheck();
     if (squares[0].parentNode !== el) el.replaceChildren(...squares);
+    const nampak = kabut?.(); // Papan Gelap: petak di luar himpunan ini ditutup
     for (let row = 0; row < 8; row++) for (let col = 0; col < 8; col++) {
       const r = flipped ? 7 - row : row, c = flipped ? 7 - col : col;
       const name = 'abcdefgh'[c] + (8 - r), p = game.get(name), b = squares[row * 8 + col];
@@ -96,13 +97,18 @@ export function createBoard(el, { game, canMove = () => true, onMove, settings, 
         const [kind, text] = !mate ? ['draw', '½'] : p.color === turn ? ['bad', '#'] : ['win', '♔'];
         html += `<em class="badge ${kind}">${text}</em>`;
       }
-      const label = p ? `${name}, ${NAMA[p.type]} ${p.color === 'w' ? 'putih' : 'hitam'}` : name;
+      let label = p ? `${name}, ${NAMA[p.type]} ${p.color === 'w' ? 'putih' : 'hitam'}` : name;
+      if (nampak && !nampak.has(name)) {
+        cls = `sq kabut${(r + c) % 2 ? ' dark' : ''}`;
+        html = (settings.coords && row === 7 ? `<i class="file">${name[0]}</i>` : '') + (settings.coords && col === 0 ? `<i class="rank">${name[1]}</i>` : '');
+        label = `${name}, tertutup`;
+      }
       set(b, '_cls', cls, () => { b.className = cls; });
       set(b, '_name', name, () => { b.dataset.sq = name; });
       set(b, '_label', label, () => b.setAttribute('aria-label', label));
       set(b, '_html', html, () => { b.innerHTML = html; });
       // Bersihkan sisa seretan atau animasi.
-      if (p && b.firstElementChild.style.opacity) b.firstElementChild.style.opacity = '';
+      if (p && b.firstElementChild?.style.opacity) b.firstElementChild.style.opacity = '';
     }
     drawArrows();
     animate(last);
