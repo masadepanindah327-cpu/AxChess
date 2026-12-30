@@ -82,6 +82,8 @@ export function play(name, settings) {
   // Bunyi pegang bidak dan tombol selalu rekaman; yang lain ikut tema suara.
   if (name === 'select' || name === 'tap') { putar(name, keras); return; }
   if (!BUNYI[name]) return;
+  // Tema Kenney (CC0): rekaman di assets/suara/k. Selagi belum termuat, pakai bunyi buatan.
+  if (settings.voice === 'kenney' && putar(`k/${VARIASI[name] ? name + (1 + Math.random() * VARIASI[name] | 0) : name}`, keras)) return;
   if ((settings.voice || 'kayu') === 'kayu' && putar(VARIASI[name] ? name + (1 + Math.random() * VARIASI[name] | 0) : name, keras)) return;
   const [type, pitch, tone] = TEMA[settings.voice] || TEMA.kayu;
   const { nada = [], ketuk = [] } = BUNYI[name];

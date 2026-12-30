@@ -37,7 +37,9 @@ export function jeda() {
 export const pindah = arah => startMusic(index + arah);
 
 // Lagu bawaan CC0, lihat CREDITS.md.
-export const BAWAAN = [['Piano tenang', 'piano-tenang'], ['Dreamiano', 'dreamiano'], ['Santai', 'santai']]
+export const BAWAAN = [['Piano tenang', 'piano-tenang'], ['Dreamiano', 'dreamiano'], ['Santai', 'santai'],
+  ['Salju pertama (lofi)', 'salju-pertama'], ['Santai ceria (lofi)', 'santai-ceria'], ['Ramen (lofi)', 'ramen'], ['Jalan malam', 'jalan-malam'],
+  ['Pesta piksel (chiptune)', 'pesta-piksel'], ['Natal ceria', 'natal-ceria'], ['Awal Natal', 'natal-awal'], ['Ombak jazz', 'ombak-jazz']]
   .map(([name, file]) => ({ name, src: `assets/musik/${file}.mp3` }));
 
 export function stopMusic() {
@@ -47,6 +49,13 @@ export function stopMusic() {
   if (url) URL.revokeObjectURL(url);
   url = player = kini = null;
   kabari();
+}
+
+// Putar lagu bawaan ke-i. Di daftar putar, lagu bawaan ada setelah lagu milik pemakai.
+export async function mainBawaan(i) {
+  let n = 0;
+  try { n = (await songs()).length; } catch { /* diblokir */ }
+  return startMusic(n + i);
 }
 
 export async function startMusic(start = index) {

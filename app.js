@@ -8,7 +8,7 @@ import { pemutar } from './pemutar.js';
 import { daftarMode, mainMode, MODE } from './mode.js';
 import { LENCANA, classify, accuracy, points } from './review.js';
 import { track, summary, klaim, putarRoda, bisaDiambil, RODA } from './missions.js';
-import { BAWAAN, songs, addSong, updateSong, removeSong, startMusic, stopMusic, setVolume, isPlaying } from './music.js';
+import { BAWAAN, songs, addSong, updateSong, removeSong, startMusic, mainBawaan, stopMusic, setVolume, isPlaying } from './music.js';
 import { chess960, explain, editor, salin } from './extra.js';
 import { puzzles, daySet, today, PER } from './puzzles.js';
 import { online as onlineScreen } from './online.js';
@@ -719,7 +719,7 @@ function setelan() {
     ${select('theme', 'Warna papan', [...PAPAN, ...TOKO.filter(([v]) => dompet().punya.includes(v)).map(([v, t]) => [v, t.replace('Papan ', '')])])}
     ${select('app', 'Warna aplikasi', APLIKASI)}
     ${select('anim', 'Animasi bidak', [['none', 'Tanpa'], ['slow', 'Lambat'], ['medium', 'Sedang'], ['fast', 'Cepat'], ['arcade', 'Arcade']])}
-    ${select('voice', 'Tema suara', [['kayu', 'ASMR kayu'], ['kaca', 'Kaca'], ['logam', 'Logam'], ['lucu', 'Lucu']])}
+    ${select('voice', 'Tema suara', [['kayu', 'ASMR kayu'], ['kaca', 'Kaca'], ['logam', 'Logam'], ['lucu', 'Lucu'], ['kenney', 'Klik modern']])}
     ${select('hp', 'Mode HP', [['kentang', 'Kentang'], ['sedang', 'Sedang'], ['tinggi', 'Tinggi']])}
     ${select('size', 'Ukuran papan', [['kecil', 'Kecil'], ['normal', 'Normal'], ['besar', 'Besar']])}
     ${check('confirm', 'Konfirmasi langkah (anti salah pencet)')}
@@ -745,7 +745,7 @@ function setelan() {
       <p id="lagu-salah" class="muted" role="status"></p>
       <div class="row"><button type="button" id="lagu-batal">Batal</button><button value="simpan">Simpan</button></div>
     </form></dialog>
-    <p class="muted">Bawaan: ${BAWAAN.map(s => s.name).join(', ')}</p>
+    <h3>Lagu bawaan</h3><div class="bawaan">${BAWAAN.map((s, i) => `<button type="button" data-bawaan="${i}">${s.name}</button>`).join('')}</div>
 `;
   let gambarUrl = [];
   const bebas = () => { gambarUrl.forEach(URL.revokeObjectURL); gambarUrl = []; };
@@ -794,6 +794,7 @@ function setelan() {
     };
     d.showModal();
   }
+  document.querySelectorAll('[data-bawaan]').forEach(b => { b.onclick = () => { settings.music = true; save('ax-settings', settings); applySettings(); mainBawaan(Number(b.dataset.bawaan)); }; });
   $('#sfx').value = settings.sfx;
   $('#sfx').onchange = e => { settings.sfx = Number(e.target.value); save('ax-settings', settings); play('move', settings); };
   $('#ambien-vol').value = settings.ambienVol;
