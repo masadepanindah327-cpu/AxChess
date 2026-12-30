@@ -1,6 +1,7 @@
 // Papan peringkat dan grafik Elo sendiri.
 import { request, session, stored } from './auth.js';
 import { lencana } from './gelar.js';
+import { hiasDaftar } from './profil.js';
 
 export function grafik(nilai) {
   if (nilai.length < 2) return '<p class="muted">Grafik muncul setelah Elo kamu berubah lewat mabar.</p>';
@@ -28,6 +29,12 @@ export function peringkat({ $ }) {
       tr.children[1].insertAdjacentHTML('afterbegin', lencana(r.title));
       return tr;
     }));
+    hiasDaftar([...$('.standings tbody').children].map((tr, i) => {
+      const el = document.createElement('span');
+      el.textContent = tr.children[1].lastChild.textContent;
+      tr.children[1].lastChild.replaceWith(el);
+      return { username: rows[i].username, el };
+    })).catch(() => { /* tanpa hiasan */ });
     if (!s) return;
     const riwayat = await request(`/rest/v1/elo_history?user_id=eq.${s.user.id}&select=elo&order=id.desc&limit=60`, { token: s.access_token });
     if (alive && riwayat.length) $('#elo').innerHTML = `<h2>Elo kamu</h2>${grafik(riwayat.map(r => Number(r.elo)).reverse())}`;

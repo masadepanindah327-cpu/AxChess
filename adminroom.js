@@ -14,9 +14,15 @@ const ANGKA = { akun_google: 'Akun Google', akun_tamu: 'Akun tamu', game_total: 
 const MUSIM = [['auto', 'Ikut tanggal'], ['natal', 'Natal'], ['baru', 'Tahun Baru'], ['mati', 'Tanpa tema']];
 
 const UJI = ['move', 'capture', 'check', 'castle', 'promote', 'start', 'win', 'lose', 'draw', 'tick', 'correct', 'wrong', 'streak', 'illegal'];
-const BARU = ['Room admin baru: laporan, pemain, game berjalan, grafik', 'Petualangan, latihan skakmat dan koordinat', 'Suara ASMR, pemutar melayang, paket offline', 'Tema Natal dan Tahun Baru', 'Tanding ulang, reaksi, riwayat game, tautan putar ulang', 'Peringkat, grafik Elo, pohon streak, toko, nonton turnamen', 'Lencana gelar, maskot loading, tampilan baru', 'Teman: cari, tambah, dan tantang', 'Mabar pakai kode ruang', 'Seret bidak di komputer diperbaiki, ketik langkah, ukuran papan', 'Konfirmasi langkah, mode fokus, getar, salin PGN', 'Turnamen buatan admin dengan hadiah', 'Set bidak, warna papan, dan warna aplikasi baru', 'Tampilan khusus per perangkat', '5.000 puzzle Lichess per hari'];
+const BARU = ['Profil pemain, ID, paket VIP, set bidak bertema, VIP dan templat pengumuman', 'Room admin baru: laporan, pemain, game berjalan, grafik', 'Petualangan, latihan skakmat dan koordinat', 'Suara ASMR, pemutar melayang, paket offline', 'Tema Natal dan Tahun Baru', 'Tanding ulang, reaksi, riwayat game, tautan putar ulang', 'Peringkat, grafik Elo, pohon streak, toko, nonton turnamen', 'Lencana gelar, maskot loading, tampilan baru', 'Teman: cari, tambah, dan tantang', 'Mabar pakai kode ruang', 'Seret bidak di komputer diperbaiki, ketik langkah, ukuran papan', 'Konfirmasi langkah, mode fokus, getar, salin PGN', 'Turnamen buatan admin dengan hadiah', 'Set bidak, warna papan, dan warna aplikasi baru', 'Tampilan khusus per perangkat', '5.000 puzzle Lichess per hari'];
 const local = value => { const d = new Date(value - value.getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); };
 
+const TEMPLAT = [
+  ['Natal', 'Selamat Natal! Coba set bidak Natal di Setelan.'],
+  ['Tahun Baru', 'Selamat Tahun Baru 2027! Paket VIP Kembang Api ada di layar Profil.'],
+  ['Turnamen', 'Ada turnamen baru. Cek menu Turnamen.'],
+  ['Perbaikan', 'Sedang ada perbaikan server. Mabar mungkin terputus sebentar.'],
+];
 const TAB = [['ringkasan', 'Ringkasan'], ['pemain', 'Pemain'], ['game', 'Game'], ['turnamen', 'Turnamen'], ['lainnya', 'Lainnya']];
 const lalu = iso => {
   const menit = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000));
@@ -45,7 +51,7 @@ export function adminRoom({ $, settings, applySettings }) {
       <section data-isi="pemain" hidden>
         <h2>Laporan</h2><ul class="adm-list" id="laporan"></ul>
         <h2>Pemain</h2>
-        <form class="search-form" id="cari-form"><input id="cari" maxlength="20" placeholder="Cari nama" aria-label="Cari nama" autocomplete="off"><button>Cari</button></form>
+        <form class="search-form" id="cari-form"><input id="cari" maxlength="20" placeholder="Cari nama atau ID" aria-label="Cari nama atau ID" autocomplete="off"><button>Cari</button></form>
         <label class="field">Urutkan <select id="urut"><option value="baru">Terbaru daftar</option><option value="elo">Elo tertinggi</option><option value="blokir">Diblokir dulu</option></select></label>
         <ul class="adm-list" id="pemain"></ul></section>
       <section data-isi="game" hidden><h2>Sedang dimainkan</h2><ul class="adm-list" id="jalan"></ul>
@@ -67,6 +73,7 @@ export function adminRoom({ $, settings, applySettings }) {
         <div class="row"><button id="t-make">Buat turnamen</button></div>
         <ul id="t-list" class="plain"></ul></details>
       <details><summary>Pengumuman di beranda</summary>
+        <div class="row">${TEMPLAT.map(([t], i) => `<button type="button" data-templat="${i}">${t}</button>`).join('')}</div>
         <textarea id="notice" maxlength="300" rows="3" aria-label="Isi pengumuman"></textarea>
         <div class="row"><button id="announce">Tayangkan</button><button id="unannounce">Hapus pengumuman</button></div></details>
       </section>
@@ -108,6 +115,7 @@ export function adminRoom({ $, settings, applySettings }) {
       if (!(selesai > mulai)) return say('Waktu selesai harus setelah waktu mulai.');
       run('admin_turnamen_buat', { nama, hadiah, menit: Number($('#t-min').value), mulai: mulai.toISOString(), selesai: selesai.toISOString() }, tournaments);
     };
+    document.querySelectorAll('[data-templat]').forEach(b => { b.onclick = () => { $('#notice').value = TEMPLAT[b.dataset.templat][1]; }; });
     $('#announce').onclick = () => run('admin_umumkan', { pesan: $('#notice').value.trim() });
     $('#unannounce').onclick = () => run('admin_umumkan', { pesan: '' }, () => { $('#notice').value = ''; });
     document.querySelectorAll('[data-sound]').forEach(b => { b.onclick = () => play(b.dataset.sound, { ...settings, sound: true }); });
@@ -186,7 +194,11 @@ export function adminRoom({ $, settings, applySettings }) {
         baris.append(
           tombol('Simpan Elo dan gelar', () => aksi('admin_atur', { nama: p.username, elo_baru: elo.value === '' ? null : Number(elo.value), gelar: gelar.value }, pemain)),
           tombol('Ganti nama', () => { if (nama.value.trim()) aksi('admin_ganti_nama', { nama: p.username, baru: nama.value.trim() }, pemain); }),
-          tombol(p.blocked ? 'Buka blokir' : 'Blokir', () => { if (p.blocked || confirm(`Blokir ${p.username} dari mabar?`)) aksi('admin_blokir', { nama: p.username, blokir: !p.blocked }, pemain); }));
+          tombol(p.blocked ? 'Buka blokir' : 'Blokir', () => { if (p.blocked || confirm(`Blokir ${p.username} dari mabar?`)) aksi('admin_blokir', { nama: p.username, blokir: !p.blocked }, pemain); }),
+          tombol('Beri VIP', () => aksi('admin_vip', { nama: p.username, aktif: true })),
+          tombol('Cabut VIP', () => aksi('admin_vip', { nama: p.username, aktif: false })),
+          tombol('Kosongkan bio dan hiasan', () => { if (confirm(`Kosongkan bio, avatar, dan hiasan ${p.username}?`)) aksi('admin_hapus_gaya', { nama: p.username }); }),
+          tombol('Lihat profil', () => { location.hash = `#/pemain/${p.username}`; }));
         d.append(s, buat('small', `Daftar ${lalu(p.dibuat)}, ${p.main} game selesai`), label('Elo', elo), label('Gelar', gelar), label('Nama', nama), buat('small', 'FM, IM, GM hanya untuk gelar yang terbukti di FIDE.', 'muted'), baris);
         li.append(d);
         return li;

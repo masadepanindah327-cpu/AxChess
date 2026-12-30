@@ -47,7 +47,7 @@ export function premoveTargets(game, from) {
 // Papan di layar, dipakai alat admin. Papan mabar online sengaja tidak didaftarkan (engine: false).
 export let aktif = null;
 
-export function createBoard(el, { game, canMove = () => true, onMove, settings, premoveColor = () => null, engine = true, taken = false, kabut }) {
+export function createBoard(el, { game, canMove = () => true, onMove, settings, premoveColor = () => null, engine = true, taken = false, kabut, ancaman }) {
   let selected = null, flipped = false, hint = null, pre = null, badge = null, arrows = [], seen = game._history.length, from2 = null;
   let dropped = null, asking = null, typing = null;
   el.classList.add('board');
@@ -78,6 +78,7 @@ export function createBoard(el, { game, canMove = () => true, onMove, settings, 
     const over = game.isGameOver(), mate = over && game.isCheckmate(), turn = game.turn(), checked = game.inCheck();
     if (squares[0].parentNode !== el) el.replaceChildren(...squares);
     const nampak = kabut?.(); // Papan Gelap: petak di luar himpunan ini ditutup
+    const sisi = over ? null : ancaman?.(); // warna yang bidaknya ditandai kalau terancam
     for (let row = 0; row < 8; row++) for (let col = 0; col < 8; col++) {
       const r = flipped ? 7 - row : row, c = flipped ? 7 - col : col;
       const name = 'abcdefgh'[c] + (8 - r), p = game.get(name), b = squares[row * 8 + col];
@@ -87,6 +88,7 @@ export function createBoard(el, { game, canMove = () => true, onMove, settings, 
       if (pre && (pre.from === name || pre.to === name)) cls += ' pre';
       if (p && p.type === 'k' && p.color === turn && checked) cls += mate ? ' check mated' : ' check';
       if (targets.includes(name)) cls += (p ? ' to cap' : ' to') + (waiting ? ' prem' : '');
+      if (sisi && p?.color === sisi && rawan(name, p)) cls += ' terancam';
       let html = p ? piece(p) : '';
       if (settings.coords) {
         if (row === 7) html += `<i class="file">${name[0]}</i>`;
@@ -114,6 +116,14 @@ export function createBoard(el, { game, canMove = () => true, onMove, settings, 
     animate(last);
     if (taken) drawTaken();
     typeBox();
+  }
+
+  // Terancam = diserang lawan dan tidak dijaga, atau diserang bidak yang nilainya lebih kecil.
+  function rawan(name, p) {
+    if (p.type === 'k') return false;
+    const lawan = game.attackers(name, p.color === 'w' ? 'b' : 'w');
+    if (!lawan.length) return false;
+    return !game.attackers(name, p.color).length || lawan.some(s => { const t = game.get(s).type; return t !== 'k' && NILAI[t] < NILAI[p.type]; });
   }
 
   // Baris bidak yang sudah dimakan dan selisih nilai, di atas dan bawah papan.

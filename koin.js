@@ -2,6 +2,13 @@
 export const TOKO = [
   ['galaksi', 'Papan Galaksi', 100], ['sakura', 'Papan Sakura', 100], ['lava', 'Papan Lava', 150], ['laut-dalam', 'Papan Laut Dalam', 150], ['pelangi', 'Papan Pelangi', 250],
 ];
+// Paket VIP: bingkai, efek nama, dan efek profil sekaligus. set = avatar contoh.
+export const PAKET = [
+  { id: 'salju', nama: 'VIP Salju', harga: 800, set: 'natal' },
+  { id: 'pesta', nama: 'VIP Kembang Api', harga: 1200, set: 'pesta' },
+  { id: 'galaksi', nama: 'VIP Galaksi', harga: 1500, set: 'karang' },
+  { id: 'sultan', nama: 'VIP Sultan', harga: 2000, set: 'sultan' },
+];
 const hari = (now = Date.now()) => Math.floor((now - new Date(now).getTimezoneOffset() * 60000) / 86400000);
 
 export function dompet() {
@@ -40,9 +47,9 @@ export function kado(musim) {
 }
 
 export function beli(id) {
-  const d = dompet(), barang = TOKO.find(([v]) => v === id);
-  if (!barang || d.punya.includes(id) || d.koin < barang[2]) return false;
-  d.koin -= barang[2];
+  const d = dompet(), harga = TOKO.find(([v]) => v === id)?.[2] ?? PAKET.find(p => `vip-${p.id}` === id)?.harga;
+  if (!harga || d.punya.includes(id) || d.koin < harga) return false;
+  d.koin -= harga;
   d.punya.push(id);
   tulis(d);
   return true;

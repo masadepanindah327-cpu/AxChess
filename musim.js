@@ -19,9 +19,10 @@ export function musim() {
 export const maskot = () => `assets/maskot${musim() ? `-${musim()}` : ''}.svg`;
 export const SALAM = { natal: 'Selamat Natal!', baru: 'Selamat Tahun Baru!' };
 
-// Malam 31 Desember: hitung mundur ke tahun depan.
+// 26-30 Desember: hitung hari. 31 Desember: hitung mundur sampai detik.
 export function hitungMundur(now = new Date()) {
-  if (now.getMonth() !== 11 || now.getDate() !== 31) return '';
+  if (now.getMonth() !== 11 || now.getDate() < 26) return '';
+  if (now.getDate() < 31) return `${32 - now.getDate()} hari lagi menuju ${now.getFullYear() + 1}`;
   const s = Math.max(0, Math.floor((new Date(now.getFullYear() + 1, 0, 1) - now) / 1000));
   return `${Math.floor(s / 3600)} jam ${Math.floor(s / 60) % 60} menit ${s % 60} detik menuju ${now.getFullYear() + 1}`;
 }

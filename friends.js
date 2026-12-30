@@ -2,6 +2,7 @@
 import { request, session, stored, google } from './auth.js';
 import { call } from './online.js';
 import { lencana } from './gelar.js';
+import { hiasDaftar } from './profil.js';
 
 const rpc = async (fn, args = {}) => request(`/rest/v1/rpc/${fn}`, { token: (await session())?.access_token, body: args });
 export const punyaAkun = () => { const s = stored(); return !!s && !s.user.is_anonymous; };
@@ -64,6 +65,8 @@ export function teman({ $ }) {
     if (next === signature) return; // tidak digambar ulang kalau sama, supaya tombol tidak meloncat
     signature = next;
     $('#kosong').hidden = rows.length > 0;
+    const hiasi = () => hiasDaftar(rows.map((p, i) => ({ username: p.username, el: $('#daftar').children[i]?.querySelector('b') })).filter(x => x.el)).catch(() => {});
+    queueMicrotask(hiasi);
     $('#daftar').replaceChildren(...rows.map(p => {
       const nama = { nama: p.username };
       if (p.hubungan === 'masuk') return baris(p, [['Terima', () => coba('teman_terima', nama, 'Sekarang kalian berteman.'), 'go'], ['Tolak', () => coba('teman_hapus', nama, 'Ditolak.')]]);
@@ -80,6 +83,7 @@ export function teman({ $ }) {
     $('#hasil').replaceChildren(...rows.map(p => baris(p, [
       p.hubungan === 'teman' ? ['Sudah teman'] : p.hubungan === 'keluar' ? ['Terkirim']
         : [p.hubungan === 'masuk' ? 'Terima' : 'Tambah', () => coba('teman_minta', { nama: p.username }, p.hubungan === 'masuk' ? 'Sekarang kalian berteman.' : 'Permintaan terkirim.'), 'go']])));
+    hiasDaftar(rows.map((p, i) => ({ username: p.username, el: $('#hasil').children[i].querySelector('b') }))).catch(() => {});
   }
 
   $('#cari').onsubmit = async e => {

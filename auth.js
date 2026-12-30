@@ -78,7 +78,7 @@ const authed = async (path, options = {}) => {
   return request(path, { ...options, token: s.access_token });
 };
 
-export const profiles = ids => authed(`/rest/v1/profiles?id=in.(${ids.map(encodeURIComponent).join(',')})&select=id,username,elo,title,display_name`);
+export const profiles = ids => authed(`/rest/v1/profiles?id=in.(${ids.map(encodeURIComponent).join(',')})&select=id,username,elo,title,display_name,gaya`);
 
 export async function rename(name) {
   const s = await session();

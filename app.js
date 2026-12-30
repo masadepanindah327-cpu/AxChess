@@ -16,12 +16,13 @@ import { turnamen as turnamenScreen } from './tournaments.js';
 import { adminRoom } from './adminroom.js';
 import { teman, punyaAkun, daftarTeman } from './friends.js';
 import { handleRedirect, stored, request } from './auth.js';
-import { account } from './account.js';
+import { profil, pemain } from './profil.js';
+import { gayaSaya, namaBergaya } from './gaya.js';
 import { opts, setBot, refreshAdmin } from './admin.js';
 import { device, symbol, PERANGKAT } from './device.js';
-import { BIDAK, PAPAN, APLIKASI, setPieces } from './themes.js';
+import { BIDAK, PAPAN, APLIKASI, PASANGAN, setPieces } from './themes.js';
 import { LESSONS, bots } from './data.js';
-import { musim, terapkanMusim, muatMusimServer, hitungMundur, SALAM } from './musim.js';
+import { musim, terapkanMusim, muatMusimServer, hitungMundur, SALAM, kembangApi } from './musim.js';
 import { tambahKoin, dompet, kado, TOKO } from './koin.js';
 import { simpanGame, riwayat, bacaTautan } from './arsip.js';
 import { peringkat } from './peringkat.js';
@@ -34,7 +35,7 @@ const $ = s => document.querySelector(s);
 const load = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
 const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* diblokir */ } };
 
-const settings = { theme: 'kayu', bidak: 'klasik', app: 'gelap', anim: 'medium', voice: 'kayu', premove: true, music: false, volume: 0.4, sound: true, sfx: 0.9, tap: true, ambien: '', ambienVol: 0.5, pemutar: true, dots: true, coords: true, confirm: false, vibrate: true, size: 'normal', hp: 'sedang', musim: true, emote: true, ...load('ax-settings', {}) };
+const settings = { theme: 'kayu', bidak: 'klasik', app: 'gelap', anim: 'medium', voice: 'kayu', premove: true, music: false, volume: 0.4, sound: true, sfx: 0.9, tap: true, ambien: '', ambienVol: 0.5, pemutar: true, dots: true, ancaman: false, coords: true, confirm: false, vibrate: true, size: 'normal', hp: 'sedang', musim: true, emote: true, ...load('ax-settings', {}) };
 const profile = { name: 'Tamu', menang: 0, kalah: 0, remis: 0, ...load('ax-profile', {}) };
 for (const k of ['menang', 'kalah', 'remis']) profile[k] = Math.max(0, Math.trunc(Number(profile[k])) || 0);
 profile.name = String(profile.name).slice(0, 20);
@@ -49,7 +50,7 @@ function applySettings() {
   document.body.dataset.device = d.split('-')[0];
   document.body.dataset.form = PERANGKAT[d][1];
   $('#who').innerHTML = symbol(d);
-  $('#who').append(profile.name);
+  $('#who').append(namaBergaya(profile.name, gayaSaya()));
   terapkanMusim(settings);
   // Ikon saja: teks "Musik: mati" terlipat dua baris di HP kecil.
   $('#music').innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 18V5l10-2v13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.8" fill="currentColor"/><circle cx="16.5" cy="16" r="2.8" fill="currentColor"/>${settings.music ? '' : '<path d="M3 3l18 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>'}</svg>`;
@@ -159,11 +160,19 @@ function installHtml() {
 }
 const bindInstall = () => { if ($('#install')) $('#install').onclick = async () => { installer?.prompt(); installer = null; $('#install').hidden = true; }; };
 
+// Ringkasan akhir tahun, 26-31 Desember. Angkanya catatan di perangkat ini.
+function kilasBalik() {
+  const d = new Date(), game = profile.menang + profile.kalah + profile.remis;
+  if (!musim() || d.getMonth() !== 11 || d.getDate() < 26 || !game) return '';
+  return `<a class="card kilas" href="#/profil"><i class="ico">${piece({ color: 'w', type: 'k' })}</i><span><b>Kilas balik ${d.getFullYear()}</b><small>${game} game, ${profile.menang} menang, rating puzzle ${Math.round(Number(load('ax-rating', 600))) || 600}</small></span></a>`;
+}
+
 function home() {
   const card = (href, type, title, text, id = '') => `<a class="card" href="${href}"><i class="ico">${piece({ color: 'w', type })}</i><span><b>${title}</b><small ${id && `id="${id}"`}>${text}</small></span></a>`;
   const daily = load('ax-daily', {}), done = daily.day === today() ? daily.done.length : 0;
   $('#view').innerHTML = `<div class="hello"><div id="teman-main"></div><div><h1>Halo, <span id="nama"></span></h1><p>Mau main apa hari ini?</p></div></div>
-    ${musim() ? `<p class="musim-salam"><b>${SALAM[musim()]}</b><small id="mundur">${musim() === 'baru' ? hitungMundur() : 'Salju turun di AxChess sampai 30 Desember.'}</small></p>` : ''}
+    ${musim() ? `<p class="musim-salam"><b>${SALAM[musim()]}</b><small id="mundur">${hitungMundur() || (musim() === 'natal' ? 'Salju turun di AxChess sampai 30 Desember.' : 'Semoga tahun ini banyak skakmat.')}</small></p>` : ''}
+    ${kilasBalik()}
     <a class="daily" href="#/puzzle"><div id="mini"></div><span><b>Puzzle hari ini</b><small>${done} dari ${PER} selesai, set baru besok</small><span class="meter"><i style="width:${done / PER * 100}%"></i></span></span></a>
     <p class="notice" id="notice" role="status" hidden></p>
     <div class="play-grid">
@@ -188,7 +197,14 @@ function home() {
   const bonus = kado(musim());
   if (bonus) toast(`Kado ${musim() === 'natal' ? 'Natal' : 'Tahun Baru'}: +${bonus} koin`);
   if (musim() === 'baru' && hitungMundur()) {
-    const detik = setInterval(() => { if ($('#mundur')) $('#mundur').textContent = hitungMundur(); }, 1000);
+    const detik = setInterval(() => {
+      const sisa = hitungMundur();
+      if (sisa) { if ($('#mundur')) $('#mundur').textContent = sisa; return; }
+      // Lewat tengah malam: gambar ulang beranda dan rayakan.
+      render();
+      if (settings.hp !== 'kentang') for (let i = 0; i < 6; i++) setTimeout(kembangApi, i * 350);
+      toast('Selamat Tahun Baru!');
+    }, 1000);
     cleanup = () => clearInterval(detik);
   }
   request('/rest/v1/announcements?select=message').then(([a]) => {
@@ -222,7 +238,7 @@ function local() {
   $('#view').innerHTML = `<div class="clocks"><span id="cb"></span>
       <label>Jam <select id="tc"><option value="0">Tanpa jam</option><option value="1">1 menit</option><option value="3">3 menit</option><option value="5">5 menit</option><option value="10">10 menit</option></select></label>
       <span id="cw"></span></div>` + gameHtml('<button id="undo">Mundur</button><button id="flip">Putar papan</button><button id="new">Game baru</button><button id="new960">Chess960</button><button id="pgn">Salin PGN</button>');
-  const board = createBoard($('#board'), { game, settings, taken: true, canMove: () => !over && !game.isGameOver(), onMove: move });
+  const board = createBoard($('#board'), { game, settings, taken: true, ancaman: () => settings.ancaman ? game.turn() : null, canMove: () => !over && !game.isGameOver(), onMove: move });
   const fmt = s => minutes ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '-';
   const clocks = () => { $('#cw').textContent = `Putih ${fmt(time[0])}`; $('#cb').textContent = `Hitam ${fmt(time[1])}`; };
   function tick() {
@@ -318,8 +334,9 @@ function versus() {
     else if (move.captured) guru.react(punyaku ? 'benar' : 'mistake', pilih(punyaku ? ['Dapat!', 'Sikat!', 'Satu bidak masuk kantong.'] : ['Bidakmu diambil!', 'Aduh, kena.', 'Balas, jangan diam.']));
   }
   $('#foe').textContent = `${opponent.name}${opponent.elo ? ` (${opponent.elo})` : ''}`;
-  const board = createBoard($('#board'), { game, settings, taken: !opponent.latihan, premoveColor: () => settings.premove && !over() ? me : null, canMove: () => !thinking && !over() && game.turn() === me, onMove: (from, to, promotion) => { const move = game.move({ from, to, promotion }); moveSound(game, move, settings); komentar(move, true); mission('move'); update(); reply(); } });
+  const board = createBoard($('#board'), { game, settings, taken: !opponent.latihan, ancaman: () => settings.ancaman && !over() ? me : null, premoveColor: () => settings.premove && !over() ? me : null, canMove: () => !thinking && !over() && game.turn() === me, onMove: (from, to, promotion) => { const move = game.move({ from, to, promotion }); moveSound(game, move, settings); komentar(move, true); mission('move'); update(); reply(); } });
   function update(text) {
+    if (settings.ancaman) petunjuk = true; // tanda ancaman dihitung bantuan untuk bintang
     board.render();
     const done = over();
     if (done) clearInterval(timer);
@@ -661,16 +678,6 @@ function misi() {
     <h2>Pencapaian</h2>${m.badges.map(b => `<div class="mission ${b.got ? 'got' : ''}"><b>${b.name}</b><small>${b.text}${b.got ? ', tercapai' : ''}</small></div>`).join('')}`;
 }
 
-function profil() {
-  $('#view').innerHTML = `<h1>Profil</h1>
-    <label class="field">Nama <input id="name" maxlength="20" autocomplete="nickname"></label>
-    <dl class="stats"><div><dt>Menang</dt><dd>${profile.menang}</dd></div><div><dt>Kalah</dt><dd>${profile.kalah}</dd></div><div><dt>Remis</dt><dd>${profile.remis}</dd></div><div><dt>Rating puzzle</dt><dd>${Math.round(Number(load('ax-rating', 600))) || 600}</dd></div></dl>
-    <p class="muted">Angka ini dari game lawan bot dan puzzle di perangkat ini.</p><section id="account"></section>`;
-  account($('#account'));
-  $('#name').value = profile.name;
-  $('#name').oninput = e => { profile.name = e.target.value.trim() || 'Tamu'; save('ax-profile', profile); applySettings(); };
-}
-
 function setelan() {
   const select = (key, label, options) => `<label class="field">${label}<select data-key="${key}">${options.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>`;
   const check = (key, label) => `<label class="field">${label}<input type="checkbox" data-key="${key}"></label>`;
@@ -686,7 +693,7 @@ function setelan() {
     ${select('size', 'Ukuran papan', [['kecil', 'Kecil'], ['normal', 'Normal'], ['besar', 'Besar']])}
     ${check('confirm', 'Konfirmasi langkah (anti salah pencet)')}
     ${check('vibrate', 'Getar tiap langkah (HP Android)')}
-    ${check('sound', 'Suara')}${check('premove', 'Langkah antre (premove)')}${check('dots', 'Titik langkah legal')}${check('coords', 'Huruf dan angka papan')}${check('musim', 'Tema Natal dan Tahun Baru')}${check('emote', 'Reaksi lawan di mabar')}
+    ${check('sound', 'Suara')}${check('premove', 'Langkah antre (premove)')}${check('dots', 'Titik langkah legal')}${check('coords', 'Huruf dan angka papan')}${check('ancaman', 'Tandai bidak terancam (lawan bot dan main berdua)')}${check('musim', 'Tema Natal dan Tahun Baru')}${check('emote', 'Reaksi lawan di mabar')}
     <p class="muted">Di komputer: klik kanan dan seret untuk panah (Shift hijau, Ctrl merah, Alt biru). Ketik langkah di kotak samping papan. Panah kiri/kanan atau roda mouse untuk mundur dan maju. Esc atau klik kanan saat menyeret untuk batal. Tekan F untuk menggebrak papan, T untuk melempar bidak di bawah kursor.</p>
     <h2>Suara</h2>
     <label class="field">Volume efek <input type="range" id="sfx" min="0" max="1" step="0.05"></label>
@@ -779,14 +786,17 @@ function setelan() {
   document.querySelectorAll('[data-key]').forEach(el => {
     const key = el.dataset.key;
     if (el.type === 'checkbox') el.checked = settings[key]; else el.value = settings[key];
-    el.onchange = () => { settings[key] = el.type === 'checkbox' ? el.checked : el.value; save('ax-settings', settings); applySettings(); if (key === 'voice') play('capture', settings); if (key === 'ambien') suasana(settings.ambien, settings.ambienVol); if (key === 'bidak') setPieces(settings.bidak); };
+    el.onchange = () => { settings[key] = el.type === 'checkbox' ? el.checked : el.value; save('ax-settings', settings); applySettings(); if (key === 'voice') play('capture', settings); if (key === 'ambien') suasana(settings.ambien, settings.ambienVol); if (key === 'bidak') {
+      setPieces(settings.bidak);
+      if (PASANGAN[settings.bidak]) { settings.theme = PASANGAN[settings.bidak]; save('ax-settings', settings); applySettings(); $('[data-key=theme]').value = settings.theme; }
+    } };
   });
 }
 
 const tools = { $, settings, load, save, applySettings, mission: type => mission(type) };
 function online() { cleanup = onlineScreen(tools, location.hash.split('/')[2]); }
 
-const routes = { '': home, main: local, bot: botList, lawan: versus, pembukaan: book, puzzle: () => { cleanup = puzzles(tools); }, latihan: () => { cleanup = puzzles(tools); }, belajar: learn, analisis: review, misi, profil, setelan, online, teman: () => { cleanup = teman(tools); }, turnamen: () => { cleanup = turnamenScreen(tools, location.hash.split('/')[2]); }, admin: () => { cleanup = adminRoom(tools); }, editor: () => { cleanup = editor(tools); }, riwayat: () => { cleanup = riwayat(tools); }, peringkat: () => { cleanup = peringkat(tools); }, hadiah: () => hadiah(tools), putar, koordinat: () => { cleanup = koordinat(tools); }, akhir: () => akhir(tools), petualangan: () => { cleanup = petualangan(tools); }, mode };
+const routes = { '': home, main: local, bot: botList, lawan: versus, pembukaan: book, puzzle: () => { cleanup = puzzles(tools); }, latihan: () => { cleanup = puzzles(tools); }, belajar: learn, analisis: review, misi, profil: () => { cleanup = profil({ ...tools, profile }); }, pemain: () => { cleanup = pemain(tools); }, setelan, online, teman: () => { cleanup = teman(tools); }, turnamen: () => { cleanup = turnamenScreen(tools, location.hash.split('/')[2]); }, admin: () => { cleanup = adminRoom(tools); }, editor: () => { cleanup = editor(tools); }, riwayat: () => { cleanup = riwayat(tools); }, peringkat: () => { cleanup = peringkat(tools); }, hadiah: () => hadiah(tools), putar, koordinat: () => { cleanup = koordinat(tools); }, akhir: () => akhir(tools), petualangan: () => { cleanup = petualangan(tools); }, mode };
 function mode() {
   const id = location.hash.split('/')[2];
   if (!Object.hasOwn(MODE, id || '')) return daftarMode(tools);

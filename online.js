@@ -7,6 +7,7 @@ import { loginChoice } from './account.js';
 import { device, symbol, PERANGKAT } from './device.js';
 import { salin } from './extra.js';
 import { lencana } from './gelar.js';
+import { avatar, namaBergaya } from './gaya.js';
 import { listen } from './realtime.js';
 
 export const EMOTE = ['👋 Halo', '👍 Bagus', '😮 Wah', '😅 Aduh', '🤝 GG'];
@@ -133,7 +134,7 @@ function room({ $, settings, mission }, id) {
   async function loadNames(game) {
     names = {};
     try {
-      for (const p of await profiles([game.white_id, game.black_id])) names[p.id === game.white_id ? 'w' : 'b'] = { title: p.title, text: `${p.username} (${p.elo})` };
+      for (const p of await profiles([game.white_id, game.black_id])) names[p.id === game.white_id ? 'w' : 'b'] = { title: p.title, text: `${p.username} (${p.elo})`, gaya: p.gaya };
       if (alive) times();
     } catch { names = null; }
   }
@@ -155,7 +156,9 @@ function room({ $, settings, mission }, id) {
       if (el.dataset.key === key) return;
       el.dataset.key = key;
       el.innerHTML = (PERANGKAT[d] ? symbol(d) : '') + lencana(title);
-      el.append(text);
+      const g = names?.[c]?.gaya;
+      if (g) el.append(avatar(g, 26));
+      el.append(namaBergaya(text, g));
     };
     bar($('#own'), me, 'Kamu');
     bar($('#opp'), enemy, 'Lawan');

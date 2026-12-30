@@ -33,6 +33,44 @@ for w, tim in (('w', 0), ('b', 1)):
         simpan('permen', w + h, ''.join(f'<path d="{p}" fill="url(#g)" stroke="{tepi}" stroke-width="3.5" stroke-linejoin="round"/>' for p in jalur) + g + '<ellipse cx="42" cy="56" rx="4" ry="11" fill="#fff" opacity=".55" transform="rotate(18 42 56)"/><circle cx="46" cy="40" r="2.6" fill="#fff" opacity=".8"/>',
                f'<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset=".1" stop-color="{atas}"/><stop offset="1" stop-color="{bawah}"/></linearGradient></defs>')
 
+# ---- Set bertema, masing-masing punya papan pasangan ----
+TENGAH = {'P': (50, 37), 'R': (50, 60), 'N': (56, 58), 'B': (50, 52), 'Q': (50, 60), 'K': (50, 52)}
+def salju(c):
+    return ''.join(f'<path d="M0-9V9M-8-4.5L8 4.5M-8 4.5L8-4.5" stroke="{c}" stroke-width="2.4" stroke-linecap="round" transform="rotate({a})"/>' for a in (0,))
+def bintang(c):
+    return f'<path d="M0-10L2.6-3 10-3 4 2 6 9.5 0 5-6 9.5-4 2-10-3-2.6-3z" fill="{c}"/>'
+def permata(c):
+    return f'<path d="M0-9L8 0 0 10-8 0z" fill="{c}" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/><path d="M-4-1L0-5" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>'
+def bunga(c):
+    return ''.join(f'<ellipse cx="0" cy="-5.5" rx="3.6" ry="5" fill="{c}" transform="rotate({a})"/>' for a in range(0, 360, 72)) + '<circle r="2.8" fill="#ffd34d"/>'
+def api(c):
+    return f'<path d="M0-11q9 8 7 15q-2 6-7 6t-7-6q-1-6 4-9q0 4 3 5q-2-6 0-11z" fill="{c}"/><path d="M0 0q4 3 3 6q-1 3-3 3t-3-3q0-3 3-6z" fill="#ffe27a"/>'
+def ombak(c):
+    return ''.join(f'<path d="M-10 {y}q5-5 10 0t10 0" fill="none" stroke="{c}" stroke-width="2.6" stroke-linecap="round"/>' for y in (-3, 4))
+
+# nama: (putih, hitam) = (atas, bawah, tepi, warna motif), motif
+TEMA = {
+    'natal': ([('#ffffff', '#d5e6ee', '#1f4d3a', '#c8283a'), ('#2f8f63', '#0d4430', '#06241a', '#ffd34d')], salju),
+    'pesta': ([('#fff7df', '#f2c96d', '#4a2c6f', '#d63a8a'), ('#43386e', '#161233', '#05040f', '#5be7ff')], bintang),
+    'sultan': ([('#fff3b0', '#d79a1e', '#5a3900', '#c2183c'), ('#4a4a52', '#0e0e12', '#d7a93c', '#ffd34d')], permata),
+    'bunga': ([('#fffafc', '#ffc2d4', '#8c3355', '#ff6f9c'), ('#9a4a7d', '#4b1c43', '#22081f', '#ffb7ce')], bunga),
+    'bara': ([('#fff1c9', '#ff9d3c', '#7a2a07', '#e0431b'), ('#5a2a22', '#1c0b09', '#ff7a2f', '#ff6a1f')], api),
+    'karang': ([('#efffff', '#8fdcd6', '#0c5563', '#167d8c'), ('#1f6f87', '#082d44', '#021521', '#7ff0e0')], ombak),
+}
+for set_, (warna, motif) in TEMA.items():
+    for w, (atas, bawah, tepi, corak) in zip('wb', warna):
+        for h, jalur in BENTUK.items():
+            x, y = TENGAH[h]
+            kecil = .75 if h == 'P' else 1
+            g = f'<path d="{GARIS[h]}" fill="none" stroke="{tepi}" stroke-width="4" stroke-linecap="round"/>' if h == 'N' else ''
+            isi = ''.join(f'<path d="{p}" fill="url(#g)" stroke="{tepi}" stroke-width="3.5" stroke-linejoin="round"/>' for p in jalur) + g
+            isi += f'<g transform="translate({x} {y}) scale({kecil})">{motif(corak)}</g>'
+            isi += f'<path d="M27 86h46" stroke="{corak}" stroke-width="3" stroke-linecap="round"/>'
+            if set_ == 'natal' and h in 'PRNB':
+                tx, ty = {'P': (50, 24), 'R': (48, 18), 'N': (38, 17), 'B': (50, 14)}[h]
+                isi += f'<g transform="translate({tx} {ty})"><path d="M-13 3q3-17 17-17q7 1 9 9l-6 1q-2-4-5-2l5 9z" fill="#d22f3f" stroke="#5a0d16" stroke-width="2" stroke-linejoin="round"/><rect x="-15" y="0" width="27" height="7" rx="3.5" fill="#fff" stroke="#8aa" stroke-width="1.2"/><circle cx="12" cy="-4" r="4.5" fill="#fff" stroke="#8aa" stroke-width="1.2"/></g>'
+            simpan(set_, w + h, isi, f'<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset=".1" stop-color="{atas}"/><stop offset="1" stop-color="{bawah}"/></linearGradient></defs>')
+
 # ---- Piksel 16x16 ----
 PIKSEL = {
     'P': ['', '', '', '......XX', '.....XXXX', '.....XXXX', '......XX', '....XXXXXX', '......XX', '.....XXXX', '.....XXXX', '....XXXXXX', '...XXXXXXXX', '...XXXXXXXX'],
