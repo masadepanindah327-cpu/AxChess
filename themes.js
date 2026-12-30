@@ -2,6 +2,7 @@
 export const BIDAK = [
   ['klasik', 'Klasik'], ['topi', 'Pasukan Topi'], ['neon', 'Neon'], ['permen', 'Permen'], ['piksel', 'Piksel'], ['natal', 'Natal'], ['pesta', 'Pesta Tahun Baru'], ['sultan', 'Sultan'], ['bunga', 'Bunga'], ['bara', 'Bara'], ['karang', 'Karang'], ['merida', 'Merida'], ['chessnut', 'Chessnut'], ['fantasy', 'Fantasi'], ['spatial', 'Antariksa'], ['celtic', 'Kelt'],
   ['rhosgfx', 'Kartun hangat'], ['kiwen-suwi', 'Kartun lucu'], ['totoy', 'Kartun garis'], ['papercut', 'Kertas'], ['firi', 'Kerajaan'], ['shapes', 'Bentuk'],
+  ['kayu3d', 'Kayu 3D'], ['kaca3d', 'Kaca 3D'], ['giok3d', 'Giok 3D'], ['logam3d', 'Logam 3D'], ['merahbiru3d', 'Merah Biru 3D'], ['tengkorak', 'Tengkorak'], ['mata', 'Si Mata'], ['kucing', 'Kucing'], ['mpchess', 'MPChess'],
 ];
 export const PAPAN = [['kayu', 'Kayu'], ['hijau', 'Hijau'], ['biru', 'Biru'], ['abu', 'Abu'], ['marmer', 'Marmer'], ['neon', 'Neon'], ['es', 'Es'], ['permen', 'Permen'], ['hutan', 'Hutan'], ['pasir', 'Pasir'], ['ungu', 'Ungu'], ['merah', 'Merah bata'], ['malam', 'Malam'], ['emas', 'Emas'],
   ['natal', 'Natal'], ['pesta', 'Pesta Tahun Baru'], ['sultan', 'Sultan'], ['bunga', 'Bunga'], ['bara', 'Bara'], ['karang', 'Karang']];
