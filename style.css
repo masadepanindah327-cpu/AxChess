@@ -627,3 +627,24 @@ body[data-hp=kentang] .pe{display:none}
 .capai span{padding:4px 10px;border-radius:8px;border:1px solid #e3b23c;background:#e3b23c22}
 .mission button{margin-top:6px}
 .bawaan{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px;margin-bottom:10px}.bawaan button{min-height:44px}
+
+/* Efek papan (efek.js). Semua sekali jalan lalu dibuang. */
+.fx{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:4;contain:strict}
+.fx span{position:absolute;display:block}
+.fx-jejak{height:3.4%;transform-origin:0 50%;border-radius:99px;background:linear-gradient(90deg,transparent,rgb(255 214 110/.95))}
+.fx-cincin{width:12.5%;aspect-ratio:1;border-radius:50%;border:3px solid #ffd76a;box-shadow:0 0 12px #ffd76a}
+.fx-cincin.halus{border-width:2px;border-color:rgb(255 255 255/.7);box-shadow:none}
+.fx-cincin.bahaya{border-color:#ff4a3d;box-shadow:0 0 16px #ff4a3d,inset 0 0 12px #ff4a3d}
+.fx-pecah{width:2.6%;aspect-ratio:1;clip-path:polygon(50% 0,100% 70%,15% 100%)}
+.fx-pecah.w{background:#fff3da}.fx-pecah.b{background:#1c1712;filter:drop-shadow(0 0 2px #ffd76a)}
+.fx-pilar{width:12.5%;height:42%;transform-origin:50% 100%;background:linear-gradient(transparent,rgb(255 220 120/.85) 60%,#fff)}
+.fx .fx-kilat{inset:0}
+.fx-kilat.skak{background:radial-gradient(transparent 45%,rgb(255 60 45/.55))}
+.fx-kilat.mat{background:radial-gradient(rgb(255 255 255/.5),rgb(190 20 20/.7))}
+.sq.sel>svg{transform:translateY(-5%) scale(1.09);filter:drop-shadow(0 4px 3px rgb(0 0 0/.45));transition:transform .12s}
+.riak{position:fixed;width:88px;height:88px;margin:-44px 0 0 -44px;border-radius:50%;border:2px solid var(--light);pointer-events:none;z-index:99}
+#over[open]{animation:hasil .42s cubic-bezier(.2,1.5,.4,1)}
+#over[data-result=menang]{border-color:#ffd76a;box-shadow:0 0 0 2px #ffd76a,0 0 60px rgb(255 205 80/.45)}
+#over[data-result=kalah]{border-color:#c23a30}
+@keyframes hasil{from{opacity:0;transform:scale(.8) translateY(24px)}}
+@media (prefers-reduced-motion:reduce){#over[open]{animation:none}}

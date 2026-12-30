@@ -127,7 +127,11 @@ function room({ $, settings, mission }, id) {
     } else if (data.rematch !== undefined) {
       if (row.status !== 'finished' || !UUID.test(data.rematch)) return;
       $('#accept').hidden = false;
-      $('#accept').onclick = () => { location.hash = `#/online/${data.rematch}`; };
+      $('#accept').onclick = () => {
+        // Server menolak kalau pembuat ruang bukan lawan barusan.
+        try { sessionStorage.setItem('ax-tuan', JSON.stringify({ id: data.rematch, host: me === 'w' ? row.black_id : row.white_id })); } catch { /* diblokir */ }
+        location.hash = `#/online/${data.rematch}`;
+      };
     } else if (row.status !== 'finished') refresh();
   }
 
@@ -211,7 +215,9 @@ function room({ $, settings, mission }, id) {
     try {
       uid = (await session())?.user.id;
       if (!uid) throw new Error('Sesi habis. Buka Profil lalu masuk lagi.');
-      const { game, now } = await call({ action: 'join', id });
+      let tuan;
+      try { tuan = JSON.parse(sessionStorage.getItem('ax-tuan')); } catch { /* tidak ada */ }
+      const { game, now } = await call({ action: 'join', id, ...(tuan?.id === id && { host: tuan.host }) });
       if (!alive) return;
       apply(game, now);
       clock = setInterval(times, 500);

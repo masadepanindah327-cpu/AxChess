@@ -3,6 +3,7 @@ import { createBoard, piece } from './board.js';
 import { botMove, analyse } from './engine.js';
 import { openings, openingName, bookMove } from './openings.js';
 import { play, moveSound, confetti, suasana, siapkanSuara, SUASANA_SUARA } from './fx.js';
+import { riakSentuh } from './efek.js';
 import { unduhan } from './offline.js';
 import { pemutar } from './pemutar.js';
 import { daftarMode, mainMode, MODE } from './mode.js';
@@ -35,7 +36,7 @@ const $ = s => document.querySelector(s);
 const load = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
 const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* diblokir */ } };
 
-const settings = { theme: 'kayu', bidak: 'klasik', app: 'gelap', anim: 'medium', voice: 'kayu', premove: true, music: false, volume: 0.4, sound: true, sfx: 0.9, tap: true, ambien: '', ambienVol: 0.5, pemutar: true, dots: true, ancaman: false, coords: true, confirm: false, vibrate: true, size: 'normal', hp: 'sedang', musim: true, emote: true, ...load('ax-settings', {}) };
+const settings = { theme: 'kayu', bidak: 'klasik', app: 'gelap', anim: 'medium', voice: 'kayu', premove: true, music: false, volume: 0.4, sound: true, sfx: 0.9, tap: true, ambien: '', ambienVol: 0.5, pemutar: true, dots: true, ancaman: false, coords: true, confirm: false, vibrate: true, size: 'normal', hp: 'sedang', efek: 'penuh', musim: true, emote: true, ...load('ax-settings', {}) };
 const profile = { name: 'Tamu', menang: 0, kalah: 0, remis: 0, ...load('ax-profile', {}) };
 for (const k of ['menang', 'kalah', 'remis']) profile[k] = Math.max(0, Math.trunc(Number(profile[k])) || 0);
 profile.name = String(profile.name).slice(0, 20);
@@ -719,6 +720,7 @@ function setelan() {
     ${select('theme', 'Warna papan', [...PAPAN, ...TOKO.filter(([v]) => dompet().punya.includes(v)).map(([v, t]) => [v, t.replace('Papan ', '')])])}
     ${select('app', 'Warna aplikasi', APLIKASI)}
     ${select('anim', 'Animasi bidak', [['none', 'Tanpa'], ['slow', 'Lambat'], ['medium', 'Sedang'], ['fast', 'Cepat'], ['arcade', 'Arcade']])}
+    ${select('efek', 'Efek papan', [['penuh', 'Penuh'], ['ringan', 'Ringan'], ['mati', 'Mati']])}
     ${select('voice', 'Tema suara', [['kayu', 'ASMR kayu'], ['kaca', 'Kaca'], ['logam', 'Logam'], ['lucu', 'Lucu'], ['kenney', 'Klik modern']])}
     ${select('hp', 'Mode HP', [['kentang', 'Kentang'], ['sedang', 'Sedang'], ['tinggi', 'Tinggi']])}
     ${select('size', 'Ukuran papan', [['kecil', 'Kecil'], ['normal', 'Normal'], ['besar', 'Besar']])}
@@ -915,6 +917,7 @@ function render() {
   document.querySelectorAll('.tabs a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === `#/${route === 'lawan' ? 'bot' : route}`));
   scrollTo(0, 0);
 }
+riakSentuh(() => settings);
 addEventListener('hashchange', render);
 addEventListener('hashchange', refreshAdmin);
 refreshAdmin();

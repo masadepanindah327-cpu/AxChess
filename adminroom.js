@@ -14,7 +14,7 @@ const ANGKA = { akun_google: 'Akun Google', akun_tamu: 'Akun tamu', game_total: 
 const MUSIM = [['auto', 'Ikut tanggal'], ['natal', 'Natal'], ['baru', 'Tahun Baru'], ['mati', 'Tanpa tema']];
 
 const UJI = ['move', 'capture', 'check', 'castle', 'promote', 'start', 'win', 'lose', 'draw', 'tick', 'correct', 'wrong', 'streak', 'illegal'];
-const BARU = ['Roda harian, event Tahun Baru, pencapaian berhadiah koin', 'Profil pemain, ID, paket VIP, set bidak bertema, VIP dan templat pengumuman', 'Room admin baru: laporan, pemain, game berjalan, grafik', 'Petualangan, latihan skakmat dan koordinat', 'Suara ASMR, pemutar melayang, paket offline', 'Tema Natal dan Tahun Baru', 'Tanding ulang, reaksi, riwayat game, tautan putar ulang', 'Peringkat, grafik Elo, pohon streak, toko, nonton turnamen', 'Lencana gelar, maskot loading, tampilan baru', 'Teman: cari, tambah, dan tantang', 'Mabar pakai kode ruang', 'Seret bidak di komputer diperbaiki, ketik langkah, ukuran papan', 'Konfirmasi langkah, mode fokus, getar, salin PGN', 'Turnamen buatan admin dengan hadiah', 'Set bidak, warna papan, dan warna aplikasi baru', 'Tampilan khusus per perangkat', '5.000 puzzle Lichess per hari'];
+const BARU = ['Efek papan: jejak langkah, serpihan, gelombang skak; keamanan akun dan mabar diperketat', 'Roda harian, event Tahun Baru, pencapaian berhadiah koin', 'Profil pemain, ID, paket VIP, set bidak bertema, VIP dan templat pengumuman', 'Room admin baru: laporan, pemain, game berjalan, grafik', 'Petualangan, latihan skakmat dan koordinat', 'Suara ASMR, pemutar melayang, paket offline', 'Tema Natal dan Tahun Baru', 'Tanding ulang, reaksi, riwayat game, tautan putar ulang', 'Peringkat, grafik Elo, pohon streak, toko, nonton turnamen', 'Lencana gelar, maskot loading, tampilan baru', 'Teman: cari, tambah, dan tantang', 'Mabar pakai kode ruang', 'Seret bidak di komputer diperbaiki, ketik langkah, ukuran papan', 'Konfirmasi langkah, mode fokus, getar, salin PGN', 'Turnamen buatan admin dengan hadiah', 'Set bidak, warna papan, dan warna aplikasi baru', 'Tampilan khusus per perangkat', '5.000 puzzle Lichess per hari'];
 const local = value => { const d = new Date(value - value.getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); };
 
 const TEMPLAT = [
@@ -78,6 +78,7 @@ export function adminRoom({ $, settings, applySettings }) {
         <div class="row"><button id="announce">Tayangkan</button><button id="unannounce">Hapus pengumuman</button></div></details>
       </section>
       <section data-isi="lainnya" hidden>
+      <details id="d-catatan"><summary>Catatan aksi admin</summary><p class="muted">Kalau ada yang bukan kamu yang lakukan, amankan akun Google kamu.</p><ul class="plain" id="catatan"></ul></details>
       <details><summary>Tes suara dan efek</summary>
         <div class="grid">${UJI.map(n => `<button data-sound="${n}">${n}</button>`).join('')}</div>
         <div class="row"><button id="party">Konfeti</button><button id="dialog">Dialog menang</button></div></details>
@@ -237,6 +238,13 @@ export function adminRoom({ $, settings, applySettings }) {
     $('#bersih').onclick = async () => {
       if (!confirm('Hapus ruang yang sudah menunggu lawan lebih dari 1 jam?')) return;
       try { say(`${await adminRpc('admin_bersihkan', {})} ruang basi dihapus.`); } catch (e) { gagal(e); }
+    };
+    $('#d-catatan').ontoggle = async e => {
+      if (!e.target.open) return;
+      try {
+        const rows = await adminRpc('admin_catatan', {});
+        if (alive && Array.isArray(rows)) isiDaftar($('#catatan'), rows.map(r => buat('li', `${lalu(r.waktu)}: ${r.apa}`)), 'Belum ada catatan.');
+      } catch (err) { gagal(err); }
     };
     $('#hitung').onclick = () => { statistik().catch(gagal); grafik().catch(gagal); };
     statistik().catch(gagal);

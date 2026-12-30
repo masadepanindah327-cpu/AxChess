@@ -1,4 +1,5 @@
 import { calm, play } from './fx.js';
+import * as efek from './efek.js';
 
 const LAMA = { none: 0, slow: 450, medium: 250, fast: 120, arcade: 380 };
 const WARNA = e => e.shiftKey ? '#2e9e44' : e.ctrlKey ? '#d33a2c' : e.altKey ? '#1f6fe0' : '#e8920c';
@@ -148,16 +149,27 @@ export function createBoard(el, { game, canMove = () => true, onMove, settings, 
     });
   }
 
-  // Serpihan saat bidak dimakan.
-  function burst(square) {
-    const sq = el.querySelector(`[data-sq="${square}"]`);
-    for (let i = 0; i < 10; i++) {
-      const dot = document.createElement('span'), a = i / 10 * Math.PI * 2, far = sq.clientWidth * (.55 + Math.random() * .4);
-      dot.className = 'spark';
-      sq.append(dot);
-      dot.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: `translate(${Math.cos(a) * far}px,${Math.sin(a) * far}px) scale(.2)`, opacity: 0 }],
-        { duration: 420, easing: 'cubic-bezier(.2,.7,.3,1)' }).onfinish = () => dot.remove();
-    }
+  const persen = name => center(name).map(v => v * 1.25);
+  // Efek setelah bidak sampai: serpihan, gelombang skak, skakmat, promosi.
+  function dampak(move, from, to, level, geser = true) {
+    const di = persen(to), penuh = level === 2;
+    // Bidak yang diseret sudah diam di tempat: jangan digerakkan lagi.
+    if (penuh && geser) efek.mendarat(el.querySelector(`[data-sq="${to}"] svg`));
+    if (move.captured) {
+      efek.pecah(el, di, move.color === 'w' ? 'b' : 'w', penuh ? 18 : 8);
+      efek.gelombang(el, di, '', 2.2);
+      if (penuh) efek.guncang(el, move.captured === 'q' ? 7 : 3);
+    } else if (penuh) efek.gelombang(el, di, 'halus', 1.7, 380);
+    if (move.promotion) efek.pilar(el, di);
+    if (!game.inCheck()) return;
+    const raja = game.board().flat().find(p => p && p.type === 'k' && p.color === game.turn());
+    const titik = persen(raja.square), mate = game.isCheckmate();
+    efek.gelombang(el, titik, 'bahaya', mate ? 7 : 3, mate ? 900 : 560);
+    if (!penuh) return;
+    efek.kilat(el, mate ? 'mat' : 'skak');
+    if (!mate) return;
+    efek.gelombang(el, titik, 'bahaya', 4.5, 1200);
+    efek.guncang(el, 10);
   }
 
   const center = name => {
@@ -190,9 +202,14 @@ export function createBoard(el, { game, canMove = () => true, onMove, settings, 
     seen = length;
     const ms = calm(settings) ? 0 : LAMA[settings.anim] ?? 250;
     if (!forward || !ms) return;
-    if (game._history.at(-1).move.captured) burst(last.to);
+    const move = game._history.at(-1).move;
+    // Papan Gelap: efek tidak boleh membocorkan langkah di petak tertutup.
+    const nampak = kabut?.();
+    const level = nampak && !(nampak.has(last.from) && nampak.has(last.to)) ? 0 : efek.tingkat(settings);
+    const geser = dropped !== last.to;
+    if (level === 2 && geser) efek.jejak(el, persen(last.from), persen(last.to));
     // Bidak yang baru diseret sudah ada di petak tujuan: jangan digeser ulang dari asal.
-    const pairs = dropped === last.to ? [] : [[last.from, last.to]];
+    const pairs = geser ? [[last.from, last.to]] : [];
     dropped = null;
     const file = x => 'abcdefgh'.indexOf(x[0]);
     if (game.get(last.to)?.type === 'k' && Math.abs(file(last.to) - file(last.from)) === 2) {
@@ -201,9 +218,12 @@ export function createBoard(el, { game, canMove = () => true, onMove, settings, 
     for (const [from, to] of pairs) {
       const piece = el.querySelector(`[data-sq="${to}"] svg`);
       const size = el.clientWidth / 8, [x1, y1] = center(from), [x2, y2] = center(to);
-      piece?.animate([{ transform: `translate(${(x1 - x2) / 10 * size}px, ${(y1 - y2) / 10 * size}px)`, zIndex: 3 }, { transform: 'none', zIndex: 3 }],
+      const jalan = piece?.animate([{ transform: `translate(${(x1 - x2) / 10 * size}px, ${(y1 - y2) / 10 * size}px)`, zIndex: 3 }, { transform: 'none', zIndex: 3 }],
         { duration: ms, easing: settings.anim === 'arcade' ? 'cubic-bezier(.3,1.6,.5,1)' : 'ease-out' });
+      if (level && jalan && to === last.to) jalan.addEventListener('finish', () => piece.isConnected && dampak(move, from, to, level));
     }
+    // Bidak yang diseret sudah di tempat: efeknya langsung.
+    if (level && !geser) dampak(move, last.from, last.to, level, false);
   }
 
   function askPromotion(color) {

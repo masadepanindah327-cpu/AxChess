@@ -17,8 +17,18 @@ const reply = (body: unknown, status = 200) => Response.json(body, { status, hea
 // (akun tamu gampang dibuat berkali-kali).
 async function rate(data: any) {
   if (data.status !== 'finished' || data.ply < 2) return;
-  const registered = async (id: string) => (await db.auth.admin.getUserById(id)).data.user?.is_anonymous === false;
+  // Hanya akun Google: pendaftaran lewat cara lain gampang dibuat massal.
+  const registered = async (id: string) => {
+    const u = (await db.auth.admin.getUserById(id)).data.user;
+    return u?.is_anonymous === false && !!u.app_metadata?.providers?.includes('google');
+  };
   if (!await registered(data.white_id) || !await registered(data.black_id)) return;
+  // Anti farming: dua akun yang sama hanya dihitung Elo 5 game per 24 jam.
+  const pasangan = `and(white_id.eq.${data.white_id},black_id.eq.${data.black_id}),and(white_id.eq.${data.black_id},black_id.eq.${data.white_id})`;
+  const { count, error: hitungError } = await db.from('games').select('id', { count: 'exact', head: true })
+    .or(pasangan).eq('status', 'finished').gte('ply', 2).gte('created_at', new Date(Date.now() - 86400000).toISOString());
+  if (hitungError) return console.error(hitungError);
+  if ((count ?? 0) > 5) return;
   const { data: players } = await db.from('profiles').select('id, elo').in('id', [data.white_id, data.black_id]);
   const elo = (id: string) => players?.find(p => p.id === id)?.elo;
   const w = elo(data.white_id), b = elo(data.black_id);
@@ -79,7 +89,8 @@ Deno.serve(async req => {
   const { data: { user } } = await db.auth.getUser(token);
   if (!user) return reply({ error: 'Belum masuk' }, 401);
   try {
-    const input = await req.json().catch(() => ({})), now = new Date();
+    if (Number(req.headers.get('content-length')) > 2000) return reply({ error: 'Permintaan terlalu besar' }, 413);
+    const input = await req.json().catch(() => null) ?? {}, now = new Date();
     const { data: self, error: selfError } = await db.from('profiles').select('blocked').eq('id', user.id).maybeSingle();
     if (selfError) throw selfError;
     if (self?.blocked) throw new Ditolak('Akun kamu diblokir dari mabar');
@@ -94,6 +105,10 @@ Deno.serve(async req => {
     if (input.action === 'turnamen') return reply({ game: await pair(user.id, input, now), now });
     let id = String(input.id);
     if (input.action === 'join' && input.code) {
+      // Kode ruang cuma 6 karakter, jadi tebak-tebakan dibatasi.
+      const { data: lolos, error: lajuError } = await db.rpc('boleh', { uid: user.id, apa: 'kode', maks: 10, detik: 60 });
+      if (lajuError) throw lajuError;
+      if (!lolos) throw new Ditolak('Terlalu banyak percobaan kode, tunggu sebentar');
       const [from, to] = codeRange(input.code), since = new Date(now.getTime() - 3600000).toISOString();
       const { data: found, error } = await db.from('games').select('id').gte('id', from).lte('id', to)
         .eq('status', 'waiting').is('tournament_id', null).gte('created_at', since).limit(1);
@@ -105,6 +120,8 @@ Deno.serve(async req => {
     // 22P02: id bukan uuid, sama saja dengan ruang tidak ada.
     if (findError && findError.code !== '22P02') throw findError;
     if (!game) throw new Ditolak('Ruang tidak ditemukan');
+    // Tanding ulang: pastikan ruangnya memang dibuat lawan tadi.
+    if (input.action === 'join' && input.host && game.white_id !== input.host) throw new Ditolak('Undangan itu bukan dari lawanmu');
     const patch = input.action === 'join' ? joinGame(game, user.id, now, input.device) : act(Chess, game, user.id, input, now);
     if (!patch) return reply({ game, now });
     // Kunci optimistis: hanya berlaku kalau baris belum diubah permintaan lain.
