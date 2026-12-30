@@ -616,3 +616,13 @@ body[data-hp=kentang] .pe{display:none}
 .kilas{border-color:#e3b23c}
 #edit select{min-width:0;max-width:58%;text-overflow:ellipsis}#edit{min-width:0}
 .vip .pe{opacity:.32}
+
+/* Roda harian dan pencapaian */
+.roda-kotak{position:relative;width:min(240px,70vw);aspect-ratio:1;margin:8px auto 12px}
+.roda{position:absolute;inset:0;border-radius:50%;border:6px solid #f3d98a;box-shadow:0 8px 22px #0008}
+.roda span{position:absolute;left:50%;top:50%;width:0;height:0}
+.roda span{font-weight:800;color:#fff;text-shadow:0 1px 3px #000;white-space:nowrap;line-height:0;display:flex;justify-content:center;transform:rotate(var(--sudut)) translateY(calc(min(240px,70vw) * -.31))}
+.jarum{position:absolute;z-index:1;left:50%;top:-6px;transform:translateX(-50%);border:11px solid transparent;border-top:20px solid #fff;filter:drop-shadow(0 2px 2px #000a)}
+.capai{display:flex;flex-wrap:wrap;gap:6px}
+.capai span{padding:4px 10px;border-radius:8px;border:1px solid #e3b23c;background:#e3b23c22}
+.mission button{margin-top:6px}

@@ -5,6 +5,7 @@ import { lencana } from './gelar.js';
 import { dompet, beli } from './koin.js';
 import { PAKET, AVATAR, gayaSaya, simpanGayaLokal, adaGaya, setVip, punyaPaket, kodeDari, kodeLokal, avatar, namaBergaya, lapisanEfek, srcAvatar } from './gaya.js';
 import { play, confetti } from './fx.js';
+import { summary } from './missions.js';
 
 const rpc = async (fn, args) => request(`/rest/v1/rpc/${fn}`, { token: stored() ? (await session())?.access_token : undefined, body: args });
 const akunGoogle = () => { const s = stored(); return !!s && !s.user.is_anonymous; };
@@ -52,6 +53,7 @@ export function profil(tools) {
     <form id="cek" class="search-form"><input id="cek-q" maxlength="20" placeholder="Username atau AX-123ABC" aria-label="Username atau ID pemain" autocomplete="off"><button>Lihat</button></form>
     <h2>Di perangkat ini</h2>
     <dl class="stats"><div><dt>Menang</dt><dd>${profile.menang}</dd></div><div><dt>Kalah</dt><dd>${profile.kalah}</dd></div><div><dt>Remis</dt><dd>${profile.remis}</dd></div><div><dt>Rating puzzle</dt><dd>${Math.round(Number(load('ax-rating', 600))) || 600}</dd></div></dl>
+    <h2>Pencapaian <small id="n-capai"></small></h2><p id="capai" class="capai"></p><div class="row tautan"><a href="#/misi">Misi dan hadiah</a></div>
     <section id="account"></section>`;
   const say = t => { if (alive) $('.status').textContent = t; };
   const lihat = () => $('#kartu').replaceChildren(kartu({ ...saya, gaya }));
@@ -128,6 +130,9 @@ export function profil(tools) {
     if (!/^(AX-[0-9A-Fa-f]{6}|[A-Za-z0-9_]{3,20})$/i.test(q)) return say('Isi username atau ID seperti AX-123ABC.');
     location.hash = `#/pemain/${q}`;
   };
+  const capai = summary().badges, didapat = capai.filter(x => x.got);
+  $('#n-capai').textContent = `${didapat.length}/${capai.length}`;
+  $('#capai').replaceChildren(...(didapat.length ? didapat.map(x => Object.assign(document.createElement('span'), { textContent: x.name, title: x.text })) : ['Belum ada. Main satu game untuk yang pertama.']));
   lihat(); isiPilihan(); toko();
   account($('#account'));
 

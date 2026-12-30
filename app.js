@@ -7,7 +7,7 @@ import { unduhan } from './offline.js';
 import { pemutar } from './pemutar.js';
 import { daftarMode, mainMode, MODE } from './mode.js';
 import { LENCANA, classify, accuracy, points } from './review.js';
-import { track, summary } from './missions.js';
+import { track, summary, klaim, putarRoda, bisaDiambil, RODA } from './missions.js';
 import { BAWAAN, songs, addSong, updateSong, removeSong, startMusic, stopMusic, setVolume, isPlaying } from './music.js';
 import { chess960, explain, editor, salin } from './extra.js';
 import { puzzles, daySet, today, PER } from './puzzles.js';
@@ -219,7 +219,9 @@ function home() {
     el.closest('.card').classList.add('baru');
   }).catch(() => { /* tanpa internet */ });
   const m = summary();
-  $('#misi').innerHTML = `<span><b>Misi harian ${m.missions.filter(x => x.count === x.goal).length}/3</b><small>Level ${m.level}, ${m.xp} XP, streak ${m.streak} hari</small></span>`;
+  const siap = bisaDiambil();
+  $('#misi').innerHTML = `<span><b>Misi dan hadiah ${m.missions.filter(x => x.count === x.goal).length}/3</b><small>${[m.bisaRoda && 'Roda harian siap diputar', siap && `${siap} hadiah bisa diambil`, m.event && `Event Tahun Baru ${m.event.tahun}`].filter(Boolean).join(', ') || `Level ${m.level}, ${m.xp} XP, streak ${m.streak} hari`}</small></span>`;
+  $('#misi').classList.toggle('baru', m.bisaRoda || siap > 0);
   const game = new Chess();
   const mini = createBoard($('#mini'), { game, settings: { ...settings, coords: false }, canMove: () => false, onMove() {} });
   mini.render();
@@ -672,10 +674,39 @@ function review() {
 }
 
 function misi() {
-  const m = summary();
-  $('#view').innerHTML = `<h1>Misi harian</h1><p class="muted">Level ${m.level}, ${m.xp} XP, streak ${m.streak} hari. Misi berganti tiap hari.</p>
-    ${m.missions.map(x => `<div class="mission"><b>${x.text}</b><small>${x.count}/${x.goal}, +${x.xp} XP</small><progress max="${x.goal}" value="${x.count}"></progress></div>`).join('')}
-    <h2>Pencapaian</h2>${m.badges.map(b => `<div class="mission ${b.got ? 'got' : ''}"><b>${b.name}</b><small>${b.text}${b.got ? ', tercapai' : ''}</small></div>`).join('')}`;
+  const m = summary(), warna = ['#c62f35', '#e3a21c', '#2f8f63', '#7b4fd0', '#2b6cb0', '#c2507e'];
+  const roda = `conic-gradient(${warna.map((w, i) => `${w} ${i * 60}deg ${(i + 1) * 60}deg`).join(',')})`;
+  const baris = (x, event) => `<div class="mission ${x.diambil ? 'got' : ''}"><b>${x.name || x.text}</b><small>${x.name ? `${x.text}. ` : ''}${x.count}/${x.goal}, ${x.koin} koin</small><progress max="${x.goal}" value="${x.count}"></progress>${x.got && !x.diambil ? `<button type="button" class="go" data-klaim="${x.id}" ${event ? 'data-event' : ''}>Ambil ${x.koin} koin</button>` : x.diambil ? '<small>Sudah diambil</small>' : ''}</div>`;
+  $('#view').innerHTML = `<h1>Misi dan hadiah</h1><p class="muted">Level ${m.level}, ${m.xp} XP, streak ${m.streak} hari. Koin: <b id="saldo-misi">${dompet().koin}</b></p>
+    <h2>Roda harian</h2>
+    <div class="roda-kotak"><span class="jarum" aria-hidden="true"></span><div class="roda" id="roda" style="background:${roda}" aria-hidden="true">${RODA.map((v, i) => `<span style="--sudut:${i * 60 + 30}deg">${v}</span>`).join('')}</div></div>
+    <div class="row"><button type="button" id="putar" class="go" ${m.bisaRoda ? '' : 'disabled'}>${m.bisaRoda ? 'Putar roda' : 'Sudah diputar, balik besok'}</button></div>
+    <p class="muted">Gratis sekali sehari. Peluang tiap bagian sama.</p><p class="status" id="hasil-roda" role="status"></p>
+    ${m.event ? `<h2>Event Tahun Baru ${m.event.tahun}</h2><p class="muted">Berlaku 30 Desember sampai 7 Januari.</p>${m.event.tugas.map(x => baris(x, true)).join('')}` : ''}
+    <h2>Misi hari ini</h2>${m.missions.map(x => `<div class="mission"><b>${x.text}</b><small>${x.count}/${x.goal}, +${x.xp} XP</small><progress max="${x.goal}" value="${x.count}"></progress></div>`).join('')}
+    <h2>Pencapaian</h2>${m.badges.map(x => baris(x)).join('')}`;
+  document.querySelectorAll('[data-klaim]').forEach(b => { b.onclick = () => {
+    const dapat = klaim(b.dataset.klaim, 'event' in b.dataset);
+    if (!dapat) return;
+    play('win', settings); confetti(settings); toast(`+${dapat} koin`);
+    const y = scrollY; misi(); scrollTo(0, y);
+  }; });
+  $('#putar').onclick = () => {
+    const i = putarRoda();
+    if (i < 0) return;
+    const tombol = $('#putar'), el = $('#roda'), hasil = $('#hasil-roda'), saldo = $('#saldo-misi');
+    tombol.disabled = true;
+    const diam = settings.hp === 'kentang' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.style.transition = diam ? 'none' : 'transform 3.2s cubic-bezier(.12,.7,.1,1)';
+    el.style.transform = `rotate(${5 * 360 - (i * 60 + 30)}deg)`;
+    setTimeout(() => {
+      if (!el.isConnected) return; // sudah pindah layar
+      tombol.textContent = 'Sudah diputar, balik besok';
+      hasil.textContent = `Dapat ${RODA[i]} koin!`;
+      saldo.textContent = dompet().koin;
+      play('win', settings); confetti(settings);
+    }, diam ? 0 : 3300);
+  };
 }
 
 function setelan() {
