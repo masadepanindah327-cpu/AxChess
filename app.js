@@ -5,6 +5,7 @@ import { openings, openingName, bookMove } from './openings.js';
 import { play, moveSound, confetti, suasana, siapkanSuara, SUASANA_SUARA } from './fx.js';
 import { riakSentuh } from './efek.js';
 import { bukaPesta, pantauPesta, tahunSambut } from './tahunbaru.js';
+import { ramadhan, kartuRamadhan } from './ramadhan.js';
 import { unduhan } from './offline.js';
 import { pemutar } from './pemutar.js';
 import { daftarMode, mainMode, MODE } from './mode.js';
@@ -179,6 +180,7 @@ function home() {
     ${musim() ? `<p class="musim-salam"><b>${SALAM[musim()]}</b><small id="mundur">${angkaBesar(hitungMundur()) || (musim() === 'natal' ? 'Salju turun di AxChess sampai 30 Desember.' : 'Semoga tahun ini banyak skakmat.')}</small></p>` : ''}
     ${kilasBalik()}
     ${musim() === 'baru' ? `<button type="button" class="card kilas" id="pesta-buka"><i class="ico">${piece({ color: 'w', type: 'q' })}</i><span><b>Pesta kembang api ${tahunSambut()}</b><small>Tembakkan sendiri dan bagikan kartu ucapan</small></span></button>` : ''}
+    <div class="ramadhan" id="ramadhan" ${ramadhan() ? '' : 'hidden'}>${kartuRamadhan(ramadhan())}</div>
     <a class="daily" href="#/puzzle"><div id="mini"></div><span><b>Puzzle hari ini</b><small>${done} dari ${PER} selesai, set baru besok</small><span class="meter"><i style="width:${done / PER * 100}%"></i></span></span></a>
     <p class="notice" id="notice" role="status" hidden></p>
     <div class="play-grid">
@@ -203,6 +205,13 @@ function home() {
   $('#nama').textContent = profile.name;
   const bonus = kado(musim());
   if (bonus) toast(`Kado ${musim() === 'natal' ? 'Natal' : 'Tahun Baru'}: +${bonus} koin`);
+  const bulanPuasa = setInterval(() => {
+    const el = $('#ramadhan'), info = ramadhan();
+    if (!el) return;
+    el.hidden = !info;
+    el.innerHTML = kartuRamadhan(info);
+  }, 1000);
+  cleanup = () => clearInterval(bulanPuasa);
   if (musim() === 'baru' && hitungMundur()) {
     const detik = setInterval(() => {
       const sisa = hitungMundur();
@@ -212,7 +221,7 @@ function home() {
       if (settings.hp !== 'kentang') for (let i = 0; i < 6; i++) setTimeout(kembangApi, i * 350);
       toast('Selamat Tahun Baru!');
     }, 1000);
-    cleanup = () => clearInterval(detik);
+    cleanup = () => { clearInterval(detik); clearInterval(bulanPuasa); };
   }
   request('/rest/v1/announcements?select=message').then(([a]) => {
     const el = $('#notice');

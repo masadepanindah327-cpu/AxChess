@@ -1,5 +1,6 @@
 // Tema musiman: Natal (20-30 Des) dan Tahun Baru (31 Des-7 Jan). Admin bisa memaksa lewat server atau mencoba di HP sendiri.
 import { request } from './auth.js';
+import { simpanRamadhan } from './ramadhan.js';
 
 export function musimTanggal(d = new Date()) {
   const bulan = d.getMonth(), tgl = d.getDate();
@@ -69,7 +70,8 @@ export function terapkanMusim(settings = setelan) {
 }
 
 export function muatMusimServer() {
-  return request('/rest/v1/announcements?select=musim').then(([a]) => {
+  return request('/rest/v1/announcements?select=musim,ramadhan').then(([a]) => {
+    simpanRamadhan(a?.ramadhan);
     server = a?.musim || 'auto';
     try { localStorage.setItem('ax-musim-server', server); } catch { /* diblokir */ }
     terapkanMusim();

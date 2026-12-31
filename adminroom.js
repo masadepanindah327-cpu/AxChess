@@ -8,19 +8,21 @@ import { PERANGKAT, device } from './device.js';
 import { BIDAK, setPieces } from './themes.js';
 import { GELAR, lencana } from './gelar.js';
 import { terapkanMusim, muatMusimServer, kembangApi } from './musim.js';
-import { bukaPesta } from './tahunbaru.js';
+import { bukaPesta, hitungDetik, tahunSambut } from './tahunbaru.js';
+import { tanggalRamadhan } from './ramadhan.js';
 import { tambahKoin, dompet } from './koin.js';
 
 const ANGKA = { akun_google: 'Akun Google', akun_tamu: 'Akun tamu', game_total: 'Total game', game_24jam: 'Game 24 jam', sedang_main: 'Sedang main', ruang_tunggu: 'Ruang menunggu', diblokir: 'Diblokir', laporan: 'Laporan' };
 const MUSIM = [['auto', 'Ikut tanggal'], ['natal', 'Natal'], ['baru', 'Tahun Baru'], ['mati', 'Tanpa tema']];
 
 const UJI = ['move', 'capture', 'check', 'castle', 'promote', 'start', 'win', 'lose', 'draw', 'tick', 'correct', 'wrong', 'streak', 'illegal'];
-const BARU = ['Pesta kembang api tengah malam, kado 2027, kartu ucapan', '36 papan baru, paket VIP Drip The Rich dan Berlian', '9 set bidak baru: 3D, tengkorak, kucing', 'Efek papan: jejak langkah, serpihan, gelombang skak; keamanan akun dan mabar diperketat', 'Roda harian, event Tahun Baru, pencapaian berhadiah koin', 'Profil pemain, ID, paket VIP, set bidak bertema, VIP dan templat pengumuman', 'Room admin baru: laporan, pemain, game berjalan, grafik', 'Petualangan, latihan skakmat dan koordinat', 'Suara ASMR, pemutar melayang, paket offline', 'Tema Natal dan Tahun Baru', 'Tanding ulang, reaksi, riwayat game, tautan putar ulang', 'Peringkat, grafik Elo, pohon streak, toko, nonton turnamen', 'Lencana gelar, maskot loading, tampilan baru', 'Teman: cari, tambah, dan tantang', 'Mabar pakai kode ruang', 'Seret bidak di komputer diperbaiki, ketik langkah, ukuran papan', 'Konfirmasi langkah, mode fokus, getar, salin PGN', 'Turnamen buatan admin dengan hadiah', 'Set bidak, warna papan, dan warna aplikasi baru', 'Tampilan khusus per perangkat', '5.000 puzzle Lichess per hari'];
+const BARU = ['Hitung mundur Ramadhan, hitung mundur 10 detik, angka tahun dari kembang api', 'Admin: riwayat dan reset pemain, deteksi farming, unduh CSV, tutup game macet', 'Pesta kembang api tengah malam, kado 2027, kartu ucapan', '36 papan baru, paket VIP Drip The Rich dan Berlian', '9 set bidak baru: 3D, tengkorak, kucing', 'Efek papan: jejak langkah, serpihan, gelombang skak; keamanan akun dan mabar diperketat', 'Roda harian, event Tahun Baru, pencapaian berhadiah koin', 'Profil pemain, ID, paket VIP, set bidak bertema, VIP dan templat pengumuman', 'Room admin baru: laporan, pemain, game berjalan, grafik', 'Petualangan, latihan skakmat dan koordinat', 'Suara ASMR, pemutar melayang, paket offline', 'Tema Natal dan Tahun Baru', 'Tanding ulang, reaksi, riwayat game, tautan putar ulang', 'Peringkat, grafik Elo, pohon streak, toko, nonton turnamen', 'Lencana gelar, maskot loading, tampilan baru', 'Teman: cari, tambah, dan tantang', 'Mabar pakai kode ruang', 'Seret bidak di komputer diperbaiki, ketik langkah, ukuran papan', 'Konfirmasi langkah, mode fokus, getar, salin PGN', 'Turnamen buatan admin dengan hadiah', 'Set bidak, warna papan, dan warna aplikasi baru', 'Tampilan khusus per perangkat', '5.000 puzzle Lichess per hari'];
 const local = value => { const d = new Date(value - value.getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); };
 
 const TEMPLAT = [
   ['Natal', 'Selamat Natal! Coba set bidak Natal di Setelan.'],
-  ['Tahun Baru', 'Selamat Tahun Baru 2027! Paket VIP Kembang Api ada di layar Profil.'],
+  ['Tahun Baru', `Selamat Tahun Baru ${tahunSambut()}! Buka pesta kembang api di beranda.`],
+  ['Ramadhan', 'Hitung mundur Ramadhan sudah tampil di beranda. Tanggalnya masih menunggu sidang isbat.'],
   ['Turnamen', 'Ada turnamen baru. Cek menu Turnamen.'],
   ['Perbaikan', 'Sedang ada perbaikan server. Mabar mungkin terputus sebentar.'],
 ];
@@ -54,14 +56,19 @@ export function adminRoom({ $, settings, applySettings, load }) {
         <h2>Pemain</h2>
         <form class="search-form" id="cari-form"><input id="cari" maxlength="20" placeholder="Cari nama atau ID" aria-label="Cari nama atau ID" autocomplete="off"><button>Cari</button></form>
         <label class="field">Urutkan <select id="urut"><option value="baru">Terbaru daftar</option><option value="elo">Elo tertinggi</option><option value="blokir">Diblokir dulu</option></select></label>
-        <ul class="adm-list" id="pemain"></ul></section>
+        <ul class="adm-list" id="pemain"></ul>
+        <details id="d-curiga"><summary>Pasangan mencurigakan</summary><p class="muted">Dua akun yang saling lawan 5 kali atau lebih dalam 7 hari. Belum tentu curang: periksa dulu riwayatnya.</p><ul class="adm-list" id="curiga"></ul></details>
+        <div class="row"><button type="button" id="ekspor">Unduh daftar pemain (CSV)</button></div></section>
       <section data-isi="game" hidden><h2>Sedang dimainkan</h2><ul class="adm-list" id="jalan"></ul>
-        <div class="row"><button id="jalan-segar">Segarkan</button><button id="bersih">Bersihkan ruang basi</button></div></section>
+        <div class="row"><button id="jalan-segar">Segarkan</button><button id="bersih">Bersihkan ruang basi</button><button id="macet">Tutup game macet</button></div></section>
       <section data-isi="lainnya" hidden>
       <details open><summary>Tema musiman</summary>
         <label class="field">Untuk semua orang <select id="musim-semua">${MUSIM.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>
         <label class="field">Coba di HP ini saja <select id="musim-uji"><option value="">Ikut server</option>${MUSIM.slice(1).map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>
-        <div class="row"><button id="api">Kembang api</button><button id="pesta-coba">Pesta Tahun Baru</button></div></details>
+        <div class="row"><button id="api">Kembang api</button><button id="pesta-coba">Pesta Tahun Baru</button><button id="detik-coba">Hitung mundur 10 detik</button></div></details>
+      <details><summary>Tanggal Ramadhan</summary><p class="muted">Geser kalau sidang isbat menetapkan tanggal lain. Berlaku untuk semua orang.</p>
+        <label class="field">1 Ramadhan <input id="rm-tgl" type="date" min="2027-01-01" max="2040-12-31"></label>
+        <div class="row"><button id="rm-simpan">Simpan tanggal</button></div></details>
       <details><summary>Koin (perangkat ini)</summary><p id="koin-admin"></p><div class="row"><button id="koin-tambah">Tambah 500 koin</button></div></details>
       </section>
       <section data-isi="turnamen" hidden>
@@ -192,7 +199,7 @@ export function adminRoom({ $, settings, applySettings, load }) {
         gelar.value = p.title || '';
         const nama = Object.assign(document.createElement('input'), { type: 'text', maxLength: 20, placeholder: 'Nama baru' });
         const label = (teks, el) => { const l = buat('label', teks, 'field'); l.append(el); return l; };
-        const baris = buat('div', '', 'row');
+        const baris = buat('div', '', 'row'), daftar = buat('ul', '', 'plain');
         baris.append(
           tombol('Simpan Elo dan gelar', () => aksi('admin_atur', { nama: p.username, elo_baru: elo.value === '' ? null : Number(elo.value), gelar: gelar.value }, pemain)),
           tombol('Ganti nama', () => { if (nama.value.trim()) aksi('admin_ganti_nama', { nama: p.username, baru: nama.value.trim() }, pemain); }),
@@ -200,11 +207,43 @@ export function adminRoom({ $, settings, applySettings, load }) {
           tombol('Beri VIP', () => aksi('admin_vip', { nama: p.username, aktif: true })),
           tombol('Cabut VIP', () => aksi('admin_vip', { nama: p.username, aktif: false })),
           tombol('Kosongkan bio dan hiasan', () => { if (confirm(`Kosongkan bio, avatar, dan hiasan ${p.username}?`)) aksi('admin_hapus_gaya', { nama: p.username }); }),
-          tombol('Lihat profil', () => { location.hash = `#/pemain/${p.username}`; }));
-        d.append(s, buat('small', `Daftar ${lalu(p.dibuat)}, ${p.main} game selesai`), label('Elo', elo), label('Gelar', gelar), label('Nama', nama), buat('small', 'FM, IM, GM hanya untuk gelar yang terbukti di FIDE.', 'muted'), baris);
+          tombol('Lihat profil', () => { location.hash = `#/pemain/${p.username}`; }),
+          tombol('Riwayat game', () => riwayat(p.username, daftar).catch(gagal)),
+          tombol('Reset Elo dan gelar', () => { if (confirm(`Reset Elo ${p.username} ke nilai awal dan cabut gelarnya? Elo lama tidak bisa dikembalikan otomatis.`)) aksi('admin_reset_pemain', { nama: p.username }, pemain); }));
+        d.append(s, buat('small', `Daftar ${lalu(p.dibuat)}, ${p.main} game selesai`), label('Elo', elo), label('Gelar', gelar), label('Nama', nama), buat('small', 'FM, IM, GM hanya untuk gelar yang terbukti di FIDE.', 'muted'), baris, daftar);
         li.append(d);
         return li;
       }), 'Tidak ada pemain.');
+    };
+
+    const riwayat = async (nama, el) => {
+      const rows = await adminRpc('admin_riwayat', { nama });
+      if (!alive || !Array.isArray(rows)) return;
+      const hasil = r => r.hasil === '1/2-1/2' ? 'remis' : (r.hasil === '1-0') === (r.warna === 'putih') ? 'menang' : 'kalah';
+      isiDaftar(el, rows.map(r => buat('li', `${lalu(r.waktu)}: ${hasil(r)} sebagai ${r.warna} lawan ${r.lawan || 'akun terhapus'}, ${r.ply} langkah`)), 'Belum ada game selesai.');
+    };
+
+    const curiga = async () => {
+      const rows = await adminRpc('admin_curiga', {});
+      if (!alive || !Array.isArray(rows)) return;
+      isiDaftar($('#curiga'), rows.map(r => {
+        const li = document.createElement('li');
+        li.append(buat('b', `${r.a} dan ${r.b}`), buat('small', `${r.game} game: ${r.a} menang ${r.menang_a}, ${r.b} menang ${r.menang_b}, rata-rata ${r.rata_ply} langkah`));
+        return li;
+      }), 'Tidak ada pasangan yang mencurigakan.');
+    };
+
+    // Nama berasal dari pemain: diberi tanda kutip, dan yang mirip rumus spreadsheet dimatikan.
+    const sel = v => { const s = String(v ?? ''); return `"${(/^[=+\-@\t\r]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`; };
+    const ekspor = async () => {
+      const rows = await adminRpc('admin_ekspor', {});
+      if (!Array.isArray(rows)) return;
+      const kolom = ['username', 'elo', 'title', 'blocked', 'dibuat'];
+      const csv = [kolom.join(','), ...rows.map(r => kolom.map(k => sel(r[k])).join(','))].join('\r\n');
+      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv' })), download: 'axchess-pemain.csv' });
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      say(`${rows.length} pemain diunduh.`);
     };
 
     const jalan = async () => {
@@ -240,6 +279,14 @@ export function adminRoom({ $, settings, applySettings, load }) {
       if (!confirm('Hapus ruang yang sudah menunggu lawan lebih dari 1 jam?')) return;
       try { say(`${await adminRpc('admin_bersihkan', {})} ruang basi dihapus.`); } catch (e) { gagal(e); }
     };
+    $('#macet').onclick = async () => {
+      if (!confirm('Tutup semua game yang diam lebih dari 1 jam sebagai remis? Ini tidak bisa dibatalkan.')) return;
+      try { say(`${await adminRpc('admin_tutup_macet', {})} game macet ditutup.`); await jalan(); } catch (e) { gagal(e); }
+    };
+    $('#d-curiga').ontoggle = e => { if (e.target.open) curiga().catch(gagal); };
+    $('#ekspor').onclick = () => ekspor().catch(gagal);
+    $('#rm-tgl').value = tanggalRamadhan();
+    $('#rm-simpan').onclick = () => { if ($('#rm-tgl').value) run('admin_ramadhan', { tgl: $('#rm-tgl').value }, muatMusimServer); };
     $('#d-catatan').ontoggle = async e => {
       if (!e.target.open) return;
       try {
@@ -257,7 +304,9 @@ export function adminRoom({ $, settings, applySettings, load }) {
     $('#musim-semua').onchange = e => run('admin_musim', { nama: e.target.value }, muatMusimServer);
     try { $('#musim-uji').value = localStorage.getItem('ax-uji-musim') || ''; } catch { /* diblokir */ }
     $('#musim-uji').onchange = e => { try { e.target.value ? localStorage.setItem('ax-uji-musim', e.target.value) : localStorage.removeItem('ax-uji-musim'); } catch { /* diblokir */ } terapkanMusim(); };
-    $('#pesta-coba').onclick = () => bukaPesta({ settings, profile: { name: 'Axac', menang: 0 }, load });
+    const contoh = { settings, profile: { name: 'Axac', menang: 0 }, load };
+    $('#pesta-coba').onclick = () => bukaPesta(contoh, true);
+    $('#detik-coba').onclick = () => hitungDetik(contoh, Date.now() + 10000, true);
     $('#api').onclick = () => { for (let i = 0; i < 4; i++) setTimeout(kembangApi, i * 250); };
     const saldo = () => { $('#koin-admin').textContent = `Saldo ${dompet().koin} koin`; };
     $('#koin-tambah').onclick = () => { tambahKoin(500); saldo(); };

@@ -709,3 +709,15 @@ body[data-theme=drip] :is(.board,.preview) .sq,body[data-theme=berlian] :is(.boa
 #pesta h2::before{display:none}
 #pesta .muted{color:#c9d0f0}
 #pesta .row{justify-content:center}
+
+/* Hitung mundur Ramadhan dan 10 detik terakhir tahun. */
+.ramadhan{margin:10px 0;padding:12px 14px;border-radius:12px;border:2px solid #2e9e6b;background:var(--panel);text-align:center}
+.ramadhan>b,.ramadhan small{display:block}.ramadhan small{color:var(--muted)}
+.ramadhan .waktu{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0;font-size:.75rem;color:var(--muted)}
+.ramadhan .waktu b{display:block;font-size:1.7rem;color:var(--fg);font-variant-numeric:tabular-nums}
+#detik{width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:24px;border:0;border-radius:0;background:radial-gradient(circle,#2a1c4a,#0b1030 70%);color:#fff;text-align:center}
+#detik[open]{display:grid;grid-template-rows:auto 1fr auto;justify-items:center;align-items:center}
+#detik p{font-size:1.4rem;margin:0}
+#detik b{font-size:min(55vw,45vh);line-height:1;color:#ffd34d;font-variant-numeric:tabular-nums}
+#pesta .field{justify-content:center;max-width:420px;margin:8px auto}
+#pesta input{min-width:0;flex:1}
