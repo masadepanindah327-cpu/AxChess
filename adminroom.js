@@ -8,13 +8,14 @@ import { PERANGKAT, device } from './device.js';
 import { BIDAK, setPieces } from './themes.js';
 import { GELAR, lencana } from './gelar.js';
 import { terapkanMusim, muatMusimServer, kembangApi } from './musim.js';
+import { bukaPesta } from './tahunbaru.js';
 import { tambahKoin, dompet } from './koin.js';
 
 const ANGKA = { akun_google: 'Akun Google', akun_tamu: 'Akun tamu', game_total: 'Total game', game_24jam: 'Game 24 jam', sedang_main: 'Sedang main', ruang_tunggu: 'Ruang menunggu', diblokir: 'Diblokir', laporan: 'Laporan' };
 const MUSIM = [['auto', 'Ikut tanggal'], ['natal', 'Natal'], ['baru', 'Tahun Baru'], ['mati', 'Tanpa tema']];
 
 const UJI = ['move', 'capture', 'check', 'castle', 'promote', 'start', 'win', 'lose', 'draw', 'tick', 'correct', 'wrong', 'streak', 'illegal'];
-const BARU = ['36 papan baru, paket VIP Drip The Rich dan Berlian', '9 set bidak baru: 3D, tengkorak, kucing', 'Efek papan: jejak langkah, serpihan, gelombang skak; keamanan akun dan mabar diperketat', 'Roda harian, event Tahun Baru, pencapaian berhadiah koin', 'Profil pemain, ID, paket VIP, set bidak bertema, VIP dan templat pengumuman', 'Room admin baru: laporan, pemain, game berjalan, grafik', 'Petualangan, latihan skakmat dan koordinat', 'Suara ASMR, pemutar melayang, paket offline', 'Tema Natal dan Tahun Baru', 'Tanding ulang, reaksi, riwayat game, tautan putar ulang', 'Peringkat, grafik Elo, pohon streak, toko, nonton turnamen', 'Lencana gelar, maskot loading, tampilan baru', 'Teman: cari, tambah, dan tantang', 'Mabar pakai kode ruang', 'Seret bidak di komputer diperbaiki, ketik langkah, ukuran papan', 'Konfirmasi langkah, mode fokus, getar, salin PGN', 'Turnamen buatan admin dengan hadiah', 'Set bidak, warna papan, dan warna aplikasi baru', 'Tampilan khusus per perangkat', '5.000 puzzle Lichess per hari'];
+const BARU = ['Pesta kembang api tengah malam, kado 2027, kartu ucapan', '36 papan baru, paket VIP Drip The Rich dan Berlian', '9 set bidak baru: 3D, tengkorak, kucing', 'Efek papan: jejak langkah, serpihan, gelombang skak; keamanan akun dan mabar diperketat', 'Roda harian, event Tahun Baru, pencapaian berhadiah koin', 'Profil pemain, ID, paket VIP, set bidak bertema, VIP dan templat pengumuman', 'Room admin baru: laporan, pemain, game berjalan, grafik', 'Petualangan, latihan skakmat dan koordinat', 'Suara ASMR, pemutar melayang, paket offline', 'Tema Natal dan Tahun Baru', 'Tanding ulang, reaksi, riwayat game, tautan putar ulang', 'Peringkat, grafik Elo, pohon streak, toko, nonton turnamen', 'Lencana gelar, maskot loading, tampilan baru', 'Teman: cari, tambah, dan tantang', 'Mabar pakai kode ruang', 'Seret bidak di komputer diperbaiki, ketik langkah, ukuran papan', 'Konfirmasi langkah, mode fokus, getar, salin PGN', 'Turnamen buatan admin dengan hadiah', 'Set bidak, warna papan, dan warna aplikasi baru', 'Tampilan khusus per perangkat', '5.000 puzzle Lichess per hari'];
 const local = value => { const d = new Date(value - value.getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); };
 
 const TEMPLAT = [
@@ -32,7 +33,7 @@ const lalu = iso => {
 const buat = (tag, teks, kelas) => Object.assign(document.createElement(tag), { textContent: teks, className: kelas || '' });
 const tombol = (teks, aksi, kelas) => Object.assign(buat('button', teks, kelas), { type: 'button', onclick: aksi });
 
-export function adminRoom({ $, settings, applySettings }) {
+export function adminRoom({ $, settings, applySettings, load }) {
   let alive = true;
   $('#view').innerHTML = '<h1>Room admin</h1><p class="status" role="status">Memeriksa hak admin...</p>';
   isAdmin().then(ok => {
@@ -60,7 +61,7 @@ export function adminRoom({ $, settings, applySettings }) {
       <details open><summary>Tema musiman</summary>
         <label class="field">Untuk semua orang <select id="musim-semua">${MUSIM.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>
         <label class="field">Coba di HP ini saja <select id="musim-uji"><option value="">Ikut server</option>${MUSIM.slice(1).map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>
-        <div class="row"><button id="api">Kembang api</button></div></details>
+        <div class="row"><button id="api">Kembang api</button><button id="pesta-coba">Pesta Tahun Baru</button></div></details>
       <details><summary>Koin (perangkat ini)</summary><p id="koin-admin"></p><div class="row"><button id="koin-tambah">Tambah 500 koin</button></div></details>
       </section>
       <section data-isi="turnamen" hidden>
@@ -256,6 +257,7 @@ export function adminRoom({ $, settings, applySettings }) {
     $('#musim-semua').onchange = e => run('admin_musim', { nama: e.target.value }, muatMusimServer);
     try { $('#musim-uji').value = localStorage.getItem('ax-uji-musim') || ''; } catch { /* diblokir */ }
     $('#musim-uji').onchange = e => { try { e.target.value ? localStorage.setItem('ax-uji-musim', e.target.value) : localStorage.removeItem('ax-uji-musim'); } catch { /* diblokir */ } terapkanMusim(); };
+    $('#pesta-coba').onclick = () => bukaPesta({ settings, profile: { name: 'Axac', menang: 0 }, load });
     $('#api').onclick = () => { for (let i = 0; i < 4; i++) setTimeout(kembangApi, i * 250); };
     const saldo = () => { $('#koin-admin').textContent = `Saldo ${dompet().koin} koin`; };
     $('#koin-tambah').onclick = () => { tambahKoin(500); saldo(); };

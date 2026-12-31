@@ -49,6 +49,16 @@ export function kado(musim) {
   return 50;
 }
 
+// Kado pergantian tahun, sekali per tahun.
+export function kadoTahun(tahun) {
+  const d = dompet();
+  if (d.tahun === tahun) return 0;
+  d.tahun = tahun;
+  d.koin += 250;
+  tulis(d);
+  return 250;
+}
+
 export function beli(id) {
   const d = dompet(), harga = TOKO.find(([v]) => v === id)?.[2] ?? PAKET.find(p => `vip-${p.id}` === id)?.harga;
   if (!harga || d.punya.includes(id) || d.koin < harga) return false;

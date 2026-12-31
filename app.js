@@ -4,6 +4,7 @@ import { botMove, analyse } from './engine.js';
 import { openings, openingName, bookMove } from './openings.js';
 import { play, moveSound, confetti, suasana, siapkanSuara, SUASANA_SUARA } from './fx.js';
 import { riakSentuh } from './efek.js';
+import { bukaPesta, pantauPesta, tahunSambut } from './tahunbaru.js';
 import { unduhan } from './offline.js';
 import { pemutar } from './pemutar.js';
 import { daftarMode, mainMode, MODE } from './mode.js';
@@ -168,12 +169,16 @@ function kilasBalik() {
   return `<a class="card kilas" href="#/profil"><i class="ico">${piece({ color: 'w', type: 'k' })}</i><span><b>Kilas balik ${d.getFullYear()}</b><small>${game} game, ${profile.menang} menang, rating puzzle ${Math.round(Number(load('ax-rating', 600))) || 600}</small></span></a>`;
 }
 
+// Angka hitung mundur diperbesar; teksnya tetap sama untuk pembaca layar.
+const angkaBesar = s => s.replace(/\d+(?= (jam|menit|detik))/g, '<b class="angka">$&</b>');
+
 function home() {
   const card = (href, type, title, text, id = '') => `<a class="card" href="${href}"><i class="ico">${piece({ color: 'w', type })}</i><span><b>${title}</b><small ${id && `id="${id}"`}>${text}</small></span></a>`;
   const daily = load('ax-daily', {}), done = daily.day === today() ? daily.done.length : 0;
   $('#view').innerHTML = `<div class="hello"><div id="teman-main"></div><div><h1>Halo, <span id="nama"></span></h1><p>Mau main apa hari ini?</p></div></div>
-    ${musim() ? `<p class="musim-salam"><b>${SALAM[musim()]}</b><small id="mundur">${hitungMundur() || (musim() === 'natal' ? 'Salju turun di AxChess sampai 30 Desember.' : 'Semoga tahun ini banyak skakmat.')}</small></p>` : ''}
+    ${musim() ? `<p class="musim-salam"><b>${SALAM[musim()]}</b><small id="mundur">${angkaBesar(hitungMundur()) || (musim() === 'natal' ? 'Salju turun di AxChess sampai 30 Desember.' : 'Semoga tahun ini banyak skakmat.')}</small></p>` : ''}
     ${kilasBalik()}
+    ${musim() === 'baru' ? `<button type="button" class="card kilas" id="pesta-buka"><i class="ico">${piece({ color: 'w', type: 'q' })}</i><span><b>Pesta kembang api ${tahunSambut()}</b><small>Tembakkan sendiri dan bagikan kartu ucapan</small></span></button>` : ''}
     <a class="daily" href="#/puzzle"><div id="mini"></div><span><b>Puzzle hari ini</b><small>${done} dari ${PER} selesai, set baru besok</small><span class="meter"><i style="width:${done / PER * 100}%"></i></span></span></a>
     <p class="notice" id="notice" role="status" hidden></p>
     <div class="play-grid">
@@ -193,6 +198,7 @@ function home() {
     ${installHtml()}
     <p class="muted made">made by Axac</p>`;
   bindInstall();
+  if ($('#pesta-buka')) $('#pesta-buka').onclick = () => bukaPesta({ settings, profile, load });
   asisten($('#teman-main'), { diam: true });
   $('#nama').textContent = profile.name;
   const bonus = kado(musim());
@@ -200,7 +206,7 @@ function home() {
   if (musim() === 'baru' && hitungMundur()) {
     const detik = setInterval(() => {
       const sisa = hitungMundur();
-      if (sisa) { if ($('#mundur')) $('#mundur').textContent = sisa; return; }
+      if (sisa) { if ($('#mundur')) $('#mundur').innerHTML = angkaBesar(sisa); return; }
       // Lewat tengah malam: gambar ulang beranda dan rayakan.
       render();
       if (settings.hp !== 'kentang') for (let i = 0; i < 6; i++) setTimeout(kembangApi, i * 350);
@@ -918,6 +924,7 @@ function render() {
   scrollTo(0, 0);
 }
 riakSentuh(() => settings);
+pantauPesta({ settings, profile, load });
 addEventListener('hashchange', render);
 addEventListener('hashchange', refreshAdmin);
 refreshAdmin();
