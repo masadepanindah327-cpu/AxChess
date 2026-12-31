@@ -18,10 +18,10 @@ import { adminRoom } from './adminroom.js';
 import { teman, punyaAkun, daftarTeman } from './friends.js';
 import { handleRedirect, stored, request } from './auth.js';
 import { profil, pemain } from './profil.js';
-import { gayaSaya, namaBergaya } from './gaya.js';
+import { gayaSaya, namaBergaya, punyaPaket } from './gaya.js';
 import { opts, setBot, refreshAdmin } from './admin.js';
 import { device, symbol, PERANGKAT } from './device.js';
-import { BIDAK, PAPAN, APLIKASI, PASANGAN, setPieces } from './themes.js';
+import { BIDAK, PAPAN, APLIKASI, PASANGAN, KHUSUS, setPieces } from './themes.js';
 import { LESSONS, bots } from './data.js';
 import { musim, terapkanMusim, muatMusimServer, hitungMundur, SALAM, kembangApi } from './musim.js';
 import { tambahKoin, dompet, kado, TOKO } from './koin.js';
@@ -711,7 +711,7 @@ function misi() {
 }
 
 function setelan() {
-  const select = (key, label, options) => `<label class="field">${label}<select data-key="${key}">${options.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>`;
+  const select = (key, label, options) => `<label class="field">${label}<select data-key="${key}">${options.map(([v, t]) => (key === 'bidak' || key === 'theme') && KHUSUS.includes(v) && !punyaPaket(v) ? `<option value="${v}" disabled>${t} (VIP)</option>` : `<option value="${v}">${t}</option>`).join('')}</select></label>`;
   const check = (key, label) => `<label class="field">${label}<input type="checkbox" data-key="${key}"></label>`;
   $('#view').innerHTML = `<h1>Setelan</h1>
     <p class="muted device-line">${symbol(device())} Terdeteksi: ${PERANGKAT[device()][0]}</p>

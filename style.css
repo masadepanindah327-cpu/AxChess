@@ -64,7 +64,7 @@ body[data-hp=tinggi] .card{transition:transform .15s}body[data-hp=tinggi] .card:
 h2{font-size:18px;margin:8px 0}
 #q{min-width:0;flex:1}
 body[data-theme=marmer]{--light:#e9e6e1;--dark:#7d8a92}
-body[data-theme=neon]{--light:#b8f5e6;--dark:#3b2a75}
+body[data-theme=neon]{--light:#b8f5e6;--dark:#6f5ab8}
 .board{position:relative}
 .arrows{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.75;z-index:4}
 .badge{position:absolute;top:0;right:0;z-index:5;width:42%;height:42%;border-radius:50%;display:grid;place-items:center;font:700 11px/1 system-ui;font-style:normal;color:#fff;pointer-events:none}
@@ -150,7 +150,7 @@ body[data-theme=hutan]{--light:#cfd8b4;--dark:#3f5a3a}
 body[data-theme=pasir]{--light:#f3e2bd;--dark:#b08a52}
 body[data-theme=ungu]{--light:#e6dcf5;--dark:#6f55a3}
 body[data-theme=merah]{--light:#f0d9cf;--dark:#9c4434}
-body[data-theme=malam]{--light:#9aa6b8;--dark:#3d4658}
+body[data-theme=malam]{--light:#b4bfd0;--dark:#66728e}
 body[data-theme=emas]{--light:#fbe9a6;--dark:#8c6a12}
 /* Warna aplikasi */
 body{--glow:#262019}
@@ -325,10 +325,10 @@ body[data-musim=natal] .musim-salam{border-color:#c62f35}
 @keyframes turun{to{transform:translate(24px,105vh)}}
 .api{position:fixed;width:6px;height:6px;border-radius:50%;pointer-events:none;z-index:6}
 /* Toko, pohon, riwayat, reaksi */
-body[data-theme=galaksi]{--light:#b9b4e8;--dark:#2c2660}
+body[data-theme=galaksi]{--light:#b9b4e8;--dark:#6a62b0}
 body[data-theme=sakura]{--light:#fdeef2;--dark:#d9849b}
 body[data-theme=lava]{--light:#ffd2a8;--dark:#8c2a16}
-body[data-theme=laut-dalam]{--light:#a9dbe0;--dark:#10495c}
+body[data-theme=laut-dalam]{--light:#a9dbe0;--dark:#35849a}
 body[data-theme=pelangi]{--light:#fff3b0;--dark:#5a7fd6}
 .contoh{width:40px;height:40px;border-radius:8px;flex:none;background:conic-gradient(var(--a) 25%,var(--b) 0 50%,var(--a) 0 75%,var(--b) 0)}
 .contoh[data-papan=galaksi]{--a:#b9b4e8;--b:#2c2660}.contoh[data-papan=sakura]{--a:#fdeef2;--b:#d9849b}.contoh[data-papan=lava]{--a:#ffd2a8;--b:#8c2a16}.contoh[data-papan=laut-dalam]{--a:#a9dbe0;--b:#10495c}.contoh[data-papan=pelangi]{--a:#fff3b0;--b:#5a7fd6}
@@ -563,8 +563,8 @@ dialog::backdrop{background:#000a}
 
 /* Papan pasangan set bidak bertema */
 body[data-theme=natal]{--light:#f4f1e8;--dark:#a7404a}
-body[data-theme=pesta]{--light:#cfc8ea;--dark:#5b4b8a}
-body[data-theme=sultan]{--light:#e9d9a8;--dark:#6e1f2e}
+body[data-theme=pesta]{--light:#bfb6e2;--dark:#5b4b8a}
+body[data-theme=sultan]{--light:#e9d9a8;--dark:#a3485a}
 body[data-theme=bunga]{--light:#f6f7e6;--dark:#7fa878}
 body[data-theme=bara]{--light:#e8cdb4;--dark:#7b4a3a}
 body[data-theme=karang]{--light:#f3e3c3;--dark:#3f8f9a}
@@ -648,3 +648,54 @@ body[data-hp=kentang] .pe{display:none}
 #over[data-result=kalah]{border-color:#c23a30}
 @keyframes hasil{from{opacity:0;transform:scale(.8) translateY(24px)}}
 @media (prefers-reduced-motion:reduce){#over[open]{animation:none}}
+
+/* Papan tambahan. Terang dan gelapnya diuji terhadap semua set bidak (tools/cek_papan.py). */
+body[data-theme=walnut]{--light:#e6cfa8;--dark:#8f6440}
+body[data-theme=maple]{--light:#f1dcb0;--dark:#b3804a}
+body[data-theme=zaitun]{--light:#e4e3c2;--dark:#7d8450}
+body[data-theme=mint]{--light:#dff2e4;--dark:#5f9e85}
+body[data-theme=toska]{--light:#d8efe9;--dark:#3f8c8a}
+body[data-theme=langit]{--light:#e3f0fb;--dark:#6b93bd}
+body[data-theme=denim]{--light:#d3dbe8;--dark:#566d94}
+body[data-theme=lavender]{--light:#ece6f6;--dark:#8d7bb5}
+body[data-theme=terong]{--light:#e3d2e4;--dark:#86588a}
+body[data-theme=mawar]{--light:#f8e1e0;--dark:#b56b74}
+body[data-theme=bata]{--light:#f2dcc4;--dark:#b0674a}
+body[data-theme=karamel]{--light:#f6e2bd;--dark:#b97c3c}
+body[data-theme=kopi]{--light:#e8d8c3;--dark:#8a6a55}
+body[data-theme=batu]{--light:#dfded8;--dark:#7f817a}
+body[data-theme=granit]{--light:#d6d8dd;--dark:#6d717d}
+body[data-theme=sage]{--light:#e8ead8;--dark:#8a9d78}
+body[data-theme=tembaga]{--light:#efd5bd;--dark:#9d6244}
+body[data-theme=perunggu]{--light:#e6d6ac;--dark:#84713c}
+body[data-theme=perak]{--light:#e9edf1;--dark:#7c8896}
+body[data-theme=kertas]{--light:#f4efe2;--dark:#a1907a}
+body[data-theme=retro]{--light:#f3e6c4;--dark:#5f8f8b}
+body[data-theme=senja]{--light:#ffe0c2;--dark:#a9607a}
+body[data-theme=lumut]{--light:#d9dfc0;--dark:#66794a}
+body[data-theme=arus]{--light:#d5ebf2;--dark:#4a849c}
+body[data-theme=catur-klub]{--light:#eeeed2;--dark:#769656}
+body[data-theme=beludru]{--light:#eadfd6;--dark:#8d5560}
+body[data-theme=kayu3d]{--light:#dfe3d3;--dark:#6f8a72}
+body[data-theme=kaca3d]{--light:#f0dfc0;--dark:#a97f56}
+body[data-theme=giok3d]{--light:#f1ddd0;--dark:#9a6355}
+body[data-theme=logam3d]{--light:#e9d3ac;--dark:#94704a}
+body[data-theme=merahbiru3d]{--light:#dbe5ea;--dark:#64889c}
+body[data-theme=tengkorak]{--light:#dcd9c6;--dark:#7e8064}
+body[data-theme=mata]{--light:#fbe7a9;--dark:#5b9a9c}
+body[data-theme=kucing]{--light:#fbe3d0;--dark:#a8768c}
+body[data-theme=drip]{--light:#cfb674;--dark:#2f6b55}
+body[data-theme=berlian]{--light:#f2e6f0;--dark:#a3658f}
+body[data-theme=walnut] :is(.board,.preview) .sq,body[data-theme=maple] :is(.board,.preview) .sq,body[data-theme=logam3d] :is(.board,.preview) .sq{background-image:repeating-linear-gradient(93deg,rgb(80 45 10/.13) 0 2px,transparent 2px 7px,rgb(255 255 255/.08) 7px 9px,transparent 9px 15px)}
+body[data-theme=denim] :is(.board,.preview) .sq,body[data-theme=kertas] :is(.board,.preview) .sq,body[data-theme=beludru] :is(.board,.preview) .sq{background-image:repeating-linear-gradient(45deg,rgb(0 0 0/.05) 0 1px,transparent 1px 4px),repeating-linear-gradient(-45deg,rgb(255 255 255/.08) 0 1px,transparent 1px 4px)}
+body[data-theme=batu] :is(.board,.preview) .sq,body[data-theme=granit] :is(.board,.preview) .sq,body[data-theme=lumut] :is(.board,.preview) .sq,body[data-theme=giok3d] :is(.board,.preview) .sq,body[data-theme=tengkorak] :is(.board,.preview) .sq{background-image:radial-gradient(circle at 20% 30%,rgb(0 0 0/.09) 0 5%,transparent 6%),radial-gradient(circle at 70% 65%,rgb(255 255 255/.16) 0 7%,transparent 8%),radial-gradient(circle at 45% 85%,rgb(0 0 0/.07) 0 4%,transparent 5%),radial-gradient(circle at 85% 15%,rgb(255 255 255/.12) 0 4%,transparent 5%)}
+body[data-theme=tembaga] :is(.board,.preview) .sq,body[data-theme=perunggu] :is(.board,.preview) .sq,body[data-theme=perak] :is(.board,.preview) .sq,body[data-theme=kaca3d] :is(.board,.preview) .sq{background-image:linear-gradient(135deg,rgb(255 255 255/.22),transparent 45%,rgb(0 0 0/.12))}
+body[data-theme=arus] :is(.board,.preview) .sq{background-image:repeating-radial-gradient(circle at 50% 120%,transparent 0 11%,rgb(255 255 255/.12) 12% 14%)}
+body[data-theme=drip] :is(.board,.preview) .sq,body[data-theme=berlian] :is(.board,.preview) .sq{background-image:linear-gradient(45deg,transparent 46%,rgb(255 235 160/.3) 50%,transparent 54%),linear-gradient(-45deg,transparent 46%,rgb(255 235 160/.3) 50%,transparent 54%),linear-gradient(135deg,rgb(255 255 255/.18),transparent 50%,rgb(0 0 0/.14))}
+.bk-berlian{--ring:conic-gradient(#fff,#7fe3ff,#d9b8ff,#fff,#7fe3ff,#fff)}
+.bk-drip{--ring:conic-gradient(#111,#ffd34d,#fff6c8,#1f6b52,#ffd34d,#111)}
+.nm-berlian{background-image:linear-gradient(90deg,#bff0ff,#fff,#d9b8ff,#bff0ff)}
+.nm-drip{background-image:linear-gradient(90deg,#ffd34d,#fff6c8,#46d39a,#ffd34d)}
+.pe-berlian i{background:#dff7ff;border-radius:1px;box-shadow:0 0 8px #7fe3ff;width:7px;height:7px;rotate:45deg;animation:pe-kedip 2.2s ease-in-out infinite}
+.pe-drip i{width:5px;height:13px;border-radius:50% 50% 50% 50%/62% 62% 38% 38%;background:linear-gradient(#fff3b0,#d99a16);animation:pe-turun 3.2s ease-in infinite}
+.field select{min-width:0;max-width:60%;text-overflow:ellipsis}

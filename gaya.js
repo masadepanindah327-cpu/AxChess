@@ -2,7 +2,7 @@
 import { dompet, PAKET } from './koin.js';
 
 export { PAKET };
-const SET = ['topi', 'natal', 'pesta', 'sultan', 'bunga', 'bara', 'karang'];
+const SET = ['topi', 'natal', 'pesta', 'sultan', 'bunga', 'bara', 'karang', 'berlian', 'drip'];
 export const AVATAR = ['', ...SET.flatMap(s => ['wK', 'wN', 'bQ', 'wP'].map(p => `${s}-${p}`))];
 const POLA = new RegExp(`^(${SET.join('|')})-[wb][KQRBNP]$`);
 const hias = v => PAKET.some(p => p.id === v) ? v : '';

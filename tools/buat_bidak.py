@@ -115,4 +115,22 @@ for w, tim in (('w', 0), ('b', 1)):
         wajah = muka.split('<ellipse cx="31"')[0] if h == 'N' else muka
         kecil = ' transform="translate(5 9) scale(.9)"' if h == 'P' else ''
         simpan('topi', w + h, f'<g{kecil}>{belakang}{badan}{kepala}{wajah}{depan}</g>')
+# ---- Set VIP: Drip The Rich (kacamata hitam dan kalung emas) dan Berlian ----
+KACA = {'P': (50, 36), 'R': (50, 44), 'N': (52, 37), 'B': (50, 44), 'Q': (50, 56), 'K': (50, 50)}
+for set_, warna in (('drip', [('#fffdf4', '#e7d6ac', '#2a1c04'), ('#3b3b44', '#0b0b0f', '#f0c24b')]),
+                    ('berlian', [('#ffffff', '#b9e6ff', '#0b3a5c'), ('#6a3fb5', '#1c0d45', '#c9a6ff')])):
+    for w, (atas, bawah, tepi) in zip('wb', warna):
+        for h, jalur in BENTUK.items():
+            x, y = KACA[h]
+            isi = ''.join(f'<path d="{p}" fill="url(#g)" stroke="{tepi}" stroke-width="3.5" stroke-linejoin="round"/>' for p in jalur)
+            if set_ == 'drip':
+                isi += f'<g transform="translate({x} {y})"><path d="M-19-5h38v3l-3 1q-1 9-8 9t-7-9h-2q0 9-7 9t-8-9l-3-1z" fill="#111" stroke="#f0c24b" stroke-width="1.6" stroke-linejoin="round"/><path d="M-13-2l-3 4M6-2l-3 4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></g>'
+                isi += '<path d="M31 70q19 20 38 0" fill="none" stroke="#7a5200" stroke-width="7" stroke-linecap="round"/><path d="M31 70q19 20 38 0" fill="none" stroke="#ffd34d" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="1 5.5"/><circle cx="50" cy="83" r="7" fill="#ffd34d" stroke="#7a5200" stroke-width="1.8"/><path d="M47 80h6M50 78v10M47 86h6" stroke="#7a5200" stroke-width="1.6" fill="none"/>'
+            else:
+                g = f'<path d="{GARIS[h]}" fill="none" stroke="{tepi}" stroke-width="4" stroke-linecap="round"/>' if h == 'N' else ''
+                kecil = .8 if h == 'P' else 1.1
+                tx, ty = TENGAH[h]
+                isi += g + f'<g transform="translate({tx} {ty}) scale({kecil})"><path d="M-10-4l5-6h10l5 6L0 11z" fill="#7fe3ff" stroke="#0b3a5c" stroke-width="1.6" stroke-linejoin="round"/><path d="M-10-4h20M-5-10L-3-4 0 11 3-4 5-10" fill="none" stroke="#fff" stroke-width="1.1"/></g>'
+                isi += f'<path d="M27 86h46" stroke="{tepi}" stroke-width="3" stroke-linecap="round"/>'
+            simpan(set_, w + h, isi, f'<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset=".1" stop-color="{atas}"/><stop offset="1" stop-color="{bawah}"/></linearGradient></defs>')
 print('selesai')

@@ -8,6 +8,9 @@ export const PAKET = [
   { id: 'pesta', nama: 'VIP Kembang Api', harga: 1200, set: 'pesta' },
   { id: 'galaksi', nama: 'VIP Galaksi', harga: 1500, set: 'karang' },
   { id: 'sultan', nama: 'VIP Sultan', harga: 2000, set: 'sultan' },
+  // papan: paket ini sekaligus membuka set bidak dan papan bernama sama.
+  { id: 'berlian', nama: 'VIP Berlian', harga: 2500, set: 'berlian', papan: 'berlian' },
+  { id: 'drip', nama: 'VIP Drip The Rich', harga: 3000, set: 'drip', papan: 'drip' },
 ];
 const hari = (now = Date.now()) => Math.floor((now - new Date(now).getTimezoneOffset() * 60000) / 86400000);
 
