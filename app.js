@@ -6,6 +6,8 @@ import { play, moveSound, confetti, suasana, siapkanSuara, SUASANA_SUARA } from 
 import { riakSentuh } from './efek.js';
 import { bukaPesta, pantauPesta, tahunSambut } from './tahunbaru.js';
 import { ramadhan, kartuRamadhan } from './ramadhan.js';
+import { latar } from './latar.js';
+import { simpanSambung, kartuSambung, lanjutkan, ambilSambung } from './sambung.js';
 import { unduhan } from './offline.js';
 import { pemutar } from './pemutar.js';
 import { daftarMode, mainMode, MODE } from './mode.js';
@@ -38,7 +40,7 @@ const $ = s => document.querySelector(s);
 const load = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
 const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* diblokir */ } };
 
-const settings = { theme: 'kayu', bidak: 'klasik', app: 'gelap', anim: 'medium', voice: 'kayu', premove: true, music: false, volume: 0.4, sound: true, sfx: 0.9, tap: true, ambien: '', ambienVol: 0.5, pemutar: true, dots: true, ancaman: false, coords: true, confirm: false, vibrate: true, size: 'normal', hp: 'sedang', efek: 'penuh', musim: true, emote: true, ...load('ax-settings', {}) };
+const settings = { theme: 'kayu', bidak: 'klasik', app: 'gelap', anim: 'medium', voice: 'kayu', premove: true, music: false, volume: 0.4, sound: true, sfx: 0.9, tap: true, ambien: '', ambienVol: 0.5, pemutar: true, dots: true, ancaman: false, coords: true, confirm: false, vibrate: true, size: 'normal', hp: 'sedang', efek: 'penuh', latar: 'bidak', musim: true, emote: true, ...load('ax-settings', {}) };
 const profile = { name: 'Tamu', menang: 0, kalah: 0, remis: 0, ...load('ax-profile', {}) };
 for (const k of ['menang', 'kalah', 'remis']) profile[k] = Math.max(0, Math.trunc(Number(profile[k])) || 0);
 profile.name = String(profile.name).slice(0, 20);
@@ -55,6 +57,7 @@ function applySettings() {
   $('#who').innerHTML = symbol(d);
   $('#who').append(namaBergaya(profile.name, gayaSaya()));
   terapkanMusim(settings);
+  latar(settings);
   // Ikon saja: teks "Musik: mati" terlipat dua baris di HP kecil.
   $('#music').innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 18V5l10-2v13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.8" fill="currentColor"/><circle cx="16.5" cy="16" r="2.8" fill="currentColor"/>${settings.music ? '' : '<path d="M3 3l18 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>'}</svg>`;
   $('#music').setAttribute('aria-label', settings.music ? 'Matikan musik' : 'Nyalakan musik');
@@ -179,6 +182,7 @@ function home() {
   $('#view').innerHTML = `<div class="hello"><div id="teman-main"></div><div><h1>Halo, <span id="nama"></span></h1><p>Mau main apa hari ini?</p></div></div>
     ${musim() ? `<p class="musim-salam"><b>${SALAM[musim()]}</b><small id="mundur">${angkaBesar(hitungMundur()) || (musim() === 'natal' ? 'Salju turun di AxChess sampai 30 Desember.' : 'Semoga tahun ini banyak skakmat.')}</small></p>` : ''}
     ${kilasBalik()}
+    ${kartuSambung()}
     ${musim() === 'baru' ? `<button type="button" class="card kilas" id="pesta-buka"><i class="ico">${piece({ color: 'w', type: 'q' })}</i><span><b>Pesta kembang api ${tahunSambut()}</b><small>Tembakkan sendiri dan bagikan kartu ucapan</small></span></button>` : ''}
     <div class="ramadhan" id="ramadhan" ${ramadhan() ? '' : 'hidden'}>${kartuRamadhan(ramadhan())}</div>
     <a class="daily" href="#/puzzle"><div id="mini"></div><span><b>Puzzle hari ini</b><small>${done} dari ${PER} selesai, set baru besok</small><span class="meter"><i style="width:${done / PER * 100}%"></i></span></span></a>
@@ -200,6 +204,7 @@ function home() {
     ${installHtml()}
     <p class="muted made">made by Axac</p>`;
   bindInstall();
+  if ($('#sambung')) $('#sambung').onclick = lanjutkan;
   if ($('#pesta-buka')) $('#pesta-buka').onclick = () => bukaPesta({ settings, profile, load });
   asisten($('#teman-main'), { diam: true });
   $('#nama').textContent = profile.name;
@@ -335,11 +340,18 @@ function versus() {
   let start = [];
   try { start = JSON.parse(sessionStorage.getItem('ax-start')) || []; } catch { /* mulai dari awal */ }
   const custom = sessionStorage.getItem('ax-fen');
+  const lama = ambilSambung();
+  if (lama) start = lama.langkah;
   if (custom) game.load(custom);
   start.forEach(san => game.move(san));
   let thinking = false, alive = true, counted = false, resigned = false, playing = false, assisted = false, gaveUp = false, petunjuk = false, mundur = false;
   const minutes = opponent.minutes || 0, left = { w: minutes * 60, b: minutes * 60 };
   let flagged = '', last = 0, timer;
+  if (lama) {
+    ({ petunjuk, mundur, assisted } = lama);
+    Object.assign(left, lama.left);
+  }
+  const simpan = () => { if (!opponent.latihan) simpanSambung(over() ? null : { lawan: opponent, fen: custom, langkah: game.history(), left, petunjuk, mundur, assisted }); };
   $('#view').innerHTML = `<h1 id="foe"></h1><p class="players"><span>${symbol('bot')} Lawan: bot</span><span>${symbol(device())} Kamu: ${PERANGKAT[device()][0]}</span></p>${minutes ? '<div class="clocks big"><span id="c-foe"></span><span id="c-me"></span></div>' : ''}` + gameHtml('<button id="hint">Petunjuk</button><button id="undo">Mundur</button><button id="resign">Menyerah</button><button id="again">Ulang</button><button id="pgn">Salin PGN</button>');
   $('#view .row').insertAdjacentHTML('afterend', '<div id="asisten"></div>');
   const guru = asisten($('#asisten'));
@@ -359,6 +371,8 @@ function versus() {
     const done = over();
     if (done) clearInterval(timer);
     clocks();
+    // Posisi awal tidak disimpan supaya game lama tidak tertimpa sebelum ada langkah.
+    if (done || game.history().length) simpan();
     $('.status').textContent = text || flagged || (gaveUp ? `${opponent.name} menyerah.` : resigned ? 'Kamu menyerah.' : thinking ? `${opponent.name} berpikir...` : result(game));
     const h = game.history();
     $('.moves').innerHTML = moveList(h);
@@ -474,7 +488,9 @@ function versus() {
   if (minutes) { $('#undo').hidden = true; last = performance.now(); timer = setInterval(tick, 200); }
   play('start', settings);
   update(); reply(); startAuto();
-  cleanup = () => { alive = false; clearInterval(timer); setBot(null); };
+  const tinggal = () => { if (game.history().length) simpan(); };
+  addEventListener('pagehide', tinggal);
+  cleanup = () => { tinggal(); removeEventListener('pagehide', tinggal); alive = false; clearInterval(timer); setBot(null); };
 }
 
 function book() {
@@ -736,6 +752,7 @@ function setelan() {
     ${select('app', 'Warna aplikasi', APLIKASI)}
     ${select('anim', 'Animasi bidak', [['none', 'Tanpa'], ['slow', 'Lambat'], ['medium', 'Sedang'], ['fast', 'Cepat'], ['arcade', 'Arcade']])}
     ${select('efek', 'Efek papan', [['penuh', 'Penuh'], ['ringan', 'Ringan'], ['mati', 'Mati']])}
+    ${select('latar', 'Latar bergerak', [['bidak', 'Bidak melayang'], ['papan', 'Papan berjalan'], ['bintang', 'Bintang'], ['mati', 'Mati']])}
     ${select('voice', 'Tema suara', [['kayu', 'ASMR kayu'], ['kaca', 'Kaca'], ['logam', 'Logam'], ['lucu', 'Lucu'], ['kenney', 'Klik modern']])}
     ${select('hp', 'Mode HP', [['kentang', 'Kentang'], ['sedang', 'Sedang'], ['tinggi', 'Tinggi']])}
     ${select('size', 'Ukuran papan', [['kecil', 'Kecil'], ['normal', 'Normal'], ['besar', 'Besar']])}
@@ -837,6 +854,7 @@ function setelan() {
     if (el.type === 'checkbox') el.checked = settings[key]; else el.value = settings[key];
     el.onchange = () => { settings[key] = el.type === 'checkbox' ? el.checked : el.value; save('ax-settings', settings); applySettings(); if (key === 'voice') play('capture', settings); if (key === 'ambien') suasana(settings.ambien, settings.ambienVol); if (key === 'bidak') {
       setPieces(settings.bidak);
+      latar(settings);
       if (PASANGAN[settings.bidak]) { settings.theme = PASANGAN[settings.bidak]; save('ax-settings', settings); applySettings(); $('[data-key=theme]').value = settings.theme; }
     } };
   });
