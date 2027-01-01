@@ -1,12 +1,13 @@
-// Tema musiman: Natal (20-30 Des) dan Tahun Baru (31 Des-7 Jan). Admin bisa memaksa lewat server atau mencoba di HP sendiri.
+// Tema musiman: Natal (20-30 Des), Tahun Baru (31 Des-7 Jan), dan Ramadhan (H-7 sampai seminggu Syawal). Admin bisa memaksa lewat server atau mencoba di HP sendiri.
 import { request } from './auth.js';
-import { simpanRamadhan } from './ramadhan.js';
+import { simpanRamadhan, faseRamadhan } from './ramadhan.js';
+import { latar } from './latar.js';
 
 export function musimTanggal(d = new Date()) {
   const bulan = d.getMonth(), tgl = d.getDate();
   if (bulan === 11 && tgl >= 20 && tgl <= 30) return 'natal';
   if ((bulan === 11 && tgl === 31) || (bulan === 0 && tgl <= 7)) return 'baru';
-  return '';
+  return faseRamadhan(d) ? 'ramadhan' : '';
 }
 
 const baca = key => { try { return localStorage.getItem(key) || ''; } catch { return ''; } };
@@ -17,8 +18,14 @@ export function musim() {
   const pilih = baca('ax-uji-musim') || server;
   return pilih === 'auto' ? musimTanggal() : pilih === 'mati' ? '' : pilih;
 }
-export const maskot = () => `assets/maskot${musim() ? `-${musim()}` : ''}.svg`;
-export const SALAM = { natal: 'Selamat Natal!', baru: 'Selamat Tahun Baru!' };
+// Maskot berkostum hanya ada untuk Natal dan Tahun Baru.
+export const maskot = () => `assets/maskot${['natal', 'baru'].includes(musim()) ? `-${musim()}` : ''}.svg`;
+export const SALAM = { natal: 'Selamat Natal!', baru: 'Selamat Tahun Baru!', ramadhan: 'Marhaban ya Ramadhan' };
+export function pesanMusim() {
+  if (musim() === 'natal') return 'Salju turun di AxChess sampai 30 Desember.';
+  if (musim() === 'baru') return 'Semoga tahun ini banyak skakmat.';
+  return { puasa: 'Misi puasa ada di layar Misi dan hadiah.', fitri: 'Selamat berkumpul bersama keluarga.' }[faseRamadhan()] || 'Sebentar lagi puasa. Siapkan pembukaan andalanmu.';
+}
 
 // 26-30 Desember: hitung hari. 31 Desember: hitung mundur sampai detik.
 export function hitungMundur(now = new Date()) {
@@ -46,12 +53,13 @@ export function terapkanMusim(settings = setelan) {
   setelan = settings;
   const kini = musim();
   document.body.dataset.musim = kini;
+  latar(settings);
   const mau = kini && boleh() ? `${kini}:${setelan.hp}` : '';
   if (mau === efek) return;
   efek = mau;
   clearInterval(timer);
   document.querySelector('.salju')?.remove();
-  if (!mau) return;
+  if (!mau || kini === 'ramadhan') return;
   if (kini === 'natal') {
     const layer = document.createElement('div');
     layer.className = 'salju';

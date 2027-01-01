@@ -29,4 +29,10 @@ export function ramadhan(now = new Date(), tgl = tanggalRamadhan()) {
   return null;
 }
 
+// Untuk tema dan misi: '' di luar masanya, 'menjelang' (7 hari sebelum), 'puasa', atau 'fitri'.
+export function faseRamadhan(now = new Date(), tgl = tanggalRamadhan()) {
+  const [th, bln, hr] = tgl.split('-').map(Number), hari = n => new Date(th, bln - 1, hr + n);
+  return now < hari(-7) || now >= hari(36) ? '' : now < hari(0) ? 'menjelang' : now < hari(29) ? 'puasa' : 'fitri';
+}
+
 export const kartuRamadhan = info => info ? `<b>${info.judul}</b>${info.sisa.length ? `<div class="waktu">${info.sisa.map(([n, t]) => `<span><b>${n}</b> ${t}</span>`).join('')}</div>` : ''}<small>${info.catatan}</small>` : '';

@@ -27,7 +27,7 @@ import { opts, setBot, refreshAdmin } from './admin.js';
 import { device, symbol, PERANGKAT } from './device.js';
 import { BIDAK, PAPAN, APLIKASI, PASANGAN, KHUSUS, setPieces } from './themes.js';
 import { LESSONS, bots } from './data.js';
-import { musim, terapkanMusim, muatMusimServer, hitungMundur, SALAM, kembangApi } from './musim.js';
+import { musim, terapkanMusim, muatMusimServer, hitungMundur, SALAM, pesanMusim, kembangApi } from './musim.js';
 import { tambahKoin, dompet, kado, TOKO } from './koin.js';
 import { simpanGame, riwayat, bacaTautan } from './arsip.js';
 import { peringkat } from './peringkat.js';
@@ -180,7 +180,7 @@ function home() {
   const card = (href, type, title, text, id = '') => `<a class="card" href="${href}"><i class="ico">${piece({ color: 'w', type })}</i><span><b>${title}</b><small ${id && `id="${id}"`}>${text}</small></span></a>`;
   const daily = load('ax-daily', {}), done = daily.day === today() ? daily.done.length : 0;
   $('#view').innerHTML = `<div class="hello"><div id="teman-main"></div><div><h1>Halo, <span id="nama"></span></h1><p>Mau main apa hari ini?</p></div></div>
-    ${musim() ? `<p class="musim-salam"><b>${SALAM[musim()]}</b><small id="mundur">${angkaBesar(hitungMundur()) || (musim() === 'natal' ? 'Salju turun di AxChess sampai 30 Desember.' : 'Semoga tahun ini banyak skakmat.')}</small></p>` : ''}
+    ${musim() ? `<p class="musim-salam"><b>${SALAM[musim()]}</b><small id="mundur">${angkaBesar(hitungMundur()) || pesanMusim()}</small></p>` : ''}
     ${kilasBalik()}
     ${kartuSambung()}
     ${musim() === 'baru' ? `<button type="button" class="card kilas" id="pesta-buka"><i class="ico">${piece({ color: 'w', type: 'q' })}</i><span><b>Pesta kembang api ${tahunSambut()}</b><small>Tembakkan sendiri dan bagikan kartu ucapan</small></span></button>` : ''}
@@ -241,7 +241,7 @@ function home() {
   }).catch(() => { /* tanpa internet */ });
   const m = summary();
   const siap = bisaDiambil();
-  $('#misi').innerHTML = `<span><b>Misi dan hadiah ${m.missions.filter(x => x.count === x.goal).length}/3</b><small>${[m.bisaRoda && 'Roda harian siap diputar', siap && `${siap} hadiah bisa diambil`, m.event && `Event Tahun Baru ${m.event.tahun}`].filter(Boolean).join(', ') || `Level ${m.level}, ${m.xp} XP, streak ${m.streak} hari`}</small></span>`;
+  $('#misi').innerHTML = `<span><b>Misi dan hadiah ${m.missions.filter(x => x.count === x.goal).length}/3</b><small>${[m.bisaRoda && 'Roda harian siap diputar', siap && `${siap} hadiah bisa diambil`, m.event?.nama].filter(Boolean).join(', ') || `Level ${m.level}, ${m.xp} XP, streak ${m.streak} hari`}</small></span>`;
   $('#misi').classList.toggle('baru', m.bisaRoda || siap > 0);
   const game = new Chess();
   const mini = createBoard($('#mini'), { game, settings: { ...settings, coords: false }, canMove: () => false, onMove() {} });
@@ -714,7 +714,7 @@ function misi() {
     <div class="roda-kotak"><span class="jarum" aria-hidden="true"></span><div class="roda" id="roda" style="background:${roda}" aria-hidden="true">${RODA.map((v, i) => `<span style="--sudut:${i * 60 + 30}deg">${v}</span>`).join('')}</div></div>
     <div class="row"><button type="button" id="putar" class="go" ${m.bisaRoda ? '' : 'disabled'}>${m.bisaRoda ? 'Putar roda' : 'Sudah diputar, balik besok'}</button></div>
     <p class="muted">Gratis sekali sehari. Peluang tiap bagian sama.</p><p class="status" id="hasil-roda" role="status"></p>
-    ${m.event ? `<h2>Event Tahun Baru ${m.event.tahun}</h2><p class="muted">Berlaku 30 Desember sampai 7 Januari.</p>${m.event.tugas.map(x => baris(x, true)).join('')}` : ''}
+    ${m.event ? `<h2>${m.event.nama}</h2><p class="muted">${m.event.ket}</p>${m.event.tugas.map(x => baris(x, true)).join('')}` : ''}
     <h2>Misi hari ini</h2>${m.missions.map(x => `<div class="mission"><b>${x.text}</b><small>${x.count}/${x.goal}, +${x.xp} XP</small><progress max="${x.goal}" value="${x.count}"></progress></div>`).join('')}
     <h2>Pencapaian</h2>${m.badges.map(x => baris(x)).join('')}`;
   document.querySelectorAll('[data-klaim]').forEach(b => { b.onclick = () => {
@@ -752,13 +752,13 @@ function setelan() {
     ${select('app', 'Warna aplikasi', APLIKASI)}
     ${select('anim', 'Animasi bidak', [['none', 'Tanpa'], ['slow', 'Lambat'], ['medium', 'Sedang'], ['fast', 'Cepat'], ['arcade', 'Arcade']])}
     ${select('efek', 'Efek papan', [['penuh', 'Penuh'], ['ringan', 'Ringan'], ['mati', 'Mati']])}
-    ${select('latar', 'Latar bergerak', [['bidak', 'Bidak melayang'], ['papan', 'Papan berjalan'], ['bintang', 'Bintang'], ['mati', 'Mati']])}
+    ${select('latar', 'Latar bergerak', [['bidak', 'Bidak melayang'], ['papan', 'Papan berjalan'], ['bintang', 'Bintang'], ['lentera', 'Lentera'], ['mati', 'Mati']])}
     ${select('voice', 'Tema suara', [['kayu', 'ASMR kayu'], ['kaca', 'Kaca'], ['logam', 'Logam'], ['lucu', 'Lucu'], ['kenney', 'Klik modern']])}
     ${select('hp', 'Mode HP', [['kentang', 'Kentang'], ['sedang', 'Sedang'], ['tinggi', 'Tinggi']])}
     ${select('size', 'Ukuran papan', [['kecil', 'Kecil'], ['normal', 'Normal'], ['besar', 'Besar']])}
     ${check('confirm', 'Konfirmasi langkah (anti salah pencet)')}
     ${check('vibrate', 'Getar tiap langkah (HP Android)')}
-    ${check('sound', 'Suara')}${check('premove', 'Langkah antre (premove)')}${check('dots', 'Titik langkah legal')}${check('coords', 'Huruf dan angka papan')}${check('ancaman', 'Tandai bidak terancam (lawan bot dan main berdua)')}${check('musim', 'Tema Natal dan Tahun Baru')}${check('emote', 'Reaksi lawan di mabar')}
+    ${check('sound', 'Suara')}${check('premove', 'Langkah antre (premove)')}${check('dots', 'Titik langkah legal')}${check('coords', 'Huruf dan angka papan')}${check('ancaman', 'Tandai bidak terancam (lawan bot dan main berdua)')}${check('musim', 'Tema musiman')}${check('emote', 'Reaksi lawan di mabar')}
     <p class="muted">Di komputer: klik kanan dan seret untuk panah (Shift hijau, Ctrl merah, Alt biru). Ketik langkah di kotak samping papan. Panah kiri/kanan atau roda mouse untuk mundur dan maju. Esc atau klik kanan saat menyeret untuk batal. Tekan F untuk menggebrak papan, T untuk melempar bidak di bawah kursor.</p>
     <h2>Suara</h2>
     <label class="field">Volume efek <input type="range" id="sfx" min="0" max="1" step="0.05"></label>

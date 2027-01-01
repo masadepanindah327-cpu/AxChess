@@ -6,7 +6,7 @@ export const BIDAK = [
   ['drip', 'Drip The Rich'], ['berlian', 'Berlian'],
 ];
 export const PAPAN = [['kayu', 'Kayu'], ['hijau', 'Hijau'], ['biru', 'Biru'], ['abu', 'Abu'], ['marmer', 'Marmer'], ['neon', 'Neon'], ['es', 'Es'], ['permen', 'Permen'], ['hutan', 'Hutan'], ['pasir', 'Pasir'], ['ungu', 'Ungu'], ['merah', 'Merah bata'], ['malam', 'Malam'], ['emas', 'Emas'],
-  ['natal', 'Natal'], ['pesta', 'Pesta Tahun Baru'], ['sultan', 'Sultan'], ['bunga', 'Bunga'], ['bara', 'Bara'], ['karang', 'Karang'],
+  ['natal', 'Natal'], ['ramadhan', 'Ramadhan'], ['pesta', 'Pesta Tahun Baru'], ['sultan', 'Sultan'], ['bunga', 'Bunga'], ['bara', 'Bara'], ['karang', 'Karang'],
   ['walnut', 'Walnut'], ['maple', 'Maple'], ['zaitun', 'Zaitun'], ['mint', 'Mint'], ['toska', 'Toska'], ['langit', 'Langit'], ['denim', 'Denim'], ['lavender', 'Lavender'], ['terong', 'Terong'], ['mawar', 'Mawar'], ['bata', 'Terakota'], ['karamel', 'Karamel'], ['kopi', 'Kopi susu'], ['batu', 'Batu sungai'], ['granit', 'Granit'], ['sage', 'Sage'], ['tembaga', 'Tembaga'], ['perunggu', 'Perunggu'], ['perak', 'Perak'], ['kertas', 'Kertas'], ['retro', 'Retro'], ['senja', 'Senja'], ['lumut', 'Lumut'], ['arus', 'Arus'], ['catur-klub', 'Klub catur'], ['beludru', 'Beludru'], ['kayu3d', 'Kayu 3D'], ['kaca3d', 'Kaca 3D'], ['giok3d', 'Giok 3D'], ['logam3d', 'Logam 3D'], ['merahbiru3d', 'Merah Biru 3D'], ['tengkorak', 'Kuburan'], ['mata', 'Si Mata'], ['kucing', 'Kucing'], ['drip', 'Drip The Rich'], ['berlian', 'Berlian'],];
 // Memilih set bidak ini ikut mengganti papan ke pasangannya (masih bisa diganti lagi).
 export const PASANGAN = { topi: 'kayu', neon: 'neon', permen: 'permen', natal: 'natal', pesta: 'pesta', sultan: 'sultan', bunga: 'bunga', bara: 'bara', karang: 'karang',

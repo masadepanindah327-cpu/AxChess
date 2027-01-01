@@ -1,5 +1,6 @@
 // Misi harian, XP, streak, pencapaian, event, dan roda. Disimpan di perangkat ini.
 import { tambahKoin } from './koin.js';
+import { faseRamadhan, tanggalRamadhan } from './ramadhan.js';
 const POOL = [
   ['win', 1, 50, 'Menang 1 kali lawan bot'],
   ['game', 2, 30, 'Selesaikan 2 game'],
@@ -32,6 +33,19 @@ const EVENT = [
 ];
 // Tahun yang disambut, atau 0 kalau di luar masa event.
 export const tahunEvent = (d = new Date()) => d.getMonth() === 11 && d.getDate() >= 30 ? d.getFullYear() + 1 : d.getMonth() === 0 && d.getDate() <= 7 ? d.getFullYear() : 0;
+// Event puasa, sepanjang Ramadhan.
+const EVENT_PUASA = [
+  ['win', 15, 250, 'Menang 15 kali lawan bot'],
+  ['puzzle', 100, 300, 'Pecahkan 100 puzzle'],
+  ['game', 30, 200, 'Selesaikan 30 game'],
+  ['opening', 15, 100, 'Pelajari 15 pembukaan'],
+];
+function acara() {
+  const tahun = tahunEvent();
+  if (tahun) return { kunci: tahun, nama: `Event Tahun Baru ${tahun}`, ket: 'Berlaku 30 Desember sampai 7 Januari.', daftar: EVENT };
+  if (faseRamadhan() !== 'puasa') return null;
+  return { kunci: `r${tanggalRamadhan().slice(0, 4)}`, nama: 'Event Ramadhan', ket: 'Berlaku selama bulan puasa.', daftar: EVENT_PUASA };
+}
 export const RODA = [10, 40, 15, 100, 20, 30]; // tiap bagian peluangnya sama
 const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
 
@@ -40,8 +54,8 @@ function read() {
   try { s = JSON.parse(localStorage.getItem('ax-misi')); } catch { /* baru */ }
   s = { day: 0, count: {}, total: {}, xp: 0, streak: 0, best: 0, active: 0, klaim: [], roda: 0, ...s };
   if (!Array.isArray(s.klaim)) s.klaim = [];
-  const tahun = tahunEvent();
-  if (tahun && s.event?.tahun !== tahun) s.event = { tahun, count: {}, klaim: [] };
+  const kunci = acara()?.kunci;
+  if (kunci && s.event?.tahun !== kunci) s.event = { tahun: kunci, count: {}, klaim: [] };
   if (s.day !== today()) { s.day = today(); s.count = {}; }
   if (s.active < today() - 1) s.streak = 0;
   return s;
@@ -57,13 +71,13 @@ export function track(type) {
   if (s.active !== today()) { s.streak = s.active === today() - 1 ? s.streak + 1 : 1; s.active = today(); s.best = Math.max(s.best, s.streak); }
   const done = picks().find(([t, goal]) => t === type && before + 1 === goal);
   if (done) s.xp += done[2];
-  if (tahunEvent()) s.event.count[type] = (s.event.count[type] || 0) + 1;
+  if (acara()) s.event.count[type] = (s.event.count[type] || 0) + 1;
   write(s);
   return done?.[3];
 }
 
 export function summary() {
-  const s = read();
+  const s = read(), a = acara();
   return {
     xp: Number(s.xp) || 0,
     level: Math.floor((Number(s.xp) || 0) / 100) + 1,
@@ -73,7 +87,7 @@ export function summary() {
       const count = Math.min(goal, Number(hitung(s)) || 0);
       return { id, name, text, goal, koin, count, got: count >= goal, diambil: s.klaim.includes(id) };
     }),
-    event: tahunEvent() ? { tahun: tahunEvent(), tugas: EVENT.map(([type, goal, koin, text]) => {
+    event: a ? { nama: a.nama, ket: a.ket, tugas: a.daftar.map(([type, goal, koin, text]) => {
       const count = Math.min(goal, Number(s.event.count[type]) || 0);
       return { id: type, text, goal, koin, count, got: count >= goal, diambil: s.event.klaim.includes(type) };
     }) } : null,

@@ -739,3 +739,13 @@ body:has(#board) .latar{display:none}
 .latar-papan b::before{content:"";position:absolute;inset:-96px 0 0;background:repeating-conic-gradient(rgb(235 213 174/.13) 0 25%,transparent 0 50%) 0 0/96px 96px;animation:latar-jalan 5s linear infinite}
 @keyframes latar-jalan{to{transform:translateY(96px)}}
 #pesta .row{max-width:420px;margin-inline:auto}
+
+/* Tema Ramadhan. */
+body[data-theme=ramadhan]{--light:#f3ead0;--dark:#2f7a5c}
+body[data-theme=ramadhan] :is(.board,.preview) .sq{background-image:radial-gradient(circle,rgb(227 178 60/.16) 0 18%,transparent 20%)}
+body[data-musim=ramadhan]{background:radial-gradient(120% 60% at 50% 0,#0f3326,var(--bg) 70%) fixed}
+body[data-musim=ramadhan] header{border-bottom:3px solid #2e9e6b}
+body[data-musim=ramadhan] .musim-salam{border-color:#2e9e6b}
+.latar-lentera i{bottom:-100px;opacity:.28;animation:latar-lentera linear infinite}
+.latar-lentera svg{width:100%;height:100%}
+@keyframes latar-lentera{0%{transform:translate(0,0) rotate(-6deg)}25%{transform:translate(14px,calc(-25vh - 40px)) rotate(6deg)}50%{transform:translate(-10px,calc(-50vh - 80px)) rotate(-6deg)}75%{transform:translate(14px,calc(-75vh - 140px)) rotate(6deg)}100%{transform:translate(0,calc(-100vh - 200px)) rotate(-6deg)}}
