@@ -3,6 +3,7 @@
 - Aturan catur: [chess.js](https://github.com/jhlywa/chess.js), lisensi BSD-2-Clause (`vendor/chess.js.LICENSE`).
 - Gambar bidak (`assets/pieces.svg`): Cburnett dan kontributor Wikimedia Commons, lisensi [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), diambil dari paket cm-chessboard.
 - Mesin catur: [Stockfish.js](https://github.com/nmrugg/stockfish.js) 16, lisensi GPL-3.0 (`vendor/stockfish/LICENSE`). Karena itu kode AxChess juga dirilis dengan GPL-3.0 (`LICENSE`).
+- Jaringan NNUE `nn-5af11540bbfe.nnue` ikut paket Stockfish.js 16 (GPL-3.0), hanya diunduh saat level Dewa admin dipakai.
 - Data pembukaan (`assets/openings.json`): [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings), CC0.
 - Efek suara dan suara suasana (`assets/suara/`): dibuat sendiri untuk AxChess dengan `tools/buat_suara.py`.
 - Lagu tambahan (`assets/musik/`), CC0, dari [OpenGameArt](https://opengameart.org) lewat cermin [zuujis-cc0](https://github.com/zuujis-cc0), dikompres ulang: HoliznaCC0 (First Snow; Poor, But Happy; Ramen; Night Driving; Pixel Party), Tarush Singhal (Cheerful Christmas Time), Pro Sensory (Merry Early Christmas), CreateFox (Jazzy Waves).

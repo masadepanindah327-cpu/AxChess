@@ -7,7 +7,7 @@ import { Chess } from './vendor/chess.js';
 import { tambahKoin, bukaSemua } from './koin.js';
 
 // Dibaca layar lawan bot. Alat mesin tidak pernah tersedia di mabar online.
-export const opts = { peek: false, auto: false, arrows: 1, ms: 1000 };
+export const opts = { peek: false, auto: false, arrows: 1, ms: 0 };
 let bot = null, root = null, checked;
 
 export function setBot(tools) { bot = tools; if (root) draw(); }
@@ -127,7 +127,7 @@ function draw() {
     <details open><summary>Mesin (lawan bot)</summary>${bot ? `
       <div class="row"><button type="button" id="peek" aria-pressed="${opts.peek}">Panah saran</button><button type="button" id="auto" aria-pressed="${opts.auto}">Main otomatis</button></div>
       ${choice('arrows', 'Jumlah panah', [[1, '1'], [2, '2'], [3, '3']], opts.arrows)}
-      ${choice('ms', 'Kekuatan', [[300, 'Cepat'], [1000, 'Sedang'], [3000, 'Kuat'], [8000, 'Maksimal']], opts.ms)}
+      ${choice('ms', 'Kekuatan', [[300, 'Cepat'], [1000, 'Sedang'], [3000, 'Kuat'], [8000, 'Maksimal'], [0, 'Dewa NNUE (40 MB)']], opts.ms)}
       <div class="row"><button type="button" id="best">Jalankan 1 langkah terbaik</button>${bot.tambah ? '<button type="button" id="plus">Jamku +1 menit</button>' : ''}<button type="button" id="lemah" aria-pressed="${!!bot.lemahAktif}">Bot jadi lemah</button></div>
       <div class="row"><button type="button" id="win">Menangkan game</button><button type="button" id="fen">Salin FEN</button><button type="button" id="pgn">Salin PGN</button></div>`
     : `${location.hash.startsWith('#/online') ? '<p class="muted">Alat mesin mati di mabar online.</p>'
