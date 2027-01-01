@@ -10,6 +10,49 @@
 <link rel="icon" href="assets/logo.svg">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
 <link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="app.js">
+<link rel="modulepreload" href="vendor/chess.js">
+<link rel="modulepreload" href="board.js">
+<link rel="modulepreload" href="engine.js">
+<link rel="modulepreload" href="openings.js">
+<link rel="modulepreload" href="fx.js">
+<link rel="modulepreload" href="efek.js">
+<link rel="modulepreload" href="tahunbaru.js">
+<link rel="modulepreload" href="ramadhan.js">
+<link rel="modulepreload" href="latar.js">
+<link rel="modulepreload" href="sambung.js">
+<link rel="modulepreload" href="offline.js">
+<link rel="modulepreload" href="pemutar.js">
+<link rel="modulepreload" href="mode.js">
+<link rel="modulepreload" href="review.js">
+<link rel="modulepreload" href="missions.js">
+<link rel="modulepreload" href="music.js">
+<link rel="modulepreload" href="extra.js">
+<link rel="modulepreload" href="puzzles.js">
+<link rel="modulepreload" href="online.js">
+<link rel="modulepreload" href="tournaments.js">
+<link rel="modulepreload" href="adminroom.js">
+<link rel="modulepreload" href="friends.js">
+<link rel="modulepreload" href="auth.js">
+<link rel="modulepreload" href="profil.js">
+<link rel="modulepreload" href="gaya.js">
+<link rel="modulepreload" href="admin.js">
+<link rel="modulepreload" href="device.js">
+<link rel="modulepreload" href="themes.js">
+<link rel="modulepreload" href="data.js">
+<link rel="modulepreload" href="musim.js">
+<link rel="modulepreload" href="koin.js">
+<link rel="modulepreload" href="menu.js">
+<link rel="modulepreload" href="arsip.js">
+<link rel="modulepreload" href="peringkat.js">
+<link rel="modulepreload" href="hadiah.js">
+<link rel="modulepreload" href="asisten.js">
+<link rel="modulepreload" href="latihan.js">
+<link rel="modulepreload" href="petualangan.js">
+<link rel="modulepreload" href="account.js">
+<link rel="modulepreload" href="gelar.js">
+<link rel="modulepreload" href="realtime.js">
+<link rel="modulepreload" href="bingkai.js">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><svg class="maskot" viewBox="0 0 120 134" width="150" height="168"><defs><radialGradient id="m-k" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#fffaf0"/><stop offset=".65" stop-color="#eddfc4"/><stop offset="1" stop-color="#b9a483"/></radialGradient><radialGradient id="m-t" cx=".35" cy=".25" r=".85"><stop offset="0" stop-color="#d0945a"/><stop offset=".6" stop-color="#a56a37"/><stop offset="1" stop-color="#6d401f"/></radialGradient></defs><ellipse class="m-shadow" cx="60" cy="127" rx="30" ry="5" fill="#000" opacity=".45"/>
@@ -30,7 +73,7 @@
 <main id="view"></main>
 <footer><a href="privacy.html">Privasi</a> <a href="terms.html">Ketentuan</a></footer>
 <nav class="tabs" aria-label="Menu utama">
-  <a href="#/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M6 10v10h12V10"/></svg><span>Beranda</span></a><a href="#/main"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM12 4v16M4 12h16"/></svg><span>Main</span></a><a href="#/bot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v4M5 7h14v12H5zM9 12h.01M15 12h.01M9 16h6"/></svg><span>Bot</span></a><a href="#/puzzle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4a2 2 0 014 0v2h5v5h-2a2 2 0 000 4h2v5H5v-5h2a2 2 0 000-4H5V6h5z"/></svg><span>Puzzle</span></a><a href="#/setelan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 4v6M8 14v6"/></svg><span>Setelan</span></a>
+  <a href="#/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M6 10v10h12V10"/></svg><span>Beranda</span></a><a href="#/main"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM12 4v16M4 12h16"/></svg><span>Main</span></a><a href="#/bot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v4M5 7h14v12H5zM9 12h.01M15 12h.01M9 16h6"/></svg><span>Bot</span></a><a href="#/puzzle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4a2 2 0 014 0v2h5v5h-2a2 2 0 000 4h2v5H5v-5h2a2 2 0 000-4H5V6h5z"/></svg><span>Puzzle</span></a><a href="#/hadiah"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 016 0v2"/></svg><span>Toko</span></a><a href="#/menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Menu</span></a>
 </nav>
 <dialog id="promo"><p>Pion jadi apa?</p><form method="dialog"></form></dialog>
 <dialog id="over"><h2></h2><p></p><div class="row"><button type="button" id="over-again">Main lagi</button><button type="button" id="over-review">Analisis</button></div><form method="dialog"><button>Tutup</button></form></dialog>

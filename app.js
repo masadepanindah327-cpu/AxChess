@@ -28,7 +28,8 @@ import { device, symbol, PERANGKAT } from './device.js';
 import { BIDAK, PAPAN, APLIKASI, PASANGAN, KHUSUS, setPieces } from './themes.js';
 import { LESSONS, bots } from './data.js';
 import { musim, terapkanMusim, muatMusimServer, hitungMundur, SALAM, pesanMusim, kembangApi } from './musim.js';
-import { tambahKoin, dompet, kado, TOKO } from './koin.js';
+import { tambahKoin, dompet, kado, siram, TOKO } from './koin.js';
+import { menu } from './menu.js';
 import { simpanGame, riwayat, bacaTautan } from './arsip.js';
 import { peringkat } from './peringkat.js';
 import { hadiah } from './hadiah.js';
@@ -198,7 +199,7 @@ function home() {
     <div class="duo">${card('#/turnamen', 'q', 'Turnamen', 'Hadiah dari admin')}${card('#/teman', 'k', 'Teman', 'Cari dan tantang', 'teman-info')}</div>
     <dl class="strip"><div><dt>Menang</dt><dd>${profile.menang}</dd></div><div><dt>Kalah</dt><dd>${profile.kalah}</dd></div><div><dt>Remis</dt><dd>${profile.remis}</dd></div></dl>
     <a class="card" href="#/misi" id="misi"></a>
-    <div class="duo">${card('#/hadiah', 'p', 'Pohon dan toko', `${dompet().koin} koin`)}${card('#/riwayat', 'b', 'Riwayat', 'Putar ulang game')}${card('#/peringkat', 'k', 'Peringkat', 'Elo tertinggi')}</div>
+    <div class="duo">${card('#/hadiah', 'p', 'Toko VIP', `${dompet().koin} koin`)}${card('#/riwayat', 'b', 'Riwayat', 'Putar ulang game')}${card('#/peringkat', 'k', 'Peringkat', 'Elo tertinggi')}</div>
     <h2>Latihan</h2>
     <div class="duo">${card('#/analisis', 'b', 'Analisis', 'Ulas game terakhir')}${card('#/pembukaan', 'r', 'Pembukaan', 'Semua gambit')}${card('#/editor', 'n', 'Editor papan', 'Susun posisi')}${card('#/belajar', 'p', 'Belajar', 'Cara jalan bidak')}${card('#/akhir', 'q', 'Skakmat', 'Latihan akhir game')}${card('#/koordinat', 'n', 'Koordinat', 'Hafal nama petak')}</div>
     ${installHtml()}
@@ -344,7 +345,7 @@ function versus() {
   if (lama) start = lama.langkah;
   if (custom) game.load(custom);
   start.forEach(san => game.move(san));
-  let thinking = false, alive = true, counted = false, resigned = false, playing = false, assisted = false, gaveUp = false, petunjuk = false, mundur = false;
+  let thinking = false, alive = true, counted = false, resigned = false, playing = false, assisted = false, gaveUp = false, petunjuk = false, mundur = false, lemah = false;
   const minutes = opponent.minutes || 0, left = { w: minutes * 60, b: minutes * 60 };
   let flagged = '', last = 0, timer;
   if (lama) {
@@ -446,6 +447,20 @@ function versus() {
   const adminTools = {
     changed() { if (over()) return; assisted ||= opts.peek || opts.auto; board.hint(null); update(); startAuto(); },
     win() { if (over()) return; assisted = true; gaveUp = true; thinking = false; update(); },
+    // Satu langkah terbaik, dijalankan sekali.
+    async best() {
+      if (over() || thinking || game.turn() !== me) return;
+      const fen = game.fen();
+      let m;
+      try { m = await analyse(fen, opts.ms); } catch { return; }
+      if (!alive || over() || game.fen() !== fen) return;
+      assisted = true;
+      moveSound(game, game.move({ from: m.from, to: m.to, promotion: m.promotion }), settings);
+      update(); await reply();
+    },
+    tambah: minutes ? () => { if (over()) return; assisted = true; left[me] += 60; clocks(); } : null,
+    lemah() { lemah = !lemah; assisted ||= lemah; return lemah; },
+    get lemahAktif() { return lemah; },
     fen: () => game.fen(),
     pgn: () => game.pgn(),
   };
@@ -455,10 +470,10 @@ function versus() {
     const mulai = performance.now();
     try {
       let m = null;
-      if (!custom && (!opponent.elo || opponent.elo >= 1200)) {
+      if (!custom && !lemah && (!opponent.elo || opponent.elo >= 1200)) {
         try { const san = bookMove((await openings()).rows, game.history(), opponent.elo); m = san && game.moves({ verbose: true }).find(x => x.san === san); } catch { /* tanpa buku */ }
       }
-      m ||= await botMove(game, opponent.elo);
+      m ||= await botMove(game, lemah ? 100 : opponent.elo);
       // Bukan jeda tambahan: cukup supaya animasi langkahmu sempat terlihat.
       await new Promise(r => setTimeout(r, Math.max(0, 150 - (performance.now() - mulai))));
       if (!alive || over()) return;
@@ -863,7 +878,7 @@ function setelan() {
 const tools = { $, settings, load, save, applySettings, mission: type => mission(type) };
 function online() { cleanup = onlineScreen(tools, location.hash.split('/')[2]); }
 
-const routes = { '': home, main: local, bot: botList, lawan: versus, pembukaan: book, puzzle: () => { cleanup = puzzles(tools); }, latihan: () => { cleanup = puzzles(tools); }, belajar: learn, analisis: review, misi, profil: () => { cleanup = profil({ ...tools, profile }); }, pemain: () => { cleanup = pemain(tools); }, setelan, online, teman: () => { cleanup = teman(tools); }, turnamen: () => { cleanup = turnamenScreen(tools, location.hash.split('/')[2]); }, admin: () => { cleanup = adminRoom(tools); }, editor: () => { cleanup = editor(tools); }, riwayat: () => { cleanup = riwayat(tools); }, peringkat: () => { cleanup = peringkat(tools); }, hadiah: () => hadiah(tools), putar, koordinat: () => { cleanup = koordinat(tools); }, akhir: () => akhir(tools), petualangan: () => { cleanup = petualangan(tools); }, mode };
+const routes = { '': home, main: local, bot: botList, lawan: versus, pembukaan: book, puzzle: () => { cleanup = puzzles(tools); }, latihan: () => { cleanup = puzzles(tools); }, belajar: learn, analisis: review, misi, profil: () => { cleanup = profil({ ...tools, profile }); }, pemain: () => { cleanup = pemain(tools); }, setelan, online, teman: () => { cleanup = teman(tools); }, turnamen: () => { cleanup = turnamenScreen(tools, location.hash.split('/')[2]); }, admin: () => { cleanup = adminRoom(tools); }, editor: () => { cleanup = editor(tools); }, riwayat: () => { cleanup = riwayat(tools); }, peringkat: () => { cleanup = peringkat(tools); }, hadiah: () => hadiah(tools), menu: () => menu(tools), putar, koordinat: () => { cleanup = koordinat(tools); }, akhir: () => akhir(tools), petualangan: () => { cleanup = petualangan(tools); }, mode };
 function mode() {
   const id = location.hash.split('/')[2];
   if (!Object.hasOwn(MODE, id || '')) return daftarMode(tools);
@@ -941,13 +956,16 @@ function render() {
   $('#promo').close();
   cleanup(); cleanup = () => {};
   const route = location.hash.split('/')[1] || '';
+  // Pohon disiram sendiri, sekali sehari.
+  const air = siram();
+  if (air) toast(`Pohon streak disiram: +${air} koin`);
   (routes[route] || home)();
   layout();
   const boardScreen = !!$('#view #board');
   $('#focus').hidden = !boardScreen;
   if (!boardScreen) focusMode(false);
   stayAwake();
-  document.querySelectorAll('.tabs a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === `#/${route === 'lawan' ? 'bot' : route}`));
+  document.querySelectorAll('.tabs a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === `#/${route === 'lawan' ? 'bot' : route === 'setelan' ? 'menu' : route}`));
   scrollTo(0, 0);
 }
 riakSentuh(() => settings);

@@ -10,13 +10,13 @@ import { GELAR, lencana } from './gelar.js';
 import { terapkanMusim, muatMusimServer, kembangApi } from './musim.js';
 import { bukaPesta, hitungDetik, tahunSambut } from './tahunbaru.js';
 import { tanggalRamadhan } from './ramadhan.js';
-import { tambahKoin, dompet } from './koin.js';
+import { tambahKoin, dompet, bukaSemua } from './koin.js';
 
 const ANGKA = { akun_google: 'Akun Google', akun_tamu: 'Akun tamu', game_total: 'Total game', game_24jam: 'Game 24 jam', sedang_main: 'Sedang main', ruang_tunggu: 'Ruang menunggu', diblokir: 'Diblokir', laporan: 'Laporan' };
 const MUSIM = [['auto', 'Ikut tanggal'], ['natal', 'Natal'], ['baru', 'Tahun Baru'], ['ramadhan', 'Ramadhan'], ['mati', 'Tanpa tema']];
 
 const UJI = ['move', 'capture', 'check', 'castle', 'promote', 'start', 'win', 'lose', 'draw', 'tick', 'correct', 'wrong', 'streak', 'illegal'];
-const BARU = ['Tema Ramadhan: papan, latar lentera, misi puasa', 'Hitung mundur Ramadhan, hitung mundur 10 detik, angka tahun dari kembang api', 'Admin: riwayat dan reset pemain, deteksi farming, unduh CSV, tutup game macet', 'Pesta kembang api tengah malam, kado 2027, kartu ucapan', '36 papan baru, paket VIP Drip The Rich dan Berlian', '9 set bidak baru: 3D, tengkorak, kucing', 'Efek papan: jejak langkah, serpihan, gelombang skak; keamanan akun dan mabar diperketat', 'Roda harian, event Tahun Baru, pencapaian berhadiah koin', 'Profil pemain, ID, paket VIP, set bidak bertema, VIP dan templat pengumuman', 'Room admin baru: laporan, pemain, game berjalan, grafik', 'Petualangan, latihan skakmat dan koordinat', 'Suara ASMR, pemutar melayang, paket offline', 'Tema Natal dan Tahun Baru', 'Tanding ulang, reaksi, riwayat game, tautan putar ulang', 'Peringkat, grafik Elo, pohon streak, toko, nonton turnamen', 'Lencana gelar, maskot loading, tampilan baru', 'Teman: cari, tambah, dan tantang', 'Mabar pakai kode ruang', 'Seret bidak di komputer diperbaiki, ketik langkah, ukuran papan', 'Konfirmasi langkah, mode fokus, getar, salin PGN', 'Turnamen buatan admin dengan hadiah', 'Set bidak, warna papan, dan warna aplikasi baru', 'Tampilan khusus per perangkat', '5.000 puzzle Lichess per hari'];
+const BARU = ['Tab Toko dan Menu, paket VIP pindah ke Toko, bingkai berbentuk, pohon disiram otomatis', 'Alat admin di Mode seru, langkah terbaik sekali, tambah jam, bot lemah', 'Tema Ramadhan: papan, latar lentera, misi puasa', 'Hitung mundur Ramadhan, hitung mundur 10 detik, angka tahun dari kembang api', 'Admin: riwayat dan reset pemain, deteksi farming, unduh CSV, tutup game macet', 'Pesta kembang api tengah malam, kado 2027, kartu ucapan', '36 papan baru, paket VIP Drip The Rich dan Berlian', '9 set bidak baru: 3D, tengkorak, kucing', 'Efek papan: jejak langkah, serpihan, gelombang skak; keamanan akun dan mabar diperketat', 'Roda harian, event Tahun Baru, pencapaian berhadiah koin', 'Profil pemain, ID, paket VIP, set bidak bertema, VIP dan templat pengumuman', 'Room admin baru: laporan, pemain, game berjalan, grafik', 'Petualangan, latihan skakmat dan koordinat', 'Suara ASMR, pemutar melayang, paket offline', 'Tema Natal dan Tahun Baru', 'Tanding ulang, reaksi, riwayat game, tautan putar ulang', 'Peringkat, grafik Elo, pohon streak, toko, nonton turnamen', 'Lencana gelar, maskot loading, tampilan baru', 'Teman: cari, tambah, dan tantang', 'Mabar pakai kode ruang', 'Seret bidak di komputer diperbaiki, ketik langkah, ukuran papan', 'Konfirmasi langkah, mode fokus, getar, salin PGN', 'Turnamen buatan admin dengan hadiah', 'Set bidak, warna papan, dan warna aplikasi baru', 'Tampilan khusus per perangkat', '5.000 puzzle Lichess per hari'];
 const local = value => { const d = new Date(value - value.getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); };
 
 const TEMPLAT = [
@@ -69,7 +69,7 @@ export function adminRoom({ $, settings, applySettings, load }) {
       <details><summary>Tanggal Ramadhan</summary><p class="muted">Geser kalau sidang isbat menetapkan tanggal lain. Berlaku untuk semua orang.</p>
         <label class="field">1 Ramadhan <input id="rm-tgl" type="date" min="2027-01-01" max="2040-12-31"></label>
         <div class="row"><button id="rm-simpan">Simpan tanggal</button></div></details>
-      <details><summary>Koin (perangkat ini)</summary><p id="koin-admin"></p><div class="row"><button id="koin-tambah">Tambah 500 koin</button></div></details>
+      <details><summary>Koin (perangkat ini)</summary><p id="koin-admin"></p><div class="row"><button id="koin-tambah">Tambah 500 koin</button><button id="buka-semua">Buka semua paket</button></div></details>
       </section>
       <section data-isi="turnamen" hidden>
       <details open><summary>Buat turnamen</summary>
@@ -285,6 +285,7 @@ export function adminRoom({ $, settings, applySettings, load }) {
     };
     $('#d-curiga').ontoggle = e => { if (e.target.open) curiga().catch(gagal); };
     $('#ekspor').onclick = () => ekspor().catch(gagal);
+    $('#buka-semua').onclick = () => { bukaSemua(); say('Semua papan dan paket VIP terbuka di HP ini.'); };
     $('#rm-tgl').value = tanggalRamadhan();
     $('#rm-simpan').onclick = () => { if ($('#rm-tgl').value) run('admin_ramadhan', { tgl: $('#rm-tgl').value }, muatMusimServer); };
     $('#d-catatan').ontoggle = async e => {

@@ -1,11 +1,8 @@
-// Profil sendiri (kartu, edit, paket VIP) dan profil pemain lain.
+// Profil sendiri (kartu dan edit) dan profil pemain lain. Paket VIP dijual di Toko (hadiah.js).
 import { request, session, stored, profiles } from './auth.js';
 import { account } from './account.js';
 import { lencana } from './gelar.js';
-import { dompet, beli } from './koin.js';
-import { setPieces } from './themes.js';
 import { PAKET, AVATAR, gayaSaya, simpanGayaLokal, adaGaya, setVip, punyaPaket, kodeDari, kodeLokal, avatar, namaBergaya, lapisanEfek, srcAvatar } from './gaya.js';
-import { play, confetti } from './fx.js';
 import { summary } from './missions.js';
 
 const rpc = async (fn, args) => request(`/rest/v1/rpc/${fn}`, { token: stored() ? (await session())?.access_token : undefined, body: args });
@@ -49,7 +46,7 @@ export function profil(tools) {
       <label class="field">Efek profil <select data-hias="efek"></select></label>
       <div class="row"><button type="button" id="simpan-gaya" class="go">Simpan profil</button></div></details>
     <p class="status" role="status"></p>
-    <h2>Paket VIP</h2><p class="muted">Satu paket berisi bingkai, efek nama, dan efek profil. Berlian dan Drip The Rich juga membawa set bidak dan papannya sendiri. Dibeli pakai koin, bukan uang. Koinmu: <b id="koin-saya"></b></p><div id="paket" class="paket"></div>
+    <a class="card" href="#/hadiah"><span><b>Toko VIP</b><small>Beli bingkai, efek nama, dan efek profil</small></span></a>
     <h2>Cek profil pemain</h2>
     <form id="cek" class="search-form"><input id="cek-q" maxlength="20" placeholder="Username atau AX-123ABC" aria-label="Username atau ID pemain" autocomplete="off"><button>Lihat</button></form>
     <h2>Di perangkat ini</h2>
@@ -91,36 +88,6 @@ export function profil(tools) {
     catch (e) { say(`Disimpan di HP ini, tapi gagal ke server: ${e.message}`); }
   };
 
-  const toko = () => {
-    const d = dompet();
-    $('#koin-saya').textContent = d.koin;
-    $('#paket').replaceChildren(...PAKET.map(p => {
-      const el = document.createElement('div'), punya = punyaPaket(p.id), contoh = { avatar: `${p.set}-wK`, bingkai: p.id, nama: p.id, efek: p.id };
-      el.className = 'vip';
-      const teks = document.createElement('div'), b = Object.assign(document.createElement('button'), { type: 'button' });
-      teks.append(namaBergaya(p.nama, contoh), Object.assign(document.createElement('small'), { textContent: `${punya ? 'Sudah punya' : `${p.harga} koin`}${p.papan ? ', termasuk bidak dan papan' : ''}` }));
-      b.textContent = punya ? 'Pakai' : 'Beli';
-      b.disabled = !punya && d.koin < p.harga;
-      b.onclick = () => {
-        if (!punya) {
-          if (!confirm(`Beli ${p.nama} seharga ${p.harga} koin?`) || !beli(`vip-${p.id}`)) return;
-          play('win', settings);
-          confetti(settings);
-        }
-        gaya = { ...gaya, bingkai: p.id, nama: p.id, efek: p.id };
-        if (p.papan) {
-          Object.assign(settings, { bidak: p.set, theme: p.papan });
-          save('ax-settings', settings);
-          applySettings();
-          setPieces(p.set);
-        }
-        isiPilihan(); toko(); simpan();
-      };
-      el.append(avatar(contoh, 52), teks, b, lapisanEfek(contoh));
-      return el;
-    }));
-  };
-
   $('#name').value = profile.name;
   $('#name').oninput = e => {
     profile.name = e.target.value.trim() || 'Tamu';
@@ -140,7 +107,7 @@ export function profil(tools) {
   const capai = summary().badges, didapat = capai.filter(x => x.got);
   $('#n-capai').textContent = `${didapat.length}/${capai.length}`;
   $('#capai').replaceChildren(...(didapat.length ? didapat.map(x => Object.assign(document.createElement('span'), { textContent: x.name, title: x.text })) : ['Belum ada. Main satu game untuk yang pertama.']));
-  lihat(); isiPilihan(); toko();
+  lihat(); isiPilihan();
   account($('#account'));
 
   // Ambil data dari server: ID akun, Elo, status VIP, dan hiasan yang tersimpan.
@@ -157,7 +124,7 @@ export function profil(tools) {
     setVip(publik.vip);
     Object.assign(saya, { vip: publik.vip, main: publik.main, menang: publik.menang, dibuat: publik.dibuat });
     if (!adaGaya() && publik.gaya && Object.keys(publik.gaya).length) { simpanGayaLokal(publik.gaya); gaya = gayaSaya(); $('#bio').value = gaya.bio; }
-    lihat(); isiPilihan(); toko();
+    lihat(); isiPilihan();
   })().catch(() => { /* tanpa internet: kartu lokal tetap tampil */ });
   return () => { alive = false; };
 }

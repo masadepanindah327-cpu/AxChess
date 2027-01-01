@@ -1,5 +1,6 @@
 // Hiasan profil: avatar, bingkai, efek nama, efek profil. Semua nilai disaring di sini dan di server.
 import { dompet, PAKET } from './koin.js';
+import { hiasanBingkai } from './bingkai.js';
 
 export { PAKET };
 const SET = ['topi', 'natal', 'pesta', 'sultan', 'bunga', 'bara', 'karang', 'berlian', 'drip'];
@@ -44,6 +45,7 @@ export function avatar(g, ukuran = 72) {
   el.style.setProperty('--ukuran', `${ukuran}px`);
   const img = Object.assign(document.createElement('img'), { src: srcAvatar(a.avatar), alt: '', width: ukuran, height: ukuran });
   el.append(img);
+  if (a.bingkai) el.insertAdjacentHTML('beforeend', hiasanBingkai(a.bingkai));
   return el;
 }
 export function namaBergaya(teks, g) {

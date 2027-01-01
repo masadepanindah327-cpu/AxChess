@@ -4,6 +4,7 @@ import { stored, isAdmin, adminRpc } from './auth.js';
 import { aktif } from './board.js';
 import { analyse } from './engine.js';
 import { Chess } from './vendor/chess.js';
+import { tambahKoin, bukaSemua } from './koin.js';
 
 // Dibaca layar lawan bot. Alat mesin tidak pernah tersedia di mabar online.
 export const opts = { peek: false, auto: false, arrows: 1, ms: 1000 };
@@ -127,6 +128,7 @@ function draw() {
       <div class="row"><button type="button" id="peek" aria-pressed="${opts.peek}">Panah saran</button><button type="button" id="auto" aria-pressed="${opts.auto}">Main otomatis</button></div>
       ${choice('arrows', 'Jumlah panah', [[1, '1'], [2, '2'], [3, '3']], opts.arrows)}
       ${choice('ms', 'Kekuatan', [[300, 'Cepat'], [1000, 'Sedang'], [3000, 'Kuat'], [8000, 'Maksimal']], opts.ms)}
+      <div class="row"><button type="button" id="best">Jalankan 1 langkah terbaik</button>${bot.tambah ? '<button type="button" id="plus">Jamku +1 menit</button>' : ''}<button type="button" id="lemah" aria-pressed="${!!bot.lemahAktif}">Bot jadi lemah</button></div>
       <div class="row"><button type="button" id="win">Menangkan game</button><button type="button" id="fen">Salin FEN</button><button type="button" id="pgn">Salin PGN</button></div>`
     : `${location.hash.startsWith('#/online') ? '<p class="muted">Alat mesin mati di mabar online.</p>'
       : '<div class="row"><button type="button" id="suggest">Saran langkah di papan ini</button></div><p class="muted">Main otomatis dan menang hanya di game lawan bot.</p>'}`}</details>
@@ -140,6 +142,8 @@ function draw() {
       <label class="field">Nama baru <input id="p-new" maxlength="20" autocomplete="off"></label>
       <div class="row"><button type="button" id="rename-player">Ganti nama</button><button type="button" id="block">Blokir</button><button type="button" id="unblock">Buka blokir</button></div>
     </details>
+    <details><summary>Koin dan toko (HP ini)</summary>
+      <div class="row"><button type="button" id="koin500">+500 koin</button><button type="button" id="semua">Buka semua paket</button></div></details>
     <details id="stats"><summary>Ringkasan</summary><p id="summary">Memuat...</p></details>
     <details><summary>Foto tombol</summary>
       <input type="file" id="face" accept="image/*" aria-label="Pilih foto tombol">
@@ -156,10 +160,15 @@ function draw() {
     for (const key of ['peek', 'auto']) $(`#${key}`).onclick = e => { opts[key] = !opts[key]; e.currentTarget.setAttribute('aria-pressed', opts[key]); bot.changed(); };
     for (const key of ['arrows', 'ms']) $(`#${key}`).onchange = e => { opts[key] = Number(e.target.value); bot.changed(); };
     $('#win').onclick = () => bot.win();
+    $('#best').onclick = () => bot.best();
+    if ($('#plus')) $('#plus').onclick = () => bot.tambah();
+    $('#lemah').onclick = e => e.currentTarget.setAttribute('aria-pressed', bot.lemah());
     for (const key of ['fen', 'pgn']) $(`#${key}`).onclick = async () => {
       try { await navigator.clipboard.writeText(bot[key]()); say('Tersalin.'); } catch { say(bot[key]()); }
     };
   }
+  $('#koin500').onclick = () => say(`Koin sekarang ${tambahKoin(500)}.`);
+  $('#semua').onclick = () => { bukaSemua(); say('Semua papan dan paket VIP terbuka di HP ini.'); };
   if ($('#suggest')) $('#suggest').onclick = suggest.bind(null, say);
   const name = () => $('#p-name').value.trim();
   const run = async (fn, args, done) => {

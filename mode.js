@@ -1,5 +1,7 @@
 // Mode seru: aturan tambahan di atas catur biasa. Tidak masuk statistik Elo.
 import { Chess } from './vendor/chess.js';
+import { opts, setBot } from './admin.js';
+import { analyse } from './engine.js';
 import { createBoard, piece } from './board.js';
 import { botMove } from './engine.js';
 import { moveSound, play } from './fx.js';
@@ -77,7 +79,7 @@ export function mainMode({ $, settings, load, mission, announce, ulang }, id) {
   if (id === 'kabut' && elo < 0) elo = 400; // satu HP tidak bisa saling sembunyi
   const duaPemain = elo < 0, game = new Chess(id === 'acak' ? pasukanAcak() : undefined);
   const skak = { w: 0, b: 0 };
-  let alive = true, berpikir = false, selesai = '';
+  let alive = true, berpikir = false, selesai = '', dibantu = false, lemah = false, jalanOtomatis = false;
   $('#view').innerHTML = `<h1>${judul}</h1><p class="muted">${teks}</p><p class="status" role="status"></p><div id="board"></div>
     <div class="row"><button type="button" id="baru">Ulang</button><button type="button" id="serah">Menyerah</button></div>`;
   const board = createBoard($('#board'), {
@@ -92,11 +94,39 @@ export function mainMode({ $, settings, load, mission, announce, ulang }, id) {
     const skor = id === 'skak3' ? ` · Skak: Putih ${skak.w}/3, Hitam ${skak.b}/3` : '';
     $('.status').textContent = (selesai || (berpikir ? 'Bot berpikir...' : `Giliran ${nama(game.turn())}${game.inCheck() ? ', skak!' : ''}`)) + skor;
     $('#serah').disabled = !!selesai;
+    if (!duaPemain && opts.peek && !opts.auto && !selesai && !berpikir && game.turn() === 'w') saran();
+  }
+  async function saran() {
+    const fen = game.fen();
+    try {
+      const m = await analyse(fen, opts.ms, opts.arrows);
+      if (alive && opts.peek && game.fen() === fen) board.hint(m.lines.slice(0, opts.arrows));
+    } catch { /* mesin sibuk */ }
+  }
+  // Satu langkah dari mesin untuk Putih.
+  async function terbaik() {
+    if (selesai || berpikir || game.turn() !== 'w') return;
+    const fen = game.fen();
+    let m;
+    try { m = await analyse(fen, opts.ms); } catch { return; }
+    if (!alive || selesai || game.fen() !== fen) return;
+    dibantu = true;
+    jalan(m);
+    await balas();
+  }
+  async function otomatis() {
+    if (jalanOtomatis) return;
+    jalanOtomatis = true;
+    while (alive && opts.auto && !selesai) {
+      if (game.turn() !== 'w' || berpikir) await new Promise(r => setTimeout(r, 200));
+      else { await terbaik(); await new Promise(r => setTimeout(r, 200)); }
+    }
+    jalanOtomatis = false;
   }
   function tamat(text, pemenang) {
     selesai = text;
     const won = duaPemain || !pemenang ? null : pemenang === 'w';
-    mission('game'); if (won) mission('win');
+    if (!dibantu) { mission('game'); if (won) mission('win'); }
     tampil();
     announce(text, won, ulang);
   }
@@ -114,7 +144,7 @@ export function mainMode({ $, settings, load, mission, announce, ulang }, id) {
     if (duaPemain || selesai || game.turn() !== 'b') return;
     berpikir = true; tampil();
     try {
-      const m = await pilihBot(id, game, elo, skak);
+      const m = await pilihBot(id, game, lemah ? 100 : elo, skak);
       if (!alive || selesai) return;
       berpikir = false;
       jalan(m);
@@ -125,7 +155,18 @@ export function mainMode({ $, settings, load, mission, announce, ulang }, id) {
   }
   $('#baru').onclick = ulang;
   $('#serah').onclick = () => { if (confirm('Yakin menyerah?')) tamat(`${nama(duaPemain ? game.turn() : 'w')} menyerah.`, duaPemain ? null : 'b'); };
+  // Alat admin hanya saat lawannya bot.
+  if (!duaPemain) setBot({
+    changed() { if (selesai) return; dibantu ||= opts.peek || opts.auto; board.hint(null); tampil(); if (opts.auto) otomatis(); },
+    win() { if (selesai) return; dibantu = true; berpikir = false; tamat('Bot menyerah. Putih menang.', 'w'); },
+    best: terbaik,
+    lemah() { lemah = !lemah; dibantu ||= lemah; return lemah; },
+    get lemahAktif() { return lemah; },
+    fen: () => game.fen(),
+    pgn: () => game.pgn(),
+  });
   play('start', settings);
   tampil();
-  return () => { alive = false; };
+  if (opts.auto && !duaPemain) { dibantu = true; otomatis(); }
+  return () => { alive = false; setBot(null); };
 }

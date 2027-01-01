@@ -40,6 +40,13 @@ export function siram() {
   return dapat;
 }
 
+// Alat admin: semua papan dan paket terbuka di perangkat ini.
+export function bukaSemua() {
+  const d = dompet();
+  d.punya = [...new Set([...d.punya, ...TOKO.map(([v]) => v), ...PAKET.map(p => `vip-${p.id}`)])];
+  tulis(d);
+}
+
 export function kado(musim) {
   const d = dompet(), tanda = `${musim}-${new Date().getFullYear()}`;
   if (!musim || d.kado === tanda) return 0;
