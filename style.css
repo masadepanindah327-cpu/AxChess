@@ -765,3 +765,9 @@ body[data-musim=ramadhan] .musim-salam{border-color:#2e9e6b}
 .tabs a{min-width:0}
 #cari-menu{width:100%;font:inherit;min-height:44px;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--fg)}
 #daftar-menu h2{margin-bottom:4px}
+
+/* Tombol pilih berkas jangan melebar di layar sempit. */
+input#berkas{min-width:0;max-width:100%}
+label:has(#berkas){flex-wrap:wrap}
+/* Hasil pencarian menu: .card punya display sendiri, jadi hidden harus dipaksa. */
+#daftar-menu [hidden]{display:none!important}

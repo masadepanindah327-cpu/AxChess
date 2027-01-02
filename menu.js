@@ -23,7 +23,9 @@ const MENU = [
     ['#/setelan', 'Setelan', 'Tema, bidak, suara, musik, latar', 'papan musik efek ukuran kentang'],
     ['#/teman', 'Teman', 'Cari dan tantang', 'friend'],
     ['#/riwayat', 'Riwayat', 'Putar ulang game', 'rekaman'],
-    ['#/peringkat', 'Peringkat', 'Elo tertinggi', 'leaderboard']]],
+    ['#/peringkat', 'Peringkat', 'Elo tertinggi', 'leaderboard'],
+    ['#/statistik', 'Statistik saya', 'Persen menang dan pembukaan', 'rekor data'],
+    ['#/cadangan', 'Cadangan data', 'Pindah HP tanpa kehilangan koin', 'backup pulihkan restore simpan']]],
 ];
 
 export function menu({ $ }) {

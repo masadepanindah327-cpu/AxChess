@@ -30,6 +30,7 @@ import { LESSONS, bots } from './data.js';
 import { musim, terapkanMusim, muatMusimServer, hitungMundur, SALAM, pesanMusim, kembangApi } from './musim.js';
 import { tambahKoin, dompet, kado, siram, TOKO } from './koin.js';
 import { menu } from './menu.js';
+import { statistik, cadangan } from './datasaya.js';
 import { simpanGame, riwayat, bacaTautan } from './arsip.js';
 import { peringkat } from './peringkat.js';
 import { hadiah } from './hadiah.js';
@@ -878,7 +879,7 @@ function setelan() {
 const tools = { $, settings, load, save, applySettings, mission: type => mission(type) };
 function online() { cleanup = onlineScreen(tools, location.hash.split('/')[2]); }
 
-const routes = { '': home, main: local, bot: botList, lawan: versus, pembukaan: book, puzzle: () => { cleanup = puzzles(tools); }, latihan: () => { cleanup = puzzles(tools); }, belajar: learn, analisis: review, misi, profil: () => { cleanup = profil({ ...tools, profile }); }, pemain: () => { cleanup = pemain(tools); }, setelan, online, teman: () => { cleanup = teman(tools); }, turnamen: () => { cleanup = turnamenScreen(tools, location.hash.split('/')[2]); }, admin: () => { cleanup = adminRoom(tools); }, editor: () => { cleanup = editor(tools); }, riwayat: () => { cleanup = riwayat(tools); }, peringkat: () => { cleanup = peringkat(tools); }, hadiah: () => hadiah(tools), menu: () => menu(tools), putar, koordinat: () => { cleanup = koordinat(tools); }, akhir: () => akhir(tools), petualangan: () => { cleanup = petualangan(tools); }, mode };
+const routes = { '': home, main: local, bot: botList, lawan: versus, pembukaan: book, puzzle: () => { cleanup = puzzles(tools); }, latihan: () => { cleanup = puzzles(tools); }, belajar: learn, analisis: review, misi, profil: () => { cleanup = profil({ ...tools, profile }); }, pemain: () => { cleanup = pemain(tools); }, setelan, online, teman: () => { cleanup = teman(tools); }, turnamen: () => { cleanup = turnamenScreen(tools, location.hash.split('/')[2]); }, admin: () => { cleanup = adminRoom(tools); }, editor: () => { cleanup = editor(tools); }, riwayat: () => { cleanup = riwayat(tools); }, peringkat: () => { cleanup = peringkat(tools); }, hadiah: () => hadiah(tools), menu: () => menu(tools), statistik: () => statistik(tools), cadangan: () => cadangan(tools), putar, koordinat: () => { cleanup = koordinat(tools); }, akhir: () => akhir(tools), petualangan: () => { cleanup = petualangan(tools); }, mode };
 function mode() {
   const id = location.hash.split('/')[2];
   if (!Object.hasOwn(MODE, id || '')) return daftarMode(tools);
