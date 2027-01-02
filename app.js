@@ -30,6 +30,7 @@ import { LESSONS, bots } from './data.js';
 import { musim, terapkanMusim, muatMusimServer, hitungMundur, SALAM, pesanMusim, kembangApi } from './musim.js';
 import { tambahKoin, dompet, kado, siram, TOKO } from './koin.js';
 import { menu } from './menu.js';
+import { petak, hiasJudul } from './ikon.js';
 import { statistik, cadangan } from './datasaya.js';
 import { simpanGame, riwayat, bacaTautan } from './arsip.js';
 import { peringkat } from './peringkat.js';
@@ -179,30 +180,28 @@ function kilasBalik() {
 const angkaBesar = s => s.replace(/\d+(?= (jam|menit|detik))/g, '<b class="angka">$&</b>');
 
 function home() {
-  const card = (href, type, title, text, id = '') => `<a class="card" href="${href}"><i class="ico">${piece({ color: 'w', type })}</i><span><b>${title}</b><small ${id && `id="${id}"`}>${text}</small></span></a>`;
   const daily = load('ax-daily', {}), done = daily.day === today() ? daily.done.length : 0;
-  $('#view').innerHTML = `<div class="hello"><div id="teman-main"></div><div><h1>Halo, <span id="nama"></span></h1><p>Mau main apa hari ini?</p></div></div>
+  const koin = dompet(), bos = bintang();
+  const ubin = (href, kelas, bidak, judul, teks) => `<a class="tile ${kelas}" href="${href}"><span class="seni">${piece({ color: 'w', type: bidak })}</span><b>${judul}</b><small>${teks}</small></a>`;
+  const pintas = (href, ikon, nama, id = '') => `<a href="${href}">${petak(ikon)}<span>${nama}</span>${id && `<small id="${id}"></small>`}</a>`;
+  $('#view').innerHTML = `<div class="hello"><div id="teman-main"></div><div><h1>Halo, <span id="nama"></span></h1><p><a class="chip" href="#/hadiah">${koin.koin} koin</a><a class="chip" href="#/misi">Streak ${koin.streak} hari</a></p></div></div>
     ${musim() ? `<p class="musim-salam"><b>${SALAM[musim()]}</b><small id="mundur">${angkaBesar(hitungMundur()) || pesanMusim()}</small></p>` : ''}
-    ${kilasBalik()}
+    <p class="notice" id="notice" role="status" hidden></p>
     ${kartuSambung()}
+    <div class="play-grid">
+      <a class="tile main" href="#/bot"><span class="adegan" aria-hidden="true"><i class="lantai"></i>${['q', 'n', 'p'].map(t => `<i class="a-${t}">${piece({ color: 'w', type: t })}</i>`).join('')}</span><span class="teks"><b>Lawan bot</b><small>500 lawan, dari pemula sampai Axac</small><span class="ajak">Pilih lawan</span></span></a>
+      ${ubin('#/online', 'online', 'q', 'Mabar online', 'Pakai kode ruang')}
+      ${ubin('#/main', 'berdua', 'k', 'Main berdua', 'Satu HP')}
+      ${ubin('#/mode', 'seru', 'b', 'Mode seru', 'Tiga Skak, Raja Bukit, Papan Gelap')}
+      ${ubin('#/petualangan', 'jelajah', 'r', 'Petualangan', `${bos.filter(Boolean).length} dari ${BOS.length} bos, ${bos.reduce((x, y) => x + y, 0)} bintang`)}
+    </div>
+    <a class="daily" href="#/puzzle"><div id="mini"></div><span><b>Puzzle hari ini</b><small>${done} dari ${PER} selesai, set baru besok</small><span class="meter"><i style="width:${done / PER * 100}%"></i></span></span></a>
+    <a class="card" href="#/misi" id="misi"></a>
+    <nav class="laci" aria-label="Pintasan">${pintas('#/analisis', 'analisis', 'Analisis')}${pintas('#/pembukaan', 'pembukaan', 'Pembukaan')}${pintas('#/belajar', 'belajar', 'Belajar')}${pintas('#/akhir', 'akhir', 'Skakmat')}${pintas('#/koordinat', 'koordinat', 'Koordinat')}${pintas('#/editor', 'editor', 'Editor')}${pintas('#/turnamen', 'turnamen', 'Turnamen')}${pintas('#/teman', 'teman', 'Teman', 'teman-info')}${pintas('#/riwayat', 'riwayat', 'Riwayat')}${pintas('#/peringkat', 'peringkat', 'Peringkat')}${pintas('#/statistik', 'statistik', 'Statistik')}${pintas('#/profil', 'profil', 'Profil')}</nav>
     ${musim() === 'baru' ? `<button type="button" class="card kilas" id="pesta-buka"><i class="ico">${piece({ color: 'w', type: 'q' })}</i><span><b>Pesta kembang api ${tahunSambut()}</b><small>Tembakkan sendiri dan bagikan kartu ucapan</small></span></button>` : ''}
     <div class="ramadhan" id="ramadhan" ${ramadhan() ? '' : 'hidden'}>${kartuRamadhan(ramadhan())}</div>
-    <a class="daily" href="#/puzzle"><div id="mini"></div><span><b>Puzzle hari ini</b><small>${done} dari ${PER} selesai, set baru besok</small><span class="meter"><i style="width:${done / PER * 100}%"></i></span></span></a>
-    <p class="notice" id="notice" role="status" hidden></p>
-    <div class="play-grid">
-      <a class="tile main" href="#/bot">${piece({ color: 'w', type: 'n' })}<span><b>Lawan bot</b><small>500 lawan, dari pemula sampai Axac</small></span></a>
-      <a class="tile" href="#/online">${piece({ color: 'w', type: 'q' })}<b>Mabar online</b><small>Pakai kode ruang</small></a>
-      <a class="tile" href="#/main">${piece({ color: 'w', type: 'k' })}<b>Main berdua</b><small>Satu HP</small></a>
-    </div>
-    <a class="card seru" href="#/mode"><i class="ico">${piece({ color: 'w', type: 'q' })}</i><span><b>Mode seru</b><small>Tiga Skak, Raja Bukit, Papan Gelap, Pasukan Acak</small></span></a>
-    <a class="card jelajah" href="#/petualangan"><i class="ico">${piece({ color: 'w', type: 'n' })}</i><span><b>Petualangan</b><small>${bintang().filter(Boolean).length} dari ${BOS.length} bos kalah, ${bintang().reduce((x, y) => x + y, 0)} bintang</small></span></a>
-    <h2>Bareng teman</h2>
-    <div class="duo">${card('#/turnamen', 'q', 'Turnamen', 'Hadiah dari admin')}${card('#/teman', 'k', 'Teman', 'Cari dan tantang', 'teman-info')}</div>
+    ${kilasBalik()}
     <dl class="strip"><div><dt>Menang</dt><dd>${profile.menang}</dd></div><div><dt>Kalah</dt><dd>${profile.kalah}</dd></div><div><dt>Remis</dt><dd>${profile.remis}</dd></div></dl>
-    <a class="card" href="#/misi" id="misi"></a>
-    <div class="duo">${card('#/hadiah', 'p', 'Toko VIP', `${dompet().koin} koin`)}${card('#/riwayat', 'b', 'Riwayat', 'Putar ulang game')}${card('#/peringkat', 'k', 'Peringkat', 'Elo tertinggi')}</div>
-    <h2>Latihan</h2>
-    <div class="duo">${card('#/analisis', 'b', 'Analisis', 'Ulas game terakhir')}${card('#/pembukaan', 'r', 'Pembukaan', 'Semua gambit')}${card('#/editor', 'n', 'Editor papan', 'Susun posisi')}${card('#/belajar', 'p', 'Belajar', 'Cara jalan bidak')}${card('#/akhir', 'q', 'Skakmat', 'Latihan akhir game')}${card('#/koordinat', 'n', 'Koordinat', 'Hafal nama petak')}</div>
     ${installHtml()}
     <p class="muted made">made by Axac</p>`;
   bindInstall();
@@ -238,8 +237,9 @@ function home() {
     const el = $('#teman-info');
     const ajak = rows.filter(r => r.tantangan).length, minta = rows.filter(r => r.hubungan === 'masuk').length;
     if (!el || !(ajak || minta)) return;
-    el.textContent = [ajak && `${ajak} tantangan menunggu`, minta && `${minta} permintaan teman`].filter(Boolean).join(', ');
-    el.closest('.card').classList.add('baru');
+    el.textContent = ajak + minta;
+    el.title = [ajak && `${ajak} tantangan menunggu`, minta && `${minta} permintaan teman`].filter(Boolean).join(', ');
+    el.closest('a').setAttribute('aria-label', `Teman, ${el.title}`);
   }).catch(() => { /* tanpa internet */ });
   const m = summary();
   const siap = bisaDiambil();
@@ -323,7 +323,8 @@ function botList() {
   const go = (name, elo) => { sessionStorage.removeItem('ax-start'); sessionStorage.removeItem('ax-fen'); if ($('#c960').checked) sessionStorage.setItem('ax-fen', chess960()); sessionStorage.setItem('ax-bot', JSON.stringify({ name, elo, color: $('#color').value === 'r' ? (Math.random() < .5 ? 'w' : 'b') : $('#color').value, minutes: Number($('#botclock').value) })); location.hash = '#/lawan'; };
   const show = () => {
     const elo = Number($('#tier').value);
-    $('#list').innerHTML = bots(elo).map(n => `<button class="bot"><span class="avatar">${n[0]}</span><span>${n} ${robot}</span><small>${elo}</small></button>`).join('');
+    const tingkat = Math.min(5, Math.floor(elo / 450)), wakil = 'pnbrqk'[tingkat];
+    $('#list').innerHTML = bots(elo).map(n => `<button class="bot"><span class="avatar petak">${piece({ color: 'b', type: wakil })}</span><span>${n} ${robot}</span><small>${elo}<i class="kuat k${tingkat}" aria-hidden="true"></i></small></button>`).join('');
   };
   $('#tier').value = load('ax-tier', 400);
   $('#botclock').value = load('ax-botclock', 0);
@@ -763,20 +764,26 @@ function setelan() {
   $('#view').innerHTML = `<h1>Setelan</h1>
     <p class="muted device-line">${symbol(device())} Terdeteksi: ${PERANGKAT[device()][0]}</p>
     <div class="preview set">${['wk', 'wq', 'wn', 'bn', 'bq', 'bk'].map((p, i) => `<span class="sq ${i % 2 ? 'dark' : ''}">${piece({ color: p[0], type: p[1] })}</span>`).join('')}</div>
+    <h2>Papan dan bidak</h2>
     ${select('bidak', 'Set bidak', BIDAK)}
     ${select('theme', 'Warna papan', [...PAPAN, ...TOKO.filter(([v]) => dompet().punya.includes(v)).map(([v, t]) => [v, t.replace('Papan ', '')])])}
+    ${select('size', 'Ukuran papan', [['kecil', 'Kecil'], ['normal', 'Normal'], ['besar', 'Besar']])}
+    ${check('coords', 'Huruf dan angka papan')}${check('dots', 'Titik langkah legal')}
+    <h2>Tampilan</h2>
     ${select('app', 'Warna aplikasi', APLIKASI)}
+    ${check('musim', 'Tema musiman')}
     ${select('anim', 'Animasi bidak', [['none', 'Tanpa'], ['slow', 'Lambat'], ['medium', 'Sedang'], ['fast', 'Cepat'], ['arcade', 'Arcade']])}
     ${select('efek', 'Efek papan', [['penuh', 'Penuh'], ['ringan', 'Ringan'], ['mati', 'Mati']])}
     ${select('latar', 'Latar bergerak', [['bidak', 'Bidak melayang'], ['papan', 'Papan berjalan'], ['bintang', 'Bintang'], ['lentera', 'Lentera'], ['mati', 'Mati']])}
-    ${select('voice', 'Tema suara', [['kayu', 'ASMR kayu'], ['kaca', 'Kaca'], ['logam', 'Logam'], ['lucu', 'Lucu'], ['kenney', 'Klik modern']])}
     ${select('hp', 'Mode HP', [['kentang', 'Kentang'], ['sedang', 'Sedang'], ['tinggi', 'Tinggi']])}
-    ${select('size', 'Ukuran papan', [['kecil', 'Kecil'], ['normal', 'Normal'], ['besar', 'Besar']])}
+    <h2>Saat main</h2>
     ${check('confirm', 'Konfirmasi langkah (anti salah pencet)')}
     ${check('vibrate', 'Getar tiap langkah (HP Android)')}
-    ${check('sound', 'Suara')}${check('premove', 'Langkah antre (premove)')}${check('dots', 'Titik langkah legal')}${check('coords', 'Huruf dan angka papan')}${check('ancaman', 'Tandai bidak terancam (lawan bot dan main berdua)')}${check('musim', 'Tema musiman')}${check('emote', 'Reaksi lawan di mabar')}
+    ${check('premove', 'Langkah antre (premove)')}${check('ancaman', 'Tandai bidak terancam (lawan bot dan main berdua)')}${check('emote', 'Reaksi lawan di mabar')}
     <p class="muted">Di komputer: klik kanan dan seret untuk panah (Shift hijau, Ctrl merah, Alt biru). Ketik langkah di kotak samping papan. Panah kiri/kanan atau roda mouse untuk mundur dan maju. Esc atau klik kanan saat menyeret untuk batal. Tekan F untuk menggebrak papan, T untuk melempar bidak di bawah kursor.</p>
     <h2>Suara</h2>
+    ${check('sound', 'Suara')}
+    ${select('voice', 'Tema suara', [['kayu', 'ASMR kayu'], ['kaca', 'Kaca'], ['logam', 'Logam'], ['lucu', 'Lucu'], ['kenney', 'Klik modern']])}
     <label class="field">Volume efek <input type="range" id="sfx" min="0" max="1" step="0.05"></label>
     ${check('tap', 'Bunyi saat menekan tombol')}
     ${select('ambien', 'Suara suasana', SUASANA_SUARA)}
@@ -961,6 +968,7 @@ function render() {
   const air = siram();
   if (air) toast(`Pohon streak disiram: +${air} koin`);
   (routes[route] || home)();
+  hiasJudul(route);
   layout();
   const boardScreen = !!$('#view #board');
   $('#focus').hidden = !boardScreen;

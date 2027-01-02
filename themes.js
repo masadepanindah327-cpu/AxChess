@@ -13,7 +13,7 @@ export const PASANGAN = { topi: 'kayu', neon: 'neon', permen: 'permen', natal: '
   kayu3d: 'kayu3d', kaca3d: 'kaca3d', giok3d: 'giok3d', logam3d: 'logam3d', merahbiru3d: 'merahbiru3d', tengkorak: 'tengkorak', mata: 'mata', kucing: 'kucing', drip: 'drip', berlian: 'berlian' };
 // Set bidak dan papan yang hanya terbuka bagi pemilik paket VIP bernama sama.
 export const KHUSUS = ['drip', 'berlian'];
-export const APLIKASI = [['gelap', 'Kopi'], ['hitam', 'Hitam pekat'], ['samudra', 'Samudra'], ['rimba', 'Rimba'], ['anggur', 'Anggur']];
+export const APLIKASI = [['gelap', 'Klub'], ['kopi', 'Kopi'], ['hitam', 'Hitam pekat'], ['samudra', 'Samudra'], ['rimba', 'Rimba'], ['anggur', 'Anggur']];
 
 const asli = new Map(); // isi sprite bawaan
 let wanted = 'klasik';

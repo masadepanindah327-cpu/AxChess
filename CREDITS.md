@@ -15,3 +15,4 @@
 - Set bidak Tengkorak, Si Mata, dan Kucing: [Maurizio Monge, chess-art](https://github.com/maurimo/chess-art), lisensi MIT (`assets/bidak/LICENSE-chess-art.txt`).
 - Set bidak Kayu, Kaca, Giok, Logam, dan Merah Biru 3D: [clarkerubber, Staunton-Pieces](https://github.com/clarkerubber/Staunton-Pieces), lisensi MIT (`assets/bidak/LICENSE-staunton.txt`). Dipotong, dikecilkan, dan diubah ke WebP.
 - Set bidak MPChess: [Maxime Chupin](https://github.com/chupinmaxime), GPLv3+, disalin dari lichess-org/lila.
+- Huruf judul: [Chakra Petch](https://github.com/m4rc1e/Chakra-Petch), lisensi SIL Open Font License 1.1 (`assets/huruf/LICENSE`).

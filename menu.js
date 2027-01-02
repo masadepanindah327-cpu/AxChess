@@ -1,36 +1,38 @@
-// Semua menu di satu layar, bisa dicari. [alamat, nama, keterangan, kata kunci tambahan]
+// Semua menu di satu layar, bisa dicari. [alamat, nama, keterangan, kata kunci tambahan, ikon]
+import { petak } from './ikon.js';
+
 const MENU = [
   ['Toko dan hadiah', [
-    ['#/hadiah', 'Toko VIP dan papan', 'Beli bingkai, efek, dan papan', 'shop border vip paket koin beli pohon'],
-    ['#/misi', 'Misi, roda, dan event', 'Ambil koin harian', 'hadiah xp streak roda'],
-    ['#/profil', 'Profil', 'Nama, avatar, bingkai, akun', 'login google bio edit id']]],
+    ['#/hadiah', 'Toko', 'VIP dan papan', 'shop border vip paket koin beli pohon', 'toko'],
+    ['#/misi', 'Misi', 'Roda dan event', 'hadiah xp streak koin', 'misi'],
+    ['#/profil', 'Profil', 'Avatar, akun', 'login google bio edit id nama bingkai', 'profil']]],
   ['Main', [
-    ['#/bot', 'Lawan bot', '500 lawan', 'komputer elo'],
-    ['#/online', 'Mabar online', 'Pakai kode ruang', 'teman room kode'],
-    ['#/main', 'Main berdua', 'Satu HP', 'offline'],
-    ['#/mode', 'Mode seru', 'Aturan baru', 'tiga skak bukit gelap acak'],
-    ['#/petualangan', 'Petualangan', 'Lawan bos', 'bintang'],
-    ['#/turnamen', 'Turnamen', 'Hadiah dari admin', 'piala']]],
+    ['#/bot', 'Lawan bot', '500 lawan', 'komputer elo', 'bot'],
+    ['#/online', 'Mabar', 'Kode ruang', 'online teman room', 'online'],
+    ['#/main', 'Berdua', 'Satu HP', 'offline main', 'berdua'],
+    ['#/mode', 'Mode seru', 'Aturan baru', 'tiga skak bukit gelap acak', 'mode'],
+    ['#/petualangan', 'Petualangan', 'Lawan bos', 'bintang', 'petualangan'],
+    ['#/turnamen', 'Turnamen', 'Dari admin', 'piala hadiah', 'turnamen']]],
   ['Latihan', [
-    ['#/puzzle', 'Puzzle', 'Puzzle harian', 'taktik mat'],
-    ['#/analisis', 'Analisis', 'Ulas game terakhir', 'ulasan review'],
-    ['#/pembukaan', 'Pembukaan', 'Semua gambit', 'opening gambit'],
-    ['#/belajar', 'Belajar', 'Cara jalan bidak', 'pemula aturan'],
-    ['#/akhir', 'Skakmat', 'Latihan akhir game', 'endgame'],
-    ['#/koordinat', 'Koordinat', 'Hafal nama petak', ''],
-    ['#/editor', 'Editor papan', 'Susun posisi', 'fen']]],
+    ['#/puzzle', 'Puzzle', 'Harian', 'taktik mat', 'puzzle'],
+    ['#/analisis', 'Analisis', 'Ulas game', 'ulasan review', 'analisis'],
+    ['#/pembukaan', 'Pembukaan', 'Semua gambit', 'opening', 'pembukaan'],
+    ['#/belajar', 'Belajar', 'Cara jalan', 'pemula aturan', 'belajar'],
+    ['#/akhir', 'Skakmat', 'Akhir game', 'endgame latihan', 'akhir'],
+    ['#/koordinat', 'Koordinat', 'Nama petak', '', 'koordinat'],
+    ['#/editor', 'Editor', 'Susun posisi', 'fen papan', 'editor']]],
   ['Lainnya', [
-    ['#/setelan', 'Setelan', 'Tema, bidak, suara, musik, latar', 'papan musik efek ukuran kentang'],
-    ['#/teman', 'Teman', 'Cari dan tantang', 'friend'],
-    ['#/riwayat', 'Riwayat', 'Putar ulang game', 'rekaman'],
-    ['#/peringkat', 'Peringkat', 'Elo tertinggi', 'leaderboard'],
-    ['#/statistik', 'Statistik saya', 'Persen menang dan pembukaan', 'rekor data'],
-    ['#/cadangan', 'Cadangan data', 'Pindah HP tanpa kehilangan koin', 'backup pulihkan restore simpan']]],
+    ['#/setelan', 'Setelan', 'Tema, suara', 'papan bidak musik efek ukuran kentang latar', 'setelan'],
+    ['#/teman', 'Teman', 'Cari, tantang', 'friend', 'teman'],
+    ['#/riwayat', 'Riwayat', 'Putar ulang', 'rekaman', 'riwayat'],
+    ['#/peringkat', 'Peringkat', 'Elo tertinggi', 'leaderboard', 'peringkat'],
+    ['#/statistik', 'Statistik', 'Menang, kalah', 'rekor data pembukaan saya', 'statistik'],
+    ['#/cadangan', 'Cadangan', 'Pindah HP', 'backup pulihkan restore simpan data', 'cadangan']]],
 ];
 
 export function menu({ $ }) {
   $('#view').innerHTML = `<h1>Menu</h1><input id="cari-menu" type="search" placeholder="Cari: vip, border, musik..." aria-label="Cari menu" autocomplete="off">
-    <div id="daftar-menu">${MENU.map(([judul, isi]) => `<section><h2>${judul}</h2>${isi.map(([href, nama, ket, kata]) => `<a class="card" href="${href}" data-kata="${`${nama} ${ket} ${kata}`.toLowerCase()}"><span><b>${nama}</b><small>${ket}</small></span></a>`).join('')}</section>`).join('')}</div>
+    <div id="daftar-menu">${MENU.map(([judul, isi]) => `<section><h2>${judul}</h2><div class="pintu-grid">${isi.map(([href, nama, ket, kata, ikon]) => `<a class="pintu" href="${href}" data-kata="${`${nama} ${ket} ${kata}`.toLowerCase()}">${petak(ikon)}<b>${nama}</b><small>${ket}</small></a>`).join('')}</div></section>`).join('')}</div>
     <p class="muted" id="menu-kosong" role="status" hidden>Tidak ada menu yang cocok.</p>`;
   $('#cari-menu').oninput = e => {
     const q = e.target.value.trim().toLowerCase();
