@@ -862,3 +862,22 @@ body[data-device=android] .row button{border-radius:10px}
 #over h2{font:400 2.6rem/1.15 'Bangers',var(--huruf);letter-spacing:.04em}
 .nm,.gelar{font-family:'Cinzel',var(--huruf);font-weight:700}
 .made{font:700 1.5rem/1.3 'Caveat',cursive}
+
+/* Papan bertekstur: kayu dan marmer dari ambientCG (CC0). */
+body[data-theme=kayuasli]{--light:#e2be88;--dark:#945e37}
+body[data-theme=marmerasli]{--light:#e9e7e3;--dark:#7a8694}
+body[data-theme=kayuasli] .board{background:url(assets/papan/kayu.jpg) 0 0/100% 100%}
+body[data-theme=marmerasli] .board{background:url(assets/papan/marmer.jpg) 0 0/100% 100%}
+body:is([data-theme=kayuasli],[data-theme=marmerasli]) .board .sq:not(.kabut){background-color:transparent}
+/* Partikel, bendera, lambang, emoji. */
+.fx span.fx-sprite{position:absolute;background:#fff;-webkit-mask:center/contain no-repeat;mask:center/contain no-repeat}
+.fx span.asap{background:#efe3cd;-webkit-mask-image:url(assets/fx/asap.png);mask-image:url(assets/fx/asap.png)}
+.fx span.bintang{background:#ffd76a;-webkit-mask-image:url(assets/fx/bintang.png);mask-image:url(assets/fx/bintang.png)}
+.fx span.percik{background:#ff8a65;-webkit-mask-image:url(assets/fx/percik.png);mask-image:url(assets/fx/percik.png)}
+.bendera{display:inline-block;width:24px;height:18px;border-radius:3px;vertical-align:-3px;margin:0 6px;box-shadow:0 0 0 1px #0006}
+.lambang{width:34px;height:34px;flex:none;color:var(--light)}
+.mission>.lambang{float:left;margin:2px 12px 6px 0}.mission progress{clear:both}
+.capai span{display:inline-flex;align-items:center;gap:6px}.capai .lambang{width:18px;height:18px}
+.emotes{display:grid;grid-template-columns:repeat(4,1fr)}.emotes[hidden]{display:none}
+.emotes button{display:grid;justify-items:center;gap:2px;padding:6px 2px;font-size:12px}
+.emote-pop img{vertical-align:middle;margin-right:8px}

@@ -5,7 +5,13 @@
 - Mesin catur: [Stockfish.js](https://github.com/nmrugg/stockfish.js) 16, lisensi GPL-3.0 (`vendor/stockfish/LICENSE`). Karena itu kode AxChess juga dirilis dengan GPL-3.0 (`LICENSE`).
 - Jaringan NNUE `nn-5af11540bbfe.nnue` ikut paket Stockfish.js 16 (GPL-3.0), hanya diunduh saat level Dewa admin dipakai.
 - Data pembukaan (`assets/openings.json`): [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings), CC0.
-- Efek suara dan suara suasana (`assets/suara/`): dibuat sendiri untuk AxChess dengan `tools/buat_suara.py`.
+- Efek suara, suara malam, dan ombak (`assets/suara/`): dibuat sendiri untuk AxChess dengan `tools/buat_suara.py`.
+- Suara suasana rekaman, dari [Muges/ambientsounds](https://github.com/Muges/ambientsounds), dipotong dan disambung ulang: [perapian oleh inchadney](https://freesound.org/people/inchadney/sounds/132534/) (CC0), [angin oleh felix.blume](https://freesound.org/people/felix.blume/sounds/139337/) (CC0), [hujan lebat oleh D W](https://freesound.org/people/D%20W/sounds/136971/), [hujan di hutan oleh Corsica_S](https://freesound.org/people/Corsica_S/sounds/169031/), [sungai oleh mystiscool](https://freesound.org/people/mystiscool/sounds/7138/), [badai oleh RHumphries](https://freesound.org/people/RHumphries/sounds/2523/) (CC BY).
+- Tekstur papan (`assets/papan/`): [ambientCG](https://ambientcg.com) Wood026, Marble001, Marble012, CC0, lewat cermin [zuujis-cc0](https://github.com/zuujis-cc0).
+- Partikel (`assets/fx/`): [Kenney Particle Pack](https://github.com/Calinou/kenney-particle-pack), CC0.
+- Bendera (`assets/bendera/`): [flag-icons](https://github.com/lipis/flag-icons), MIT.
+- Emoji (`assets/emoji/`): [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji), MIT.
+- Lambang pencapaian (`lambang.js`): [game-icons.net](https://game-icons.net) oleh Lorc, Delapouite, dan kontributor, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
 - Lagu tambahan (`assets/musik/`), CC0, dari [OpenGameArt](https://opengameart.org) lewat cermin [zuujis-cc0](https://github.com/zuujis-cc0), dikompres ulang: HoliznaCC0 (First Snow; Poor, But Happy; Ramen; Night Driving; Pixel Party), Tarush Singhal (Cheerful Christmas Time), Pro Sensory (Merry Early Christmas), CreateFox (Jazzy Waves).
 - Efek tema "Klik modern" (`assets/suara/k/`): [Kenney Interface Sounds](https://github.com/Calinou/kenney-interface-sounds), CC0.
 - Lagu bawaan (`assets/musik/`), dikompres ulang, lisensi CC0 menurut [OpenGameArt](https://opengameart.org), diambil dari repo [zuujis-cc0/opengameart-music-63](https://github.com/zuujis-cc0/opengameart-music-63): [Calm Piano 1 (Vaporware)](https://opengameart.org/content/calm-piano-1-vaporware) oleh cynicmusic, [Dreamiano](https://opengameart.org/content/dreamiano) oleh Fupi, [Calm Track](https://opengameart.org/content/calm-track) oleh pmiller.

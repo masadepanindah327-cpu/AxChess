@@ -3,7 +3,7 @@
 let ctx, noise;
 const VARIASI = { move: 4, capture: 3 };
 export const EFEK = ['move1', 'move2', 'move3', 'move4', 'capture1', 'capture2', 'capture3', 'castle', 'check', 'promote', 'start', 'win', 'lose', 'draw', 'select', 'tap', 'tick', 'correct', 'streak', 'wrong', 'illegal'];
-export const SUASANA_SUARA = [['', 'Mati'], ['hujan', 'Hujan'], ['perapian', 'Perapian'], ['malam', 'Malam berjangkrik'], ['ombak', 'Ombak pantai']];
+export const SUASANA_SUARA = [['', 'Mati'], ['hujan', 'Hujan lebat'], ['hutan', 'Hujan di hutan'], ['badai', 'Badai petir'], ['sungai', 'Sungai'], ['angin', 'Angin'], ['perapian', 'Perapian'], ['malam', 'Malam berjangkrik'], ['ombak', 'Ombak pantai']];
 const rekaman = new Map(); // nama -> Promise, lalu AudioBuffer
 let ambien = { nama: '', node: null, gain: null };
 

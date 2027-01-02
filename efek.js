@@ -55,6 +55,16 @@ export function pecah(el, di, warna, jumlah) {
   }
 }
 
+// Gambar partikel dari Kenney Particle Pack (CC0); ukuran dalam persen papan.
+export function sprite(el, di, nama, ukuran, lama, putar = 60) {
+  const s = butir(el, `fx-sprite ${nama}`, di, [
+    { transform: `${tengah} scale(.4) rotate(0deg)`, opacity: 0 },
+    { transform: `${tengah} scale(1) rotate(${putar / 2}deg)`, opacity: 1, offset: .3 },
+    { transform: `${tengah} scale(1.35) rotate(${putar}deg)`, opacity: 0 },
+  ], { duration: lama, easing: 'ease-out' });
+  s.style.width = s.style.height = `${ukuran}%`;
+}
+
 // Tiang cahaya untuk promosi.
 export function pilar(el, di) {
   butir(el, 'fx-pilar', di, [

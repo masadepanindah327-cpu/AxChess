@@ -1,4 +1,6 @@
 // Profil sendiri (kartu dan edit) dan profil pemain lain. Paket VIP dijual di Toko (hadiah.js).
+import { daftarNegara, gambarBendera } from './bendera.js';
+import { lambang } from './lambang.js';
 import { request, session, stored, profiles } from './auth.js';
 import { account } from './account.js';
 import { lencana } from './gelar.js';
@@ -27,6 +29,7 @@ function kartu({ nama, username, title, kode, elo, main, menang, gaya, vip, dibu
     kotak.append(Object.assign(document.createElement('dt'), { textContent: t }), Object.assign(document.createElement('dd'), { textContent: v }));
     angka.append(kotak);
   }
+  if (gaya.bendera) sub.prepend(gambarBendera(gaya.bendera));
   isi.append(avatar(gaya, 84), judul, sub, bio, angka);
   el.append(isi, lapisanEfek(gaya));
   return el;
@@ -41,6 +44,7 @@ export function profil(tools) {
       <label class="field">Nama di HP ini <input id="name" maxlength="20" autocomplete="nickname"></label>
       <label class="field">Bio <input id="bio" maxlength="80" placeholder="Maksimal 80 huruf"></label>
       <p id="t-ava">Avatar</p><div id="pilih-ava" class="pilih-ava" role="group" aria-labelledby="t-ava"></div>
+      <label class="field">Negara <select id="negara"></select></label>
       <label class="field">Bingkai <select data-hias="bingkai"></select></label>
       <label class="field">Efek nama <select data-hias="nama"></select></label>
       <label class="field">Efek profil <select data-hias="efek"></select></label>
@@ -57,6 +61,7 @@ export function profil(tools) {
   const lihat = () => $('#kartu').replaceChildren(kartu({ ...saya, gaya }));
 
   const isiPilihan = () => {
+    $('#negara').value = gaya.bendera;
     $('#pilih-ava').replaceChildren(...AVATAR.map(a => {
       const b = document.createElement('button');
       b.type = 'button';
@@ -96,6 +101,9 @@ export function profil(tools) {
     if (!saya.username) { saya.nama = profile.name; lihat(); }
   };
   $('#bio').value = gaya.bio;
+  $('#negara').append(new Option('Tanpa bendera', ''), ...daftarNegara().map(([k, t]) => new Option(t, k)));
+  $('#negara').value = gaya.bendera;
+  $('#negara').onchange = e => { gaya = { ...gaya, bendera: e.target.value }; lihat(); };
   $('#salin').onclick = () => navigator.clipboard.writeText(saya.kode).then(() => say(`ID ${saya.kode} disalin.`), () => say(`ID kamu: ${saya.kode}`));
   $('#simpan-gaya').onclick = () => simpan().then(applySettings);
   $('#cek').onsubmit = e => {
@@ -106,7 +114,7 @@ export function profil(tools) {
   };
   const capai = summary().badges, didapat = capai.filter(x => x.got);
   $('#n-capai').textContent = `${didapat.length}/${capai.length}`;
-  $('#capai').replaceChildren(...(didapat.length ? didapat.map(x => Object.assign(document.createElement('span'), { textContent: x.name, title: x.text })) : ['Belum ada. Main satu game untuk yang pertama.']));
+  $('#capai').replaceChildren(...(didapat.length ? didapat.map(x => Object.assign(document.createElement('span'), { innerHTML: lambang(x.id) + x.name, title: x.text })) : ['Belum ada. Main satu game untuk yang pertama.']));
   lihat(); isiPilihan();
   account($('#account'));
 

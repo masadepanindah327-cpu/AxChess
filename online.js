@@ -8,9 +8,13 @@ import { device, symbol, PERANGKAT } from './device.js';
 import { salin } from './extra.js';
 import { lencana } from './gelar.js';
 import { avatar, namaBergaya } from './gaya.js';
+import { benderaAman, gambarBendera } from './bendera.js';
 import { listen } from './realtime.js';
 
-export const EMOTE = ['👋 Halo', '👍 Bagus', '😮 Wah', '😅 Aduh', '🤝 GG'];
+// Urutan jangan diubah: lawan hanya mengirim nomornya.
+export const EMOTE = [['halo', 'Halo'], ['bagus', 'Bagus'], ['wah', 'Wah'], ['aduh', 'Aduh'], ['gg', 'GG'], ['api', 'Keren'], ['hmm', 'Hmm'], ['hore', 'Hore']];
+// Emoji 3D: Fluent Emoji (MIT).
+const muka = n => `<img src="assets/emoji/${n}.webp" alt="" width="28" height="28">`;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export const call = async body => request('/functions/v1/game', { token: (await session())?.access_token, body: { ...body, device: device() } });
@@ -60,7 +64,7 @@ function room({ $, settings, mission }, id) {
   $('#view').innerHTML = `<div class="clocks"><span id="opp"></span><span id="own"></span></div><p class="status loading" role="status">Menyambung...</p>
     <p class="room-code" id="room-code" hidden><small>Kode ruang</small><b></b></p><div id="board"></div>
     <div class="row"><button id="copy">Salin tautan</button><button id="pgn">Salin PGN</button><button id="resign" disabled>Menyerah</button><button type="button" id="lapor" hidden>Lapor</button></div>
-    <div class="row emotes" id="emotes" role="group" aria-label="Kirim reaksi" hidden>${EMOTE.map((e, i) => `<button type="button" data-emote="${i}">${e}</button>`).join('')}</div>
+    <div class="row emotes" id="emotes" role="group" aria-label="Kirim reaksi" hidden>${EMOTE.map(([n, t], i) => `<button type="button" data-emote="${i}">${muka(n)}<span>${t}</span></button>`).join('')}</div>
     <p class="emote-pop" id="emote-pop" role="status" hidden></p>
     <div class="row" id="again-row" hidden><button type="button" id="rematch">Tanding ulang</button><button type="button" id="accept" hidden>Terima tanding ulang</button></div><ol class="moves"></ol>`;
   const board = createBoard($('#board'), { game: chess, settings, engine: false, taken: true, premoveColor: () => settings.premove && row?.status === 'playing' ? me : null, canMove: () => row?.status === 'playing' && !sending && chess.turn() === me, async onMove(from, to, promotion) {
@@ -113,8 +117,9 @@ function room({ $, settings, mission }, id) {
   }
 
   let popTimer, lastEmote = 0;
-  function pop(text) {
+  function pop(text, gambar) {
     $('#emote-pop').textContent = text;
+    if (gambar) $('#emote-pop').insertAdjacentHTML('afterbegin', muka(gambar));
     $('#emote-pop').hidden = false;
     clearTimeout(popTimer);
     popTimer = setTimeout(() => { if (alive) $('#emote-pop').hidden = true; }, 3000);
@@ -123,7 +128,8 @@ function room({ $, settings, mission }, id) {
   function kabar(data) {
     if (!row) return;
     if (data.emote !== undefined) {
-      if (settings.emote && EMOTE[data.emote] && Date.now() - lastEmote > 1200) { lastEmote = Date.now(); pop(`Lawan: ${EMOTE[data.emote]}`); }
+      const e = Number.isInteger(data.emote) && EMOTE[data.emote];
+      if (settings.emote && e && Date.now() - lastEmote > 1200) { lastEmote = Date.now(); pop(`Lawan: ${e[1]}`, e[0]); }
     } else if (data.rematch !== undefined) {
       if (row.status !== 'finished' || !UUID.test(data.rematch)) return;
       $('#accept').hidden = false;
@@ -163,6 +169,8 @@ function room({ $, settings, mission }, id) {
       const g = names?.[c]?.gaya;
       if (g) el.append(avatar(g, 26));
       el.append(namaBergaya(text, g));
+      const negara = benderaAman(g?.bendera);
+      if (negara) el.append(gambarBendera(negara));
     };
     bar($('#own'), me, 'Kamu');
     bar($('#opp'), enemy, 'Lawan');

@@ -158,16 +158,21 @@ export function createBoard(el, { game, canMove = () => true, onMove, settings, 
     if (move.captured) {
       efek.pecah(el, di, move.color === 'w' ? 'b' : 'w', penuh ? 18 : 8);
       efek.gelombang(el, di, '', 2.2);
-      if (penuh) efek.guncang(el, move.captured === 'q' ? 7 : 3);
+      if (penuh) {
+        efek.guncang(el, move.captured === 'q' ? 7 : 3);
+        efek.sprite(el, di, 'asap', 26, 560);
+      }
     } else if (penuh) efek.gelombang(el, di, 'halus', 1.7, 380);
-    if (move.promotion) efek.pilar(el, di);
+    if (move.promotion) { efek.pilar(el, di); if (penuh) efek.sprite(el, di, 'bintang', 36, 800, 180); }
     if (!game.inCheck()) return;
     const raja = game.board().flat().find(p => p && p.type === 'k' && p.color === game.turn());
     const titik = persen(raja.square), mate = game.isCheckmate();
     efek.gelombang(el, titik, 'bahaya', mate ? 7 : 3, mate ? 900 : 560);
     if (!penuh) return;
     efek.kilat(el, mate ? 'mat' : 'skak');
+    efek.sprite(el, titik, 'percik', 30, 620, 30);
     if (!mate) return;
+    for (const [x, y] of [[-11, -9], [11, -6], [-7, 11], [10, 10]]) efek.sprite(el, [titik[0] + x, titik[1] + y], 'bintang', 14, 1100, 160);
     efek.gelombang(el, titik, 'bahaya', 4.5, 1200);
     efek.guncang(el, 10);
   }

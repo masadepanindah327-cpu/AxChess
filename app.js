@@ -31,6 +31,8 @@ import { musim, terapkanMusim, muatMusimServer, hitungMundur, SALAM, pesanMusim,
 import { tambahKoin, dompet, kado, siram, TOKO } from './koin.js';
 import { menu } from './menu.js';
 import { petak, hiasJudul } from './ikon.js';
+import { gambarBendera } from './bendera.js';
+import { lambang } from './lambang.js';
 import { statistik, cadangan } from './datasaya.js';
 import { simpanGame, riwayat, bacaTautan } from './arsip.js';
 import { peringkat } from './peringkat.js';
@@ -205,6 +207,8 @@ function home() {
     ${installHtml()}
     <p class="muted made">made by Axac</p>`;
   bindInstall();
+  const negara = gayaSaya().bendera;
+  if (negara) $('.hello h1').append(' ', gambarBendera(negara));
   if ($('#sambung')) $('#sambung').onclick = lanjutkan;
   if ($('#pesta-buka')) $('#pesta-buka').onclick = () => bukaPesta({ settings, profile, load });
   asisten($('#teman-main'), { diam: true });
@@ -725,7 +729,7 @@ function review() {
 function misi() {
   const m = summary(), warna = ['#c62f35', '#e3a21c', '#2f8f63', '#7b4fd0', '#2b6cb0', '#c2507e'];
   const roda = `conic-gradient(${warna.map((w, i) => `${w} ${i * 60}deg ${(i + 1) * 60}deg`).join(',')})`;
-  const baris = (x, event) => `<div class="mission ${x.diambil ? 'got' : ''}"><b>${x.name || x.text}</b><small>${x.name ? `${x.text}. ` : ''}${x.count}/${x.goal}, ${x.koin} koin</small><progress max="${x.goal}" value="${x.count}"></progress>${x.got && !x.diambil ? `<button type="button" class="go" data-klaim="${x.id}" ${event ? 'data-event' : ''}>Ambil ${x.koin} koin</button>` : x.diambil ? '<small>Sudah diambil</small>' : ''}</div>`;
+  const baris = (x, event) => `<div class="mission ${x.diambil ? 'got' : ''}">${lambang(x.id)}<b>${x.name || x.text}</b><small>${x.name ? `${x.text}. ` : ''}${x.count}/${x.goal}, ${x.koin} koin</small><progress max="${x.goal}" value="${x.count}"></progress>${x.got && !x.diambil ? `<button type="button" class="go" data-klaim="${x.id}" ${event ? 'data-event' : ''}>Ambil ${x.koin} koin</button>` : x.diambil ? '<small>Sudah diambil</small>' : ''}</div>`;
   $('#view').innerHTML = `<h1>Misi dan hadiah</h1><p class="muted">Level ${m.level}, ${m.xp} XP, streak ${m.streak} hari. Koin: <b id="saldo-misi">${dompet().koin}</b></p>
     <h2>Roda harian</h2>
     <div class="roda-kotak"><span class="jarum" aria-hidden="true"></span><div class="roda" id="roda" style="background:${roda}" aria-hidden="true">${RODA.map((v, i) => `<span style="--sudut:${i * 60 + 30}deg">${v}</span>`).join('')}</div></div>

@@ -1,6 +1,7 @@
 // Hiasan profil: avatar, bingkai, efek nama, efek profil. Semua nilai disaring di sini dan di server.
 import { dompet, PAKET } from './koin.js';
 import { hiasanBingkai } from './bingkai.js';
+import { benderaAman } from './bendera.js';
 
 export { PAKET };
 const SET = ['topi', 'natal', 'pesta', 'sultan', 'bunga', 'bara', 'karang', 'berlian', 'drip'];
@@ -10,7 +11,7 @@ const hias = v => PAKET.some(p => p.id === v) ? v : '';
 
 export const gayaAman = g => ({
   avatar: POLA.test(g?.avatar) ? g.avatar : '',
-  bingkai: hias(g?.bingkai), nama: hias(g?.nama), efek: hias(g?.efek),
+  bingkai: hias(g?.bingkai), nama: hias(g?.nama), efek: hias(g?.efek), bendera: benderaAman(g?.bendera),
   bio: String(g?.bio ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 80),
 });
 
